@@ -104,12 +104,16 @@ export default function Home({ go, profile }: { go: (r: Route) => void; profile:
   // Pro is offered here, after they've seen their goal live, never as a gate between the goal card and the app
   const [proOffer, setProOffer] = useState(fresh);
   const [discipline, setDiscipline] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   return (
     <>
-    <div className="body" style={{ background: "#fff" }}>
-      <StatusBar />
-      <header className="pad top" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+    <div className="body" style={{ background: "#fff" }} onScroll={(e) => { const s = e.currentTarget.scrollTop > 4; if (s !== scrolled) setScrolled(s); }}>
+      {/* status bar and header stay pinned while the page scrolls; a frosted fill and hairline appear once content passes under */}
+      <header className="pad top" style={{ position: "sticky", top: 0, zIndex: 20, display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 10,
+        background: scrolled ? "rgba(255,255,255,0.86)" : "#fff", backdropFilter: scrolled ? "blur(18px) saturate(1.4)" : "none", WebkitBackdropFilter: scrolled ? "blur(18px) saturate(1.4)" : "none",
+        borderBottom: `1px solid ${scrolled ? "var(--line)" : "transparent"}`, transition: "border-color .2s, background .2s" }}>
+        <StatusBar />
         <Wordmark width={98} color="var(--ink)" brand />
         <button className="icon-btn" aria-label={fresh ? "Notifications" : "Notifications, 2 unread"} style={{ position: "relative" }}>
           <Bell size={20} />
