@@ -2,7 +2,7 @@
 // Built from the same parts as Add activity and onboarding: a label above each 52px field, pickers that open sheets.
 import { useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, Reorder } from "motion/react";
-import { GallerySheet, MediaActions, HighlightTag, ReorderRow, type Media } from "./photos";
+import { GallerySheet, MediaActions, HighlightTag, ReorderRow, PhotoMenu, useLongPress, type Media } from "./photos";
 import {
   Sneaker, Bicycle, Watch, Backpack, HardHat, Goggles, DotsThree, Bell, ImageSquare, Images, Check, CaretRight, CaretDown, MagnifyingGlass, Plus,
 } from "@phosphor-icons/react";
@@ -132,6 +132,8 @@ export function AddGearPage({ kind, sport, onSave, onBack }: { kind: GearKind; s
   // up to three photos; the first is the highlight, shown on the gear card
   const [media, setMedia] = useState<Media[]>([]);
   const [actionsFor, setActionsFor] = useState<string | null>(null);
+  const [menuFor, setMenuFor] = useState<string | null>(null); // long-press menu on a photo
+  const press = useLongPress();
   const [ordering, setOrdering] = useState(false);
   const addMedia = (srcs: string[]) => setMedia((m) => [...m, ...srcs.map((src, i) => ({ id: `${Date.now()}-${i}`, src }))].slice(0, MAX_PHOTOS));
   const removeMedia = (id: string) => setMedia((m) => { const next = m.filter((x) => x.id !== id); if (next.length < 2) setOrdering(false); return next; });
@@ -168,8 +170,8 @@ export function AddGearPage({ kind, sport, onSave, onBack }: { kind: GearKind; s
             </button>
           ) : (
             <div style={{ display: "grid", gap: 6 }}>
-              <button type="button" onClick={() => setActionsFor(media[0].id)} aria-label="Highlight photo, options"
-                style={{ position: "relative", width: "100%", height: 180, padding: 0, borderRadius: 20, overflow: "hidden" }}>
+              <button type="button" {...press(() => setMenuFor(media[0].id), () => setActionsFor(media[0].id))} aria-label="Highlight photo, options. Press and hold for more"
+                style={{ ...press(() => {}).style, position: "relative", width: "100%", height: 180, padding: 0, borderRadius: 20, overflow: "hidden" }}>
                 <img src={media[0].src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                 <span style={{ position: "absolute", left: 10, top: 10 }}><HighlightTag /></span>
                 <span className="num" style={{ position: "absolute", right: 10, top: 10, display: "inline-flex", alignItems: "center", gap: 5, height: 26, padding: "0 9px", borderRadius: 8, background: "rgba(11,18,32,0.55)", color: "#fff", fontSize: 12, fontWeight: 600 }}>
@@ -178,8 +180,8 @@ export function AddGearPage({ kind, sport, onSave, onBack }: { kind: GearKind; s
               </button>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6 }}>
                 {media.slice(1).map((m) => (
-                  <button key={m.id} type="button" onClick={() => setActionsFor(m.id)} aria-label="Photo, options"
-                    style={{ height: 64, padding: 0, borderRadius: 12, overflow: "hidden" }}>
+                  <button key={m.id} type="button" {...press(() => setMenuFor(m.id), () => setActionsFor(m.id))} aria-label="Photo, options. Press and hold for more"
+                    style={{ ...press(() => {}).style, height: 64, padding: 0, borderRadius: 12, overflow: "hidden" }}>
                     <img src={m.src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                   </button>
                 ))}
@@ -294,6 +296,12 @@ export function AddGearPage({ kind, sport, onSave, onBack }: { kind: GearKind; s
         )}
       </AnimatePresence>
       {sheet === "gallery" && <GallerySheet max={MAX_PHOTOS} have={media.map((m) => m.src)} onAdd={addMedia} onClose={() => setSheet(null)} />}
+      <AnimatePresence>
+        {menuFor && media.some((m) => m.id === menuFor) && (
+          <PhotoMenu key="photo-menu" src={media.find((m) => m.id === menuFor)!.src} isHighlight={media[0]?.id === menuFor} canReorder={media.length > 1}
+            onHighlight={() => makeHighlight(menuFor)} onReorder={() => setOrdering(true)} onDelete={() => removeMedia(menuFor)} onClose={() => setMenuFor(null)} />
+        )}
+      </AnimatePresence>
       {actionsFor && <MediaActions isHighlight={media[0]?.id === actionsFor} onHighlight={() => makeHighlight(actionsFor)} onDelete={() => removeMedia(actionsFor)} onClose={() => setActionsFor(null)} />}
       {sheet === "brand" && <BrandSheet value={brand} onDone={setBrand} onClose={() => setSheet(null)} />}
     </>

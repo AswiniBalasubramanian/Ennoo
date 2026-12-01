@@ -11,7 +11,7 @@ import { activities, byId, groupInfo, groupOrder, matches, goal, otherGoals, sav
 import { METRICS, fmtN, fmtTime } from "../metrics";
 import { TimeSheet, DistanceSheet, NumberSheet, PlacePicker, AddPlaceSheet, distIcon } from "./Onboarding";
 import { AddGearPage } from "./gearAdd";
-import { GallerySheet, MediaActions, HighlightTag, ReorderRow, type Media } from "./photos";
+import { GallerySheet, MediaActions, HighlightTag, ReorderRow, PhotoMenu, useLongPress, type Media } from "./photos";
 import { GEAR, PEOPLE, MARK_TOP, tagsFor, type Gear, type Person } from "../entryData";
 import {
   Page, DetailRow, FeelPicker, TagSheet, MarkSheet, GearCard, GearSheet, PeopleSheet, PeopleStack, peopleText, AddPersonPage,
@@ -233,6 +233,8 @@ export default function AddActivity({ go }: { go: (r: Route) => void }) {
   const [sheet, setSheet] = useState<SheetId>(null);
   const [page, setPage] = useState<null | "order" | "sets" | "person" | "gear">(null);
   const [actionsFor, setActionsFor] = useState<string | null>(null);
+  const [menuFor, setMenuFor] = useState<string | null>(null); // long-press menu on a photo
+  const press = useLongPress();
   const [saved, setSaved] = useState(false);
   const [askRemove, setAskRemove] = useState<string | null>(null);
   const [undo, setUndo] = useState<{ label: string; restore: () => void } | null>(null);
@@ -391,8 +393,8 @@ export default function AddActivity({ go }: { go: (r: Route) => void }) {
           </button>
         ) : (
           <div style={{ display: "grid", gap: 6 }}>
-            <button type="button" onClick={() => setActionsFor(hero.id)} aria-label="Highlight photo, options"
-              style={{ position: "relative", width: "100%", height: 196, padding: 0, borderRadius: 20, overflow: "hidden" }}>
+            <button type="button" {...press(() => setMenuFor(hero.id), () => setActionsFor(hero.id))} aria-label="Highlight photo, options. Press and hold for more"
+              style={{ ...press(() => {}).style, position: "relative", width: "100%", height: 196, padding: 0, borderRadius: 20, overflow: "hidden" }}>
               <img src={hero.src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
               <span style={{ position: "absolute", left: 10, top: 10 }}><HighlightTag /></span>
               <span className="num" style={{ position: "absolute", right: 10, top: 10, display: "inline-flex", alignItems: "center", gap: 5, height: 26, padding: "0 9px", borderRadius: 8, background: "rgba(11,18,32,0.55)", color: "#fff", fontSize: 12, fontWeight: 600 }}>
@@ -404,8 +406,8 @@ export default function AddActivity({ go }: { go: (r: Route) => void }) {
                 {thumbs.map((m, i) => {
                   const last = i === 2 && more > 0;
                   return (
-                    <button key={m.id} type="button" onClick={() => (last ? setPage("order") : setActionsFor(m.id))} aria-label={last ? `${more} more photos, edit order` : "Photo, options"}
-                      style={{ position: "relative", height: 64, padding: 0, borderRadius: 12, overflow: "hidden" }}>
+                    <button key={m.id} type="button" {...press(() => setMenuFor(m.id), () => (last ? setPage("order") : setActionsFor(m.id)))} aria-label={last ? `${more} more photos, edit order` : "Photo, options. Press and hold for more"}
+                      style={{ ...press(() => {}).style, position: "relative", height: 64, padding: 0, borderRadius: 12, overflow: "hidden" }}>
                       <img src={m.src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                       {last && <span className="num" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "rgba(11,18,32,0.5)", color: "#fff", fontSize: 17, fontWeight: 650 }}>+{more}</span>}
                     </button>
@@ -599,6 +601,10 @@ export default function AddActivity({ go }: { go: (r: Route) => void }) {
         )}
         {sheet === "people" && <PeopleSheet people={people} value={withIds} onDone={setWithIds} onNew={() => { setSheet(null); setPage("person"); }} onClose={() => setSheet(null)} />}
         {sheet === "goal" && <GoalSheet goals={goals} value={goalName} onApply={setLinked} onNewGoal={() => go("onboarding")} onClose={() => setSheet(null)} />}
+        {menuFor && media.some((m) => m.id === menuFor) && (
+          <PhotoMenu key="photo-menu" src={media.find((m) => m.id === menuFor)!.src} isHighlight={menuFor === highlight} canReorder={media.length > 1}
+            onHighlight={() => makeHighlight(menuFor)} onReorder={() => setPage("order")} onDelete={() => removeMedia(menuFor)} onClose={() => setMenuFor(null)} />
+        )}
         {actionsFor && (
           <MediaActions isHighlight={actionsFor === highlight} onHighlight={() => makeHighlight(actionsFor)} onDelete={() => removeMedia(actionsFor)} onClose={() => setActionsFor(null)} />
         )}

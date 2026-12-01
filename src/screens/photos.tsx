@@ -1,7 +1,7 @@
 // Photos: a phone-gallery picker, per-photo actions and a reorder row. Shared by Add activity and Add gear.
-import { useRef, useState } from "react";
-import { Reorder, useDragControls } from "motion/react";
-import { Check, Star, Trash, DotsThree, DotsSixVertical } from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
+import { motion, Reorder, useDragControls } from "motion/react";
+import { Check, Star, Trash, DotsThree, DotsSixVertical, ArrowsDownUp } from "@phosphor-icons/react";
 import { Sheet } from "../sheet";
 
 /* ---------- Photos: a phone-gallery picker, per-photo actions and a reorder page ---------- */
@@ -76,5 +76,57 @@ export function ReorderRow({ m, highlight, onMore }: { m: Media; highlight: bool
         <DotsSixVertical size={26} weight="bold" />
       </button>
     </Reorder.Item>
+  );
+}
+
+/* Long press: hold a photo for half a second to open its menu. A short tap still does the tap action,
+   moving the finger cancels it, and the click that follows a long press is swallowed. */
+export function useLongPress(ms = 450) {
+  const timer = useRef<number | null>(null);
+  const fired = useRef(false);
+  const start = useRef<[number, number]>([0, 0]);
+  const cancel = () => { if (timer.current) { clearTimeout(timer.current); timer.current = null; } };
+  return (onLong: () => void, onTap?: () => void) => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      fired.current = false; start.current = [e.clientX, e.clientY]; cancel();
+      timer.current = window.setTimeout(() => { fired.current = true; navigator.vibrate?.(12); onLong(); }, ms);
+    },
+    onPointerMove: (e: React.PointerEvent) => { if (Math.hypot(e.clientX - start.current[0], e.clientY - start.current[1]) > 8) cancel(); },
+    onPointerUp: cancel, onPointerLeave: cancel, onPointerCancel: cancel,
+    onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); if (!fired.current) { cancel(); fired.current = true; onLong(); } },
+    onClick: () => { if (fired.current) { fired.current = false; return; } onTap?.(); },
+    style: { WebkitTouchCallout: "none", userSelect: "none", touchAction: "manipulation" } as React.CSSProperties,
+  });
+}
+
+/* The menu a long press opens: the photo lifts out of the page, with its actions right under it */
+export function PhotoMenu({ src, isHighlight, canReorder, onHighlight, onReorder, onDelete, onClose }: {
+  src: string; isHighlight: boolean; canReorder: boolean; onHighlight: () => void; onReorder: () => void; onDelete: () => void; onClose: () => void;
+}) {
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
+  const row = (Icon: typeof Star, t: string, on: () => void, danger?: boolean, top?: boolean) => (
+    <button type="button" role="menuitem" onClick={() => { on(); onClose(); }}
+      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", height: 48, padding: "0 16px", textAlign: "left", fontSize: 15, fontWeight: 500,
+        color: danger ? "#d92d20" : "var(--ink)", borderTop: top ? "none" : "1px solid var(--line)" }}>
+      {t}<Icon size={20} weight={danger ? "regular" : "duotone"} />
+    </button>
+  );
+  const items: [typeof Star, string, () => void, boolean?][] = [];
+  if (!isHighlight) items.push([Star, "Set as highlight", onHighlight]);
+  if (canReorder) items.push([ArrowsDownUp, "Reorder photos", onReorder]);
+  items.push([Trash, "Delete photo", onDelete, true]);
+  return (
+    <motion.div key="photo-menu" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}
+      onClick={onClose} style={{ position: "absolute", inset: 0, zIndex: 40, display: "grid", placeItems: "center", alignContent: "center", gap: 12, padding: "0 32px",
+        background: "rgba(11,18,32,0.45)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }}>
+      <motion.img src={src} alt="" initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }} transition={{ type: "spring", stiffness: 420, damping: 30 }}
+        style={{ width: "100%", maxHeight: 300, objectFit: "cover", borderRadius: 20, boxShadow: "0 24px 48px -20px rgba(0,0,0,0.6)" }} />
+      <motion.div role="menu" aria-label="Photo actions" onClick={(e) => e.stopPropagation()}
+        initial={{ opacity: 0, y: -6, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.2, delay: 0.04 }}
+        style={{ justifySelf: "start", width: 230, borderRadius: 16, overflow: "hidden", background: "rgba(255,255,255,0.96)", boxShadow: "0 18px 40px -16px rgba(0,0,0,0.45)" }}>
+        {items.map(([I, t, on, d], i) => <div key={t}>{row(I, t, on, d, i === 0)}</div>)}
+      </motion.div>
+      <p style={{ fontSize: 12.5, color: "rgba(255,255,255,0.8)" }}>Tap anywhere to close</p>
+    </motion.div>
   );
 }

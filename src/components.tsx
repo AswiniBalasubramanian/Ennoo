@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { WORD } from "./wordmark";
 import type { SportIconType } from "./sportIcons";
@@ -33,10 +33,13 @@ export function Mark({ size = 28, color = "var(--blue)" }: { size?: number; colo
   );
 }
 
-export function Wordmark({ width = 120, color = "var(--blue)", style }: { width?: number; color?: string; style?: React.CSSProperties }) {
+// brand: true colours it like the loading screen: ENN in the text colour, the infinity loop in the blue-to-cyan gradient
+export function Wordmark({ width = 120, color = "var(--blue)", style, brand }: { width?: number; color?: string; style?: React.CSSProperties; brand?: boolean }) {
+  const gid = `wm-loop-${useId().replace(/:/g, "")}`;
   return (
     <svg viewBox="0 0 1920 241.81" width={width} fill={color} role="img" aria-label="Ennoo" style={style}>
-      {Object.values(WORD).map((d) => <path key={d.slice(0, 12)} d={d} />)}
+      {brand && <defs><linearGradient id={gid} x1="1180" x2="1920" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#0054FB" /><stop offset="1" stopColor="#2FD4EC" /></linearGradient></defs>}
+      {Object.entries(WORD).map(([k, d]) => <path key={k} d={d} fill={brand && k === "oo" ? `url(#${gid})` : undefined} />)}
     </svg>
   );
 }
