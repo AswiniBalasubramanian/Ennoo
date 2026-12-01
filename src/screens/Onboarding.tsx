@@ -901,7 +901,7 @@ function defaultGoal(a: Activity, metric: Metric): Goal {
   }
 }
 /* Goal-card backdrop: a moody photo from the sport's world (Unsplash), graded vintage in CSS */
-const goalPhoto = (id: string) => {
+export const goalPhoto = (id: string) => {
   const { group } = byId(id);
   if (group === "Cycling" || ["skate", "rollerski", "skateboard"].includes(id)) return { src: "/img/goal-ride.jpg", pos: "40% 70%" };
   if (group === "Water") return { src: "/img/goal-swim.jpg", pos: "50% 50%" };

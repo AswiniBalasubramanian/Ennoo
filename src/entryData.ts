@@ -88,7 +88,7 @@ export const tagsFor = (id: string) => TAGS[id] ?? ["Workout", "Recovery"];
 
 /* ---------- Gear: shoes for runs, bikes for rides; replace reminders by distance ---------- */
 export type GearKind = "shoe" | "bike" | "watch" | "bag" | "helmet" | "equipment" | "other";
-export type Gear = { id: string; kind: GearKind; name: string; km: number; limit: number; img: string; uses?: string[]; brand?: string; model?: string; nickname?: string; notes?: string };
+export type Gear = { id: string; kind: GearKind; name: string; km: number; limit: number; img: string; photos?: string[]; uses?: string[]; brand?: string; model?: string; nickname?: string; notes?: string };
 export const GEAR: Gear[] = [
   { id: "g-pegasus", kind: "shoe", name: "Nike Pegasus 41", km: 368.4, limit: 700, img: "/img/auth-shoe.png" },
   { id: "g-nitro", kind: "shoe", name: "PUMA Nitro White", km: 642.1, limit: 700, img: "/img/auth-shoe.png" },

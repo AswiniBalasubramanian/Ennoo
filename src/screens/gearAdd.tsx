@@ -1,8 +1,10 @@
 // Add gear: one page of details, with a sheet for the gear type and one for the activities it's used for.
 // Built from the same parts as Add activity and onboarding: a label above each 52px field, pickers that open sheets.
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { AnimatePresence, Reorder } from "motion/react";
+import { GallerySheet, MediaActions, HighlightTag, ReorderRow, type Media } from "./photos";
 import {
-  Sneaker, Bicycle, Watch, Backpack, HardHat, Goggles, DotsThree, PersonSimpleRun, Bell, ImageSquare, Check, CaretRight, CaretDown, MagnifyingGlass, Tag, Plus,
+  Sneaker, Bicycle, Watch, Backpack, HardHat, Goggles, DotsThree, Bell, ImageSquare, Images, Check, CaretRight, CaretDown, MagnifyingGlass, Plus,
 } from "@phosphor-icons/react";
 import { Sheet } from "../sheet";
 import { SportIcon } from "../components";
@@ -28,23 +30,35 @@ const DEFAULT_USES: Partial<Record<GearKind, string[]>> = { shoe: ["run", "walk"
 const TOP = ["run", "walk", "trail", "hike", "workout", "weights", "cycle", "swim"];
 
 const head = (t: string) => <h2 className="h2" style={{ fontSize: 18, margin: "28px 0 12px" }}>{t}</h2>;
+const MAX_PHOTOS = 3;
 const picker: React.CSSProperties = { width: "100%", height: 52, padding: "0 12px", gap: 10, cursor: "pointer" };
 
 /* Shoe brands: a fixed list keeps spellings the same, so search and per-shoe counts stay clean.
    Ten worldwide and ten Indian brands; anything else is typed in as a custom brand. */
 type Brand = { name: string; mark: string; color: string; logo?: string };
+// the brands listed first, A to Z; any other brand is typed in with "Other brand"
 export const SHOE_BRANDS: { group: string; list: Brand[] }[] = [
-  { group: "Popular worldwide", list: [
-    { name: "Adidas", mark: "A", color: "#111827", logo: "/img/brands/adidas.svg" }, { name: "ASICS", mark: "A", color: "#1E3A8A", logo: "/img/brands/asics.png" }, { name: "Brooks", mark: "B", color: "#1D4ED8", logo: "/img/brands/brooks.png" },
-    { name: "HOKA", mark: "H", color: "#1E40AF", logo: "/img/brands/hoka.png" }, { name: "New Balance", mark: "NB", color: "#B91C1C", logo: "/img/brands/newbalance.svg" }, { name: "Nike", mark: "N", color: "#111827", logo: "/img/brands/nike.png" },
-    { name: "On", mark: "On", color: "#374151", logo: "/img/brands/on.svg" }, { name: "PUMA", mark: "P", color: "#111827", logo: "/img/brands/puma.png" }, { name: "Saucony", mark: "S", color: "#C2410C", logo: "/img/brands/saucony.png" },
+  { group: "Brands", list: [
+    { name: "Adidas", mark: "A", color: "#111827", logo: "/img/brands/adidas.svg" },
+    { name: "Altra", mark: "A", color: "#1F2937" },
+    { name: "Anta", mark: "A", color: "#B91C1C" },
+    { name: "ASICS", mark: "A", color: "#1E3A8A", logo: "/img/brands/asics.png" },
+    { name: "Brooks", mark: "B", color: "#1D4ED8", logo: "/img/brands/brooks.png" },
+    { name: "Decathlon (Kiprun)", mark: "K", color: "#0369A1" },
+    { name: "HOKA", mark: "H", color: "#1E40AF", logo: "/img/brands/hoka.png" },
+    { name: "La Sportiva", mark: "LS", color: "#B45309" },
+    { name: "Li-Ning", mark: "LN", color: "#B91C1C" },
+    { name: "Merrell", mark: "M", color: "#374151" },
+    { name: "Mizuno", mark: "M", color: "#1E3A8A" },
+    { name: "New Balance", mark: "NB", color: "#B91C1C", logo: "/img/brands/newbalance.svg" },
+    { name: "Nike", mark: "N", color: "#111827", logo: "/img/brands/nike.png" },
+    { name: "On", mark: "On", color: "#374151", logo: "/img/brands/on.svg" },
+    { name: "PUMA", mark: "P", color: "#111827", logo: "/img/brands/puma.png" },
+    { name: "Reebok", mark: "R", color: "#B91C1C" },
+    { name: "Salomon", mark: "S", color: "#111827" },
+    { name: "Saucony", mark: "S", color: "#C2410C", logo: "/img/brands/saucony.png" },
     { name: "Skechers", mark: "S", color: "#1D4ED8", logo: "/img/brands/skechers.png" },
-  ] },
-  { group: "Popular in India", list: [
-    { name: "Action", mark: "A", color: "#B91C1C" }, { name: "Asian", mark: "A", color: "#C2410C", logo: "/img/brands/asian.png" }, { name: "Bata Power", mark: "B", color: "#B91C1C", logo: "/img/brands/bata.png" },
-    { name: "Campus", mark: "C", color: "#111827", logo: "/img/brands/campus.png" }, { name: "Lancer", mark: "L", color: "#1D4ED8" }, { name: "Liberty", mark: "L", color: "#1E3A8A", logo: "/img/brands/liberty.png" },
-    { name: "Neeman's", mark: "N", color: "#4D7C0F", logo: "/img/brands/neemans.png" }, { name: "Red Tape", mark: "R", color: "#B91C1C", logo: "/img/brands/redtape.png" }, { name: "Sparx", mark: "S", color: "#C2410C" },
-    { name: "Woodland", mark: "W", color: "#3F6212" },
+    { name: "Under Armour", mark: "UA", color: "#111827" },
   ] },
 ];
 const brandOf = (name: string) => SHOE_BRANDS.flatMap((g) => g.list).find((b) => b.name === name);
@@ -62,6 +76,43 @@ function BrandMark({ name }: { name: string }) {
     </span>
   );
 }
+// Badges on a single line: show as many as fit, then a "+N" badge for the rest
+const badge: React.CSSProperties = { flex: "none", display: "inline-flex", alignItems: "center", height: 28, padding: "0 10px", borderRadius: 999, background: "var(--blue-50)", color: "var(--blue)", fontSize: 13, fontWeight: 600, whiteSpace: "nowrap" };
+function UseBadges({ names }: { names: string[] }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const [fit, setFit] = useState(names.length);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => {
+      const kids = [...el.querySelectorAll<HTMLElement>("[data-m]")];
+      const room = el.clientWidth, gap = 6, more = 44; // space kept for the "+N" badge
+      let used = 0, n = 0;
+      for (let i = 0; i < kids.length; i++) {
+        const w = kids[i].offsetWidth + (i ? gap : 0);
+        const last = i === kids.length - 1;
+        if (used + w + (last ? 0 : gap + more) > room) break;
+        used += w; n++;
+      }
+      setFit(Math.max(1, n));
+    };
+    measure();
+    const ro = new ResizeObserver(measure); ro.observe(el);
+    return () => ro.disconnect();
+  }, [names.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rest = names.length - fit;
+  return (
+    <span ref={box} style={{ position: "relative", flex: 1, minWidth: 0, display: "flex", gap: 6, overflow: "hidden" }}>
+      {/* hidden copies, measured to work out how many fit */}
+      <span aria-hidden style={{ position: "absolute", visibility: "hidden", display: "flex", gap: 6, pointerEvents: "none" }}>
+        {names.map((n) => <span key={n} data-m style={badge}>{n}</span>)}
+      </span>
+      {names.slice(0, fit).map((n) => <span key={n} style={{ ...badge, ...(fit === 1 && rest ? { flexShrink: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", display: "block", lineHeight: "28px" } : {}) }}>{n}</span>)}
+      {rest > 0 && <span className="num" style={badge}>+{rest}</span>}
+    </span>
+  );
+}
+
 // what a replace reminder usually looks like, shown under the field
 const REPLACE_HINT: Partial<Record<GearKind, string>> = {
   shoe: "Running shoes are usually replaced after 500–800 km.",
@@ -78,9 +129,15 @@ export function AddGearPage({ kind, sport, onSave, onBack }: { kind: GearKind; s
   const [km, setKm] = useState(0);
   const [notify, setNotify] = useState(true);
   const [limit, setLimit] = useState(0); // blank until they pick a distance
-  const [photo, setPhoto] = useState<string>();
-  const [sheet, setSheet] = useState<null | "type" | "uses" | "brand" | "km" | "limit">(null);
-  const file = useRef<HTMLInputElement>(null);
+  // up to three photos; the first is the highlight, shown on the gear card
+  const [media, setMedia] = useState<Media[]>([]);
+  const [actionsFor, setActionsFor] = useState<string | null>(null);
+  const [ordering, setOrdering] = useState(false);
+  const addMedia = (srcs: string[]) => setMedia((m) => [...m, ...srcs.map((src, i) => ({ id: `${Date.now()}-${i}`, src }))].slice(0, MAX_PHOTOS));
+  const removeMedia = (id: string) => setMedia((m) => { const next = m.filter((x) => x.id !== id); if (next.length < 2) setOrdering(false); return next; });
+  const makeHighlight = (id: string) => setMedia((m) => [m.find((x) => x.id === id)!, ...m.filter((x) => x.id !== id)]);
+  const photo = media[0]?.src;
+  const [sheet, setSheet] = useState<null | "type" | "uses" | "brand" | "km" | "limit" | "gallery">(null);
   const t = typeOf(type);
   const isShoe = type === "shoe";
   // the name reads brand, model: "Nike Pegasus"; the nickname sits under it
@@ -90,7 +147,7 @@ export function AddGearPage({ kind, sport, onSave, onBack }: { kind: GearKind; s
     if (!ok) return;
     onSave({
       id: `g-${Date.now()}`, kind: type, name, km, limit: TRACKS_KM(type) && notify ? limit : 0,
-      img: photo ?? (type === "shoe" ? "/img/auth-shoe.png" : type === "bike" ? "/img/ride-sq.jpg" : ""), uses,
+      photos: media.length ? media.map((m) => m.src) : undefined, img: photo ?? (type === "shoe" ? "/img/auth-shoe.png" : type === "bike" ? "/img/ride-sq.jpg" : ""), uses,
       brand: brand.trim(), model: model.trim(), nickname: nick.trim() || undefined, notes: notes.trim() || undefined,
     });
   };
@@ -100,17 +157,45 @@ export function AddGearPage({ kind, sport, onSave, onBack }: { kind: GearKind; s
     <>
       <Page title="Add gear" onBack={onBack} footer={<button type="button" className="btn btn-blue" style={{ width: "100%" }} disabled={!ok} onClick={save}>Save gear</button>}>
         <div className="pad" style={{ paddingTop: 16, paddingBottom: 12 }}>
-          {/* photo first, the same drop box as Add activity */}
-          <button type="button" onClick={() => file.current?.click()} aria-label={photo ? "Change gear photo" : "Add a photo of your gear"}
-            style={{ position: "relative", width: "100%", height: 132, borderRadius: 18, overflow: "hidden", border: photo ? "1px solid var(--line)" : "1.5px dashed #8DB4FF",
-              background: photo ? "var(--bg)" : "linear-gradient(180deg, #F4F7FE 0%, #EAF0FC 100%)", display: "grid", placeItems: "center", alignContent: "center", gap: 6, padding: 0 }}>
-            {photo ? <img src={photo} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <>
+          {/* photos first, laid out like Add activity: a highlight, then the rest, with room to add up to three */}
+          {!media.length ? (
+            <button type="button" onClick={() => setSheet("gallery")} aria-label="Add photos of your gear"
+              style={{ position: "relative", width: "100%", height: 132, borderRadius: 18, overflow: "hidden", border: "1.5px dashed #8DB4FF",
+                background: "linear-gradient(180deg, #F4F7FE 0%, #EAF0FC 100%)", display: "grid", placeItems: "center", alignContent: "center", gap: 6, padding: 0 }}>
               <ImageSquare size={32} color="var(--blue)" />
-              <span style={{ fontSize: 15, fontWeight: 600, color: "var(--blue)" }}>Add a photo</span>
-              <span style={{ fontSize: 13, color: "var(--gray)" }}>Helps you tell your gear apart.</span>
-            </>}
-          </button>
-          <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) setPhoto(URL.createObjectURL(f)); }} />
+              <span style={{ fontSize: 15, fontWeight: 600, color: "var(--blue)" }}>Add photos</span>
+              <span style={{ fontSize: 13, color: "var(--gray)" }}>Up to 3. Helps you tell your gear apart.</span>
+            </button>
+          ) : (
+            <div style={{ display: "grid", gap: 6 }}>
+              <button type="button" onClick={() => setActionsFor(media[0].id)} aria-label="Highlight photo, options"
+                style={{ position: "relative", width: "100%", height: 180, padding: 0, borderRadius: 20, overflow: "hidden" }}>
+                <img src={media[0].src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                <span style={{ position: "absolute", left: 10, top: 10 }}><HighlightTag /></span>
+                <span className="num" style={{ position: "absolute", right: 10, top: 10, display: "inline-flex", alignItems: "center", gap: 5, height: 26, padding: "0 9px", borderRadius: 8, background: "rgba(11,18,32,0.55)", color: "#fff", fontSize: 12, fontWeight: 600 }}>
+                  <Images size={14} aria-hidden />1 / {media.length}
+                </span>
+              </button>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6 }}>
+                {media.slice(1).map((m) => (
+                  <button key={m.id} type="button" onClick={() => setActionsFor(m.id)} aria-label="Photo, options"
+                    style={{ height: 64, padding: 0, borderRadius: 12, overflow: "hidden" }}>
+                    <img src={m.src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                  </button>
+                ))}
+                {media.length < MAX_PHOTOS && (
+                  <button type="button" onClick={() => setSheet("gallery")} aria-label={`Add more photos, ${MAX_PHOTOS - media.length} left`}
+                    style={{ height: 64, borderRadius: 12, border: "1.5px dashed #8DB4FF", background: "var(--blue-50)", color: "var(--blue)", display: "grid", placeItems: "center" }}>
+                    <Plus size={22} weight="bold" />
+                  </button>
+                )}
+              </div>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <span className="cap num" style={{ fontSize: 13 }}>{media.length} of {MAX_PHOTOS} photos</span>
+                {media.length > 1 && <button type="button" className="link" style={{ fontSize: 14 }} onClick={() => setOrdering(true)}>Edit order</button>}
+              </div>
+            </div>
+          )}
 
           <div style={{ display: "grid", gap: 14, marginTop: 18 }}>
             <div>
@@ -123,20 +208,18 @@ export function AddGearPage({ kind, sport, onSave, onBack }: { kind: GearKind; s
             </div>
             <div>
               <span className="flabel">Used for</span>
+              {/* each activity reads as a tag badge on one line; the ones that don't fit become "+N" */}
               <button type="button" className="nf" onClick={() => setSheet("uses")} aria-label={`Used for, ${usesText || "nothing yet"}. Change`} style={picker}>
-                <SportIcon Icon={PersonSimpleRun} size={22} neutral />
-                <span style={{ flex: 1, minWidth: 0, textAlign: "left", fontSize: 15, fontWeight: uses.length ? 600 : 400, color: uses.length ? "var(--ink)" : "var(--gray)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {uses.length ? usesText : "Pick activities"}
-                </span>
-                {uses.length > 0 && <span className="num" style={{ flex: "none", padding: "2px 8px", borderRadius: 999, background: "var(--blue-50)", color: "var(--blue)", fontSize: 12, fontWeight: 650 }}>{uses.length}</span>}
-                <CaretRight size={16} color="var(--gray)" aria-hidden />
+                {uses.length ? <UseBadges names={uses.map((id) => activities.find((a) => a.id === id)?.name ?? id)} />
+                  : <span style={{ flex: 1, textAlign: "left", fontSize: 15, color: "var(--gray)" }}>Pick activities</span>}
+                <CaretRight size={16} color="var(--gray)" aria-hidden style={{ flex: "none" }} />
               </button>
             </div>
             <div>
               {isShoe ? <>
                 <span className="flabel">Brand name</span>
                 <button type="button" className="nf" onClick={() => setSheet("brand")} aria-label={`Brand name, ${brand || "not picked"}. Change`} style={picker}>
-                  {brand ? <BrandMark name={brand} /> : <SportIcon Icon={Tag} size={22} neutral />}
+                  {brand && <BrandMark name={brand} />}
                   <span style={{ flex: 1, textAlign: "left", fontSize: 15, fontWeight: brand ? 600 : 400, color: brand ? "var(--ink)" : "var(--gray)" }}>{brand || "Pick a brand"}</span>
                   <CaretDown size={16} color="var(--gray)" aria-hidden />
                 </button>
@@ -199,6 +282,19 @@ export function AddGearPage({ kind, sport, onSave, onBack }: { kind: GearKind; s
           presets={isShoe ? [500, 600, 700, 800] : [3000, 5000, 8000, 10000]}
           onSave={(v) => setLimit(v)} onRemove={limit > 0 ? () => { setLimit(0); setSheet(null); } : undefined} onClose={() => setSheet(null)} />
       )}
+      <AnimatePresence>
+        {ordering && (
+          <Page key="gear-order" title="Edit order" onBack={() => setOrdering(false)}
+            right={media.length < MAX_PHOTOS ? <button type="button" className="icon-btn" aria-label="Add photos" onClick={() => setSheet("gallery")} style={{ border: 0, marginRight: -10 }}><Plus size={22} /></button> : undefined}>
+            <p className="meta pad" style={{ fontSize: 14, marginTop: 12 }}>Drag to change the order. The highlight is the photo shown on your gear.</p>
+            <Reorder.Group axis="y" values={media} onReorder={setMedia} style={{ margin: "4px 0 40px", padding: "0 20px" }}>
+              {media.map((m, i) => <ReorderRow key={m.id} m={m} highlight={i === 0} onMore={() => setActionsFor(m.id)} />)}
+            </Reorder.Group>
+          </Page>
+        )}
+      </AnimatePresence>
+      {sheet === "gallery" && <GallerySheet max={MAX_PHOTOS} have={media.map((m) => m.src)} onAdd={addMedia} onClose={() => setSheet(null)} />}
+      {actionsFor && <MediaActions isHighlight={media[0]?.id === actionsFor} onHighlight={() => makeHighlight(actionsFor)} onDelete={() => removeMedia(actionsFor)} onClose={() => setActionsFor(null)} />}
       {sheet === "brand" && <BrandSheet value={brand} onDone={setBrand} onClose={() => setSheet(null)} />}
     </>
   );
@@ -234,10 +330,9 @@ function BrandSheet({ value, onDone, onClose }: { value: string; onDone: (b: str
           <input type="search" className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search brands" aria-label="Search brands" style={{ height: 46, paddingLeft: 40, background: "var(--bg)", borderColor: "transparent" }} />
         </div>
       }>
-      <div role="radiogroup" aria-label="Brand">
+      <div role="radiogroup" aria-label="Brand" style={{ marginTop: 6 }}>
         {groups.map((g) => (
           <div key={g.group}>
-            <p className="cap" style={{ fontSize: 12, fontWeight: 600, margin: "18px 2px 2px" }}>{g.group}</p>
             {g.list.map((b) => {
               const on = !typing && sel === b.name;
               return (
@@ -251,17 +346,17 @@ function BrandSheet({ value, onDone, onClose }: { value: string; onDone: (b: str
             })}
           </div>
         ))}
-        {!groups.length && <p className="meta" style={{ padding: "16px 0 4px", fontSize: 14 }}>No brand called “{q.trim()}” in the list. Type it in below.</p>}
+        {!groups.length && <p className="meta" style={{ padding: "16px 0 4px", fontSize: 14 }}>No brand called “{q.trim()}” in the list. Add it with Other brand below.</p>}
       </div>
       {/* brands that aren't listed */}
       {typing ? (
         <div style={{ marginTop: 18 }}>
-          <label className="flabel" htmlFor="brand-custom">Custom brand</label>
+          <label className="flabel" htmlFor="brand-custom">Other brand</label>
           <input id="brand-custom" className="input" autoFocus value={custom} onChange={(e) => setCustom(e.target.value)} maxLength={30} placeholder="Type the brand name" />
         </div>
       ) : (
         <button type="button" className="link" style={{ marginTop: 16 }} onClick={() => { setTyping(true); if (!custom && term) setCustom(q.trim()); }}>
-          <Plus size={14} weight="bold" />Add a custom brand
+          <Plus size={14} weight="bold" />Other brand
         </button>
       )}
       <div style={{ position: "sticky", bottom: -28, padding: "12px 0 0", marginTop: 8, background: "linear-gradient(180deg, rgba(255,255,255,0) 0%, #fff 30%)" }}>
