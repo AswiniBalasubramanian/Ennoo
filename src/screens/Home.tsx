@@ -99,7 +99,7 @@ export default function Home({ go, profile, look = "blue" }: { go: (r: Route) =>
     return amount(pg, i === 4 ? pg.target : pg.metric === "duration" ? Math.round((done + ((pg.target - done) * i) / 4) * 2) / 2 : Math.round(done + ((pg.target - done) * i) / 4));
   });
   const started = !pg || (cumulative(pg.metric) && pg.current > 0);
-  // the nudge speaks to the athlete by name and follows where the goal stands (White style)
+  // the nudge speaks to the athlete by name and follows where the goal stands
   const name = fresh ? profile.name || athlete.first : athlete.first;
   const nudge = fresh ? `Here's your goal, ${name}. Let's start the line.`
     : pct >= 1 ? `Goal reached, ${name}. Take the win.`
@@ -151,22 +151,17 @@ export default function Home({ go, profile, look = "blue" }: { go: (r: Route) =>
           <div style={{ padding: "18px 18px 0" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <span aria-hidden style={{ flex: "none", display: "grid" }}><activity.Icon size={22} weight="fill" color="#fff" /></span>
-              {white ? (
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: "block", fontSize: 12, fontWeight: 500, color: "rgba(255,255,255,0.8)" }}>Primary goal</span>
-                  <h2 style={{ fontSize: 16, fontWeight: 500, letterSpacing: "-0.01em", lineHeight: 1.25, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.title}</h2>
-                </span>
-              ) : (
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <h2 style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{activity.name} <span style={{ color: "rgba(255,255,255,0.9)", fontWeight: 400 }}>as primary goal</span></h2>
-                </span>
-              )}
+              {/* every style: a small "Primary goal" label over the goal's own title */}
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ display: "block", fontSize: 12, fontWeight: 500, color: "rgba(255,255,255,0.95)" }}>Primary goal</span>
+                <h2 style={{ fontSize: 16, fontWeight: 500, letterSpacing: "-0.01em", lineHeight: 1.25, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.title}</h2>
+              </span>
               <button className="icon-btn on-blue" aria-label="Edit goal" style={{ width: 36, height: 36, flex: "none" }}><PencilSimple size={16} /></button>
             </div>
             <p className="num" style={{ fontSize: 46, fontWeight: 650, lineHeight: 1, marginTop: 20 }}>
               {hero.big}<span style={{ fontSize: 15, fontWeight: 500, color: "rgba(255,255,255,0.92)", letterSpacing: 0 }}>{hero.of}</span>
             </p>
-            {white && <p style={{ fontSize: 12.5, fontWeight: 500, color: "rgba(255,255,255,0.82)", marginTop: 6 }}>{nudge}</p>}
+            <p style={{ fontSize: 12.5, fontWeight: 500, color: "rgba(255,255,255,0.88)", marginTop: 6 }}>{nudge}</p>
             <div style={{ margin: "14px 4px 0" }}><GoalPath days={g.daysLeft} vals={routeVals} started={started} Icon={activity.Icon} /></div>
           </div>
 

@@ -37,12 +37,12 @@ export function useHomeStyle() {
 export const cardSkin: Record<HomeStyle, { base: string; photo: boolean; photoFilter: string; photoBlend?: { mode: "soft-light" | "overlay" | "luminosity"; opacity: number }; blobs?: Blob[]; grain?: boolean; overlay: string; border: string; shadow: string }> = {
   /* brand-blue duotone: saturated blue, the photo as light and shadow inside it, a cyan lift top-right */
   blue: {
-    base: "#0632BC",
+    base: "#052AA6",
     photo: true,
     // the photo shows through as bright, punchy light and shade: high contrast black-and-white, soft-light blended
     photoFilter: "grayscale(1) contrast(1.35) brightness(1.3)",
     photoBlend: { mode: "soft-light", opacity: 0.85 },
-    overlay: "radial-gradient(70% 45% at 100% 0%, rgba(92,155,255,0.3), transparent 70%), linear-gradient(170deg, #0E47E8 0%, #0835C8 48%, #05279A 100%)",
+    overlay: "radial-gradient(70% 45% at 100% 0%, rgba(92,155,255,0.3), transparent 70%), linear-gradient(170deg, #0B3ED6 0%, #062DB4 48%, #042186 100%)",
     border: "1px solid rgba(255,255,255,0.22)",
     shadow: "inset 0 1px 0 rgba(255,255,255,0.28), 0 24px 44px -22px rgba(0,30,140,0.85)",
   },
@@ -54,24 +54,24 @@ export const cardSkin: Record<HomeStyle, { base: string; photo: boolean; photoFi
     border: "1px solid rgba(2,18,63,0.08)",
     shadow: "0 1px 2px rgba(2,18,63,0.06), 0 14px 30px -18px rgba(2,18,63,0.35)",
   },
-  /* mesh gradient: five blues pinned at points across the card and melted into each other, light
-     from the top-right corner, depth in the opposite one; a fine grain keeps it from looking flat
-     or banded. The band the text sits on stays mid-to-deep blue. */
+  /* premium midnight mesh: a deep navy card that stands clear of the bright blue page, lit from the
+     top-right by luminous blues that melt across it; a fine grain and a lit top edge give it the
+     finish of a metal card. The middle stays deep, so every line of text reads easily. */
   gradient: {
-    base: "#0C2794",
+    base: "#060F3F",
     photo: false,
     photoFilter: "",
     grain: true,
     overlay: [
-      "radial-gradient(46% 40% at 100% 0%, #6A98FF 0%, rgba(106,152,255,0) 100%)",
-      "radial-gradient(60% 55% at 0% 0%, #1D55F2 0%, rgba(29,85,242,0) 100%)",
-      "radial-gradient(70% 60% at 85% 70%, #1B49E2 0%, rgba(27,73,226,0) 100%)",
-      "radial-gradient(70% 60% at 10% 100%, #0A1E78 0%, rgba(10,30,120,0) 100%)",
-      "radial-gradient(60% 50% at 45% 40%, #1238C6 0%, rgba(18,56,198,0) 100%)",
-      "linear-gradient(160deg, #1745E0 0%, #0C2794 100%)",
+      "radial-gradient(42% 34% at 100% 0%, #5E8BFF 0%, rgba(94,139,255,0) 100%)",
+      "radial-gradient(70% 55% at 92% 8%, rgba(37,92,255,0.85) 0%, rgba(37,92,255,0) 100%)",
+      "radial-gradient(60% 45% at 0% 18%, rgba(20,52,190,0.75) 0%, rgba(20,52,190,0) 100%)",
+      "radial-gradient(70% 50% at 100% 100%, rgba(26,64,220,0.55) 0%, rgba(26,64,220,0) 100%)",
+      "radial-gradient(80% 60% at 0% 100%, #040A2E 0%, rgba(4,10,46,0) 100%)",
+      "linear-gradient(165deg, #0C1D66 0%, #081549 55%, #050D35 100%)",
     ].join(", "),
-    border: "1px solid rgba(255,255,255,0.16)",
-    shadow: "inset 0 1px 0 rgba(255,255,255,0.2), 0 24px 44px -26px rgba(0,16,70,0.8)",
+    border: "1px solid rgba(160,190,255,0.22)",
+    shadow: "inset 0 1px 0 rgba(255,255,255,0.22), inset 0 0 0 1px rgba(94,139,255,0.08), 0 28px 50px -24px rgba(2,8,48,0.85)",
   },
 };
 
