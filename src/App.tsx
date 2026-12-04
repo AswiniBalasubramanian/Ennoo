@@ -15,6 +15,7 @@ import Summary from "./screens/Summary";
 import Timeline from "./screens/Timeline";
 import Profile from "./screens/Profile";
 import AddActivity from "./screens/AddActivity";
+import { useHomeStyle } from "./homeStyle";
 
 const screens: { id: Route; name: string; note: string }[] = [
   { id: "splash", name: "Splash", note: "Launch" },
@@ -45,6 +46,7 @@ export default function App() {
   const [route, setRoute] = useState<Route>("splash");
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [firstName, setFirstName] = useState("");
+  const [homeStyle, setHomeStyle] = useHomeStyle();
   const go = useCallback((r: Route) => { setRoute(r); history.replaceState(null, "", `#${r}`); }, []);
   const [handedOff, setHandedOff] = useState(false);
   const leaveSplash = useCallback((r: Route) => {
@@ -61,13 +63,13 @@ export default function App() {
     onboarding: <Onboarding go={go} name={firstName} initialStep={obStep} onDone={(p) => { setProfile(p); go("hello"); }} />,
     hello: <Hello go={go} profile={profile} />,
     pro: <Pro go={go} />,
-    home: <Home go={go} profile={profile} />,
+    home: <Home go={go} profile={profile} look={homeStyle} />,
     search: <Search go={go} />,
     record: <Record go={go} />,
     manual: <AddActivity go={go} />,
     summary: <Summary go={go} />,
     timeline: <Timeline go={go} />,
-    profile: <Profile go={go} profile={profile} />,
+    profile: <Profile go={go} profile={profile} homeStyle={homeStyle} onHomeStyle={setHomeStyle} />,
   }[route];
 
   return (

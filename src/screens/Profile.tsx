@@ -1,8 +1,9 @@
 import { motion } from "motion/react";
-import { Gear, Ruler, Watch, ShieldCheck, Bell, SignOut, CaretRight } from "@phosphor-icons/react";
+import { Gear, Ruler, Watch, ShieldCheck, Bell, SignOut, CaretRight, CheckCircle } from "@phosphor-icons/react";
 import { StatusBar, type Route } from "../components";
 import { athlete, consistency } from "../data";
-import type { Profile as P } from "./Onboarding";
+import { goalPhoto, type Profile as P } from "./Onboarding";
+import { homeStyles, cardSkin, type HomeStyle } from "../homeStyle";
 
 const mix = [
   { name: "Run", pct: 58, color: "var(--blue)" },
@@ -14,7 +15,27 @@ const mix = [
 const months = [["Aug", 0], ["Sep", 35], ["Oct", 70]] as const;
 const dot = (v: number) => (v === 3 ? "var(--green)" : v === 2 ? "var(--blue)" : v === 1 ? "#9dbaff" : "#e4e8ef");
 
-export default function Profile({ go, profile }: { go: (r: Route) => void; profile: P | null }) {
+/* A tiny Home: the page behind, the dark goal card on it, and a few lines standing in for what follows */
+function HomeThumb({ look }: { look: HomeStyle }) {
+  const skin = cardSkin[look];
+  const photo = goalPhoto("run");
+  const page = look === "white" ? "#fff" : "linear-gradient(180deg, #0A47EC 0%, #1A5BFF 40%, #A9C6FF 72%, #fff 92%)";
+  return (
+    <span aria-hidden style={{ display: "block", height: 112, borderRadius: 12, background: page, padding: "14px 7px 0", overflow: "hidden", border: "1px solid var(--line)" }}>
+      <span style={{ position: "relative", display: "block", height: 62, borderRadius: 8, overflow: "hidden", isolation: "isolate", background: skin.base }}>
+        {skin.photo && <img src={photo.src} alt="" style={{ position: "absolute", inset: 0, zIndex: -2, width: "100%", height: "100%", objectFit: "cover", objectPosition: photo.pos, filter: skin.photoFilter }} />}
+        <span style={{ position: "absolute", inset: 0, zIndex: -1, background: skin.overlay }} />
+        <span style={{ position: "absolute", left: 7, top: 8, width: 26, height: 7, borderRadius: 2, background: "rgba(255,255,255,0.92)" }} />
+        <span style={{ position: "absolute", left: 7, top: 19, width: 40, height: 3, borderRadius: 2, background: "rgba(255,255,255,0.55)" }} />
+        <svg viewBox="0 0 60 20" style={{ position: "absolute", left: 7, right: 7, bottom: 7, width: "calc(100% - 14px)", height: 18 }}><path d="M0 18 C 20 17, 40 12, 60 2" fill="none" stroke="#fff" strokeWidth="1.6" strokeDasharray="0 3.4" strokeLinecap="round" /></svg>
+      </span>
+      <span style={{ display: "block", height: 4, width: "60%", marginTop: 8, borderRadius: 2, background: "#d5dbe6" }} />
+      <span style={{ display: "block", height: 14, marginTop: 6, borderRadius: 4, background: "#fff", border: "1px solid var(--line)" }} />
+    </span>
+  );
+}
+
+export default function Profile({ go, profile, homeStyle = "blue", onHomeStyle }: { go: (r: Route) => void; profile: P | null; homeStyle?: HomeStyle; onHomeStyle?: (s: HomeStyle) => void }) {
   const active = consistency.filter(Boolean).length;
   const settings = [
     { I: Ruler, l: "Units", v: "Kilometres" },
@@ -81,6 +102,25 @@ export default function Profile({ go, profile }: { go: (r: Route) => void; profi
               <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: "50%", background: dot(v) }} />{l}</span>
             ))}
           </div>
+        </div>
+
+        {/* Home style: how the Home page and its goal card look. Every style keeps the goal card dark for readable text. */}
+        <div className="sec"><h2 className="h2" id="home-style">Home style</h2><button className="link" onClick={() => go("home")}>Open Home</button></div>
+        <div role="radiogroup" aria-labelledby="home-style" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+          {homeStyles.map((h) => {
+            const on = h.id === homeStyle;
+            return (
+              <button key={h.id} role="radio" aria-checked={on} onClick={() => onHomeStyle?.(h.id)} className="card"
+                style={{ position: "relative", padding: 8, textAlign: "left", borderColor: on ? "var(--blue)" : "var(--line)", boxShadow: on ? "0 0 0 1px var(--blue)" : "none", transition: "border-color .2s, box-shadow .2s" }}>
+                <HomeThumb look={h.id} />
+                <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 8, padding: "0 2px" }}>
+                  <span style={{ fontSize: 14, fontWeight: 600 }}>{h.name}</span>
+                  {on && <CheckCircle size={18} weight="fill" color="var(--blue)" />}
+                </span>
+                <span className="cap" style={{ display: "block", padding: "2px 2px 2px", fontSize: 11.5, lineHeight: 1.35 }}>{h.note}</span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="sec"><h2 className="h2">Settings</h2></div>
