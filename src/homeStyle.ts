@@ -37,13 +37,13 @@ export function useHomeStyle() {
 export const cardSkin: Record<HomeStyle, { base: string; photo: boolean; photoFilter: string; photoBlend?: { mode: "soft-light" | "overlay" | "luminosity"; opacity: number }; blobs?: Blob[]; overlay: string; border: string; shadow: string }> = {
   /* brand-blue duotone: saturated blue, the photo as light and shadow inside it, a cyan lift top-right */
   blue: {
-    base: "#1350EE",
+    base: "#0633C8",
     photo: true,
     photoFilter: "grayscale(1) contrast(1.15) brightness(0.9)",
-    photoBlend: { mode: "soft-light", opacity: 0.5 },
-    overlay: "radial-gradient(70% 45% at 100% 0%, rgba(47,212,236,0.38), transparent 70%), linear-gradient(170deg, #1A58F6 0%, #1350EE 45%, #0B43DC 100%)",
+    photoBlend: { mode: "soft-light", opacity: 0.38 },
+    overlay: "radial-gradient(70% 45% at 100% 0%, rgba(92,155,255,0.38), transparent 70%), linear-gradient(170deg, #0B44E6 0%, #0634C6 48%, #04269A 100%)",
     border: "1px solid rgba(255,255,255,0.22)",
-    shadow: "inset 0 1px 0 rgba(255,255,255,0.28), 0 22px 40px -22px rgba(0,38,160,0.75)",
+    shadow: "inset 0 1px 0 rgba(255,255,255,0.28), 0 24px 44px -22px rgba(0,30,140,0.85)",
   },
   white: {
     base: "#02123F",
