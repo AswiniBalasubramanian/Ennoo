@@ -2,6 +2,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Bell, PencilSimple, Plus, MapPin, CaretRight, Flag, Trophy, Quotes, X } from "@phosphor-icons/react";
 import { StatusBar, Wordmark, Ring, SportIcon, type Route } from "../components";
+import type { SportIconType } from "../sportIcons";
 import { athlete, goal as kavyaGoal, otherGoals, entries, locations, bests, byId } from "../data";
 import { goalPhoto, type Profile } from "./Onboarding";
 import { DisciplineSheet, DisciplineWeek } from "./Discipline";
@@ -10,34 +11,55 @@ import { cumulative, fmtN, fmtHours, fmtTime, amount, goalText } from "../metric
 
 const fmt = (n: number) => n.toLocaleString("en-IN");
 
-/* Goal line: a gentle climb from start to the flag, with a stop at each quarter of the target and its
-   amount underneath. Solid up to where you are (the hollow ring), dashed for what is left. */
-function GoalPath({ marks, p }: { marks: string[]; p: number }) {
-  const W = 300, H = 34;
-  const at = (t: number) => [W * t, H - H * Math.pow(t, 1.25)] as const;
-  const line = (a: number, b: number) => Array.from({ length: 21 }, (_, k) => at(a + ((b - a) * k) / 20)).map(([x, y], k) => `${k ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
-  const now = Math.min(Math.max(p, 0), 1);
-  const [cx, cy] = at(now);
+/* Goal route, as on the onboarding goal card: a dotted climb from today to the flag, with three quarter
+   stops between. Each stop drops a faint grid line to one row along the foot, where its date and the
+   amount you should be at by then line up. */
+const fmtDay = (days: number) => new Date(Date.now() + days * 864e5).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+function GoalPath({ days, vals, started, Icon }: { days: number; vals: string[]; started: boolean; Icon: SportIconType }) {
+  const W = 300, H = 92, foot = H + 22;
+  // stops sit on an easing curve (gentle start, steeper finish), joined by a smooth Catmull-Rom spline
+  const pts = [0, 1, 2, 3, 4].map((i) => [(W * i) / 4, H - H * Math.pow(i / 4, 1.55)] as const);
+  const d = pts.reduce((acc, [x, y], i) => {
+    if (!i) return `M${x} ${y}`;
+    const p0 = pts[Math.max(0, i - 2)], p1 = pts[i - 1], p3 = pts[Math.min(pts.length - 1, i + 1)];
+    const c1 = [p1[0] + (x - p0[0]) / 6, p1[1] + (y - p0[1]) / 6], c2 = [x - (p3[0] - p1[0]) / 6, y - (p3[1] - p1[1]) / 6];
+    return `${acc} C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${x} ${y}`;
+  }, "");
   const font = "Inter Variable, Inter, system-ui";
   return (
-    <svg viewBox={`-8 -30 ${W + 16} ${H + 58}`} width="100%" aria-hidden style={{ display: "block", overflow: "visible" }}>
-      {now > 0 && <motion.path d={line(0, now)} fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round"
-        initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.3, duration: 1, ease: [0.65, 0, 0.35, 1] }} />}
-      {now < 1 && <motion.path d={line(now, 1)} fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="2" strokeDasharray="4 5" strokeLinecap="round"
-        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.1, duration: 0.5 }} />}
-      {[1, 2, 3, 4].map((i) => {
-        const t = i / 4, [x, y] = at(t), end = i === 4;
+    <svg viewBox={`-16 -26 ${W + 32} ${foot + 66}`} width="100%" aria-hidden style={{ display: "block", overflow: "visible" }}>
+      <defs>
+        <mask id="home-route"><motion.path d={d} fill="none" stroke="#fff" strokeWidth="10" strokeLinecap="round"
+          initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.3, duration: 1.4, ease: [0.65, 0, 0.35, 1] }} /></mask>
+        <radialGradient id="home-glow"><stop offset="0" stopColor="#9CC0FF" stopOpacity="0.75" /><stop offset="1" stopColor="#9CC0FF" stopOpacity="0" /></radialGradient>
+      </defs>
+      {/* mild vertical grid from each stop down to its label row, and a hairline the labels sit under */}
+      {pts.map(([x, y], i) => <line key={i} x1={x} x2={x} y1={y + (i ? 7 : 15)} y2={foot} stroke="rgba(255,255,255,0.14)" strokeWidth="1" />)}
+      <line x1={0} x2={W} y1={foot} y2={foot} stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
+      <path d={d} fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeDasharray="0 7" mask="url(#home-route)" />
+      {pts.map(([x, y], i) => {
+        const start = i === 0, end = i === 4, date = fmtDay(Math.round((days * i) / 4));
+        // first label hangs right of its line, the goal's hangs left, the rest centre on theirs
+        const anchor = start ? "start" : end ? "end" : "middle", lx = start ? x - 12 : end ? x + 12 : x;
         return (
-          <motion.g key={i} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 + i * 0.18, duration: 0.3 }}>
-            <circle cx={x} cy={y} r="4" fill="#fff" />
-            {end && <g color="#fff"><Flag size={18} weight="fill" x={x - 2} y={y - 22} /></g>}
-            {marks[i] && <text x={end ? x + 4 : x} y={y + 20} textAnchor={end ? "end" : "middle"} fill="rgba(255,255,255,0.88)" fontSize="11" fontWeight="500" fontFamily={font}>{marks[i]}</text>}
+          <motion.g key={i} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3 + i * 0.3, duration: 0.35 }} style={{ transformOrigin: `${x}px ${y}px` }}>
+            {end && <circle cx={x} cy={y} r="20" fill="url(#home-glow)" />}
+            {start ? (
+              <g>
+                <motion.circle cx={x} cy={y} r="12" fill="none" stroke="#9CC0FF" strokeWidth="2" animate={{ r: [12, 20], opacity: [0.9, 0] }} transition={{ duration: 1.6, repeat: Infinity }} />
+                <circle cx={x} cy={y} r="13" fill="#0054FB" stroke="#fff" strokeWidth="2" />
+                <g transform={`translate(${x - 8} ${y - 8})`} style={{ color: "#fff" }}><Icon size={16} weight="duotone" color="#fff" /></g>
+              </g>
+            ) : end ? (
+              <g color="#fff"><circle cx={x} cy={y} r="5" fill="#fff" /><Flag size={20} weight="fill" x={x - 3} y={y - 24} /></g>
+            ) : (
+              <circle cx={x} cy={y} r="5.5" fill="#fff" />
+            )}
+            <text x={lx} y={foot + 18} textAnchor={anchor} fill="#fff" fontSize="12" fontWeight="600" fontFamily={font}>{start ? "Today" : date}</text>
+            <text x={lx} y={foot + 33} textAnchor={anchor} fill="rgba(255,255,255,0.88)" fontSize="11" fontFamily={font}>{start && started && vals[0] ? `${vals[0]}` : vals[i]}</text>
           </motion.g>
         );
       })}
-      {/* where you are now */}
-      <motion.circle cx={cx} cy={cy} r="6.5" fill="rgba(255,255,255,0.22)" stroke="#fff" strokeWidth="2.5"
-        initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.2, type: "spring", stiffness: 400, damping: 18 }} style={{ transformOrigin: `${cx}px ${cy}px` }} />
     </svg>
   );
 }
@@ -77,10 +99,6 @@ export default function Home({ go, profile, look = "blue" }: { go: (r: Route) =>
     return amount(pg, i === 4 ? pg.target : pg.metric === "duration" ? Math.round((done + ((pg.target - done) * i) / 4) * 2) / 2 : Math.round(done + ((pg.target - done) * i) / 4));
   });
   const started = !pg || (cumulative(pg.metric) && pg.current > 0);
-  const lineMarks = !pg ? [0, 1, 2, 3, 4].map((i) => `${fmt(Math.round((g.target * i) / 4))} ${g.unit}`)
-    : cumulative(pg.metric) ? [0, 1, 2, 3, 4].map((i) => amount(pg, pg.metric === "duration" ? Math.round(((pg.target * i) / 4) * 2) / 2 : Math.round((pg.target * i) / 4)))
-    : routeVals;
-  const lineAt = started ? Math.min(pct, 1) : 0;
   // the nudge speaks to the athlete by name and follows where the goal stands (White style)
   const name = fresh ? profile.name || athlete.first : athlete.first;
   const nudge = fresh ? `Here's your goal, ${name}. Let's start the line.`
@@ -125,7 +143,7 @@ export default function Home({ go, profile, look = "blue" }: { go: (r: Route) =>
             mixBlendMode: skin.photoBlend?.mode, opacity: skin.photoBlend?.opacity ?? 1 }} />}
           <span aria-hidden style={{ position: "absolute", inset: 0, zIndex: skin.photoBlend ? -2 : -1, background: skin.overlay }} />
           {skin.blobs?.map((b, i) => (
-            <span key={i} aria-hidden style={{ position: "absolute", zIndex: -2, width: b.w, height: b.h, left: b.left, right: b.right, top: b.top, bottom: b.bottom,
+            <span key={i} aria-hidden style={{ position: "absolute", zIndex: -1, width: b.w, height: b.h, left: b.left, right: b.right, top: b.top, bottom: b.bottom,
               borderRadius: "50%", background: b.color, opacity: b.opacity, filter: "blur(46px)" }} />
           ))}
 
@@ -145,10 +163,10 @@ export default function Home({ go, profile, look = "blue" }: { go: (r: Route) =>
               <button className="icon-btn on-blue" aria-label="Edit goal" style={{ width: 36, height: 36, flex: "none" }}><PencilSimple size={16} /></button>
             </div>
             <p className="num" style={{ fontSize: 46, fontWeight: 650, lineHeight: 1, marginTop: 20 }}>
-              {hero.big}<span style={{ fontSize: 15, fontWeight: 500, color: "rgba(255,255,255,0.88)", letterSpacing: 0 }}>{hero.of}</span>
+              {hero.big}<span style={{ fontSize: 15, fontWeight: 500, color: "rgba(255,255,255,0.92)", letterSpacing: 0 }}>{hero.of}</span>
             </p>
             {white && <p style={{ fontSize: 12.5, fontWeight: 500, color: "rgba(255,255,255,0.82)", marginTop: 6 }}>{nudge}</p>}
-            <div style={{ margin: "14px 4px 0" }}><GoalPath marks={lineMarks} p={lineAt} /></div>
+            <div style={{ margin: "14px 4px 0" }}><GoalPath days={g.daysLeft} vals={routeVals} started={started} Icon={activity.Icon} /></div>
           </div>
 
           {white ? (

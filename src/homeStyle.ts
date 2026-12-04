@@ -53,19 +53,18 @@ export const cardSkin: Record<HomeStyle, { base: string; photo: boolean; photoFi
     border: "1px solid rgba(2,18,63,0.08)",
     shadow: "0 1px 2px rgba(2,18,63,0.06), 0 14px 30px -18px rgba(2,18,63,0.35)",
   },
-  /* deep navy with blues glowing through as soft blobs; kept off the middle so the numbers sit on dark */
+  /* one blue family, one direction: light comes in from the top-right and settles into deep navy
+     bottom-left; two soft glows of the same hue keep it alive without fighting each other */
   gradient: {
-    base: "#061441",
+    base: "#081A5C",
     photo: false,
     photoFilter: "",
     blobs: [
-      { color: "#0054FB", w: 300, h: 240, opacity: 0.8, left: -150, top: -140 },
-      { color: "#4D8DFF", w: 250, h: 220, opacity: 0.6, right: -120, top: -110 },
-      { color: "#1A44E8", w: 320, h: 260, opacity: 0.85, left: -80, bottom: -150 },
-      { color: "#2B6BFF", w: 220, h: 190, opacity: 0.55, right: -90, bottom: 0 },
+      { color: "#3D7BFF", w: 300, h: 260, opacity: 0.6, right: -130, top: -130 },
+      { color: "#1747E6", w: 280, h: 240, opacity: 0.45, right: -120, bottom: -110 },
     ],
-    overlay: "radial-gradient(60% 45% at 45% 45%, rgba(6,20,65,0.55), transparent 80%)",
-    border: "1px solid rgba(255,255,255,0.12)",
-    shadow: "inset 0 1px 0 rgba(255,255,255,0.14), 0 24px 44px -26px rgba(0,16,70,0.75)",
+    overlay: "linear-gradient(200deg, #1440CC 0%, #0E2E9E 32%, #0A2276 62%, #071857 100%)",
+    border: "1px solid rgba(255,255,255,0.14)",
+    shadow: "inset 0 1px 0 rgba(255,255,255,0.16), 0 24px 44px -26px rgba(0,16,70,0.75)",
   },
 };
