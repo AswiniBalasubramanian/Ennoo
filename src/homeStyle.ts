@@ -54,24 +54,24 @@ export const cardSkin: Record<HomeStyle, { base: string; photo: boolean; photoFi
     border: "1px solid rgba(2,18,63,0.08)",
     shadow: "0 1px 2px rgba(2,18,63,0.06), 0 14px 30px -18px rgba(2,18,63,0.35)",
   },
-  /* premium midnight mesh: a deep navy card that stands clear of the bright blue page, lit from the
-     top-right by luminous blues that melt across it; a fine grain and a lit top edge give it the
-     finish of a metal card. The middle stays deep, so every line of text reads easily. */
+  /* premium midnight mesh: deep navy and saturated royal blue melted into each other, no pale tints,
+     so the card reads as blue on dark blue and stands clear of the bright page. A barely-there grain
+     stops banding without hazing it. The middle stays deep, so every line of text reads easily. */
   gradient: {
-    base: "#060F3F",
+    base: "#061041",
     photo: false,
     photoFilter: "",
     grain: true,
     overlay: [
-      "radial-gradient(42% 34% at 100% 0%, #5E8BFF 0%, rgba(94,139,255,0) 100%)",
-      "radial-gradient(70% 55% at 92% 8%, rgba(37,92,255,0.85) 0%, rgba(37,92,255,0) 100%)",
-      "radial-gradient(60% 45% at 0% 18%, rgba(20,52,190,0.75) 0%, rgba(20,52,190,0) 100%)",
-      "radial-gradient(70% 50% at 100% 100%, rgba(26,64,220,0.55) 0%, rgba(26,64,220,0) 100%)",
-      "radial-gradient(80% 60% at 0% 100%, #040A2E 0%, rgba(4,10,46,0) 100%)",
-      "linear-gradient(165deg, #0C1D66 0%, #081549 55%, #050D35 100%)",
+      "radial-gradient(60% 45% at 100% 0%, rgba(22,78,255,0.95) 0%, rgba(22,78,255,0) 100%)",
+      "radial-gradient(55% 45% at 0% 20%, rgba(14,52,205,0.8) 0%, rgba(14,52,205,0) 100%)",
+      "radial-gradient(65% 50% at 100% 100%, rgba(18,60,225,0.7) 0%, rgba(18,60,225,0) 100%)",
+      "radial-gradient(75% 55% at 0% 100%, #040B33 0%, rgba(4,11,51,0) 100%)",
+      "radial-gradient(60% 45% at 50% 50%, #081754 0%, rgba(8,23,84,0) 100%)",
+      "linear-gradient(165deg, #0B1E6E 0%, #081650 55%, #050E3A 100%)",
     ].join(", "),
-    border: "1px solid rgba(160,190,255,0.22)",
-    shadow: "inset 0 1px 0 rgba(255,255,255,0.22), inset 0 0 0 1px rgba(94,139,255,0.08), 0 28px 50px -24px rgba(2,8,48,0.85)",
+    border: "1px solid rgba(60,110,255,0.35)",
+    shadow: "inset 0 1px 0 rgba(120,160,255,0.18), 0 28px 50px -24px rgba(2,8,48,0.85)",
   },
 };
 

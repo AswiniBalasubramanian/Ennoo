@@ -142,7 +142,7 @@ export default function Home({ go, profile, look = "blue" }: { go: (r: Route) =>
           {skin.photo && <img src={photo.src} alt="" aria-hidden style={{ position: "absolute", inset: 0, zIndex: skin.photoBlend ? -1 : -2, width: "100%", height: "100%", objectFit: "cover", objectPosition: photo.pos, filter: skin.photoFilter,
             mixBlendMode: skin.photoBlend?.mode, opacity: skin.photoBlend?.opacity ?? 1 }} />}
           <span aria-hidden style={{ position: "absolute", inset: 0, zIndex: skin.photoBlend ? -2 : -1, background: skin.overlay }} />
-          {skin.grain && <span aria-hidden style={{ position: "absolute", inset: 0, zIndex: -1, backgroundImage: grainUrl, opacity: 0.12, mixBlendMode: "overlay" }} />}
+          {skin.grain && <span aria-hidden style={{ position: "absolute", inset: 0, zIndex: -1, backgroundImage: grainUrl, opacity: 0.05, mixBlendMode: "overlay" }} />}
           {skin.blobs?.map((b, i) => (
             <span key={i} aria-hidden style={{ position: "absolute", zIndex: -1, width: b.w, height: b.h, left: b.left, right: b.right, top: b.top, bottom: b.bottom,
               borderRadius: "50%", background: b.color, opacity: b.opacity, filter: "blur(46px)" }} />
