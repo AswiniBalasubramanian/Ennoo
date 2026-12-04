@@ -151,10 +151,9 @@ export default function Home({ go, profile, look = "blue" }: { go: (r: Route) =>
           <div style={{ padding: "18px 18px 0" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <span aria-hidden style={{ flex: "none", display: "grid" }}><activity.Icon size={22} weight="fill" color="#fff" /></span>
-              {/* every style: a small "Primary goal" label over the goal's own title */}
+              {/* every style: one line, the sport and that it is the primary goal */}
               <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: "block", fontSize: 12, fontWeight: 500, color: "rgba(255,255,255,0.95)" }}>Primary goal</span>
-                <h2 style={{ fontSize: 16, fontWeight: 500, letterSpacing: "-0.01em", lineHeight: 1.25, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.title}</h2>
+                <h2 style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{activity.name} <span style={{ color: "rgba(255,255,255,0.9)", fontWeight: 400 }}>as primary goal</span></h2>
               </span>
               <button className="icon-btn on-blue" aria-label="Edit goal" style={{ width: 36, height: 36, flex: "none" }}><PencilSimple size={16} /></button>
             </div>
