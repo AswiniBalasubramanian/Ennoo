@@ -53,15 +53,15 @@ export const cardSkin: Record<HomeStyle, { base: string; photo: boolean; photoFi
     border: "1px solid rgba(2,18,63,0.08)",
     shadow: "0 1px 2px rgba(2,18,63,0.06), 0 14px 30px -18px rgba(2,18,63,0.35)",
   },
-  /* deep navy with brand colours glowing through as soft blobs; kept off the middle so the numbers sit on dark */
+  /* deep navy with blues glowing through as soft blobs; kept off the middle so the numbers sit on dark */
   gradient: {
     base: "#061441",
     photo: false,
     photoFilter: "",
     blobs: [
       { color: "#0054FB", w: 300, h: 240, opacity: 0.8, left: -150, top: -140 },
-      { color: "#2FD4EC", w: 250, h: 220, opacity: 0.6, right: -120, top: -110 },
-      { color: "#5B3CFF", w: 320, h: 260, opacity: 0.8, left: -80, bottom: -150 },
+      { color: "#4D8DFF", w: 250, h: 220, opacity: 0.6, right: -120, top: -110 },
+      { color: "#1A44E8", w: 320, h: 260, opacity: 0.85, left: -80, bottom: -150 },
       { color: "#2B6BFF", w: 220, h: 190, opacity: 0.55, right: -90, bottom: 0 },
     ],
     overlay: "radial-gradient(60% 45% at 45% 45%, rgba(6,20,65,0.55), transparent 80%)",
