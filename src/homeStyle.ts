@@ -62,7 +62,7 @@ export const cardSkin: Record<HomeStyle, { base: string; photo: boolean; photoFi
       { color: "#0054FB", w: 300, h: 240, opacity: 0.8, left: -150, top: -140 },
       { color: "#2FD4EC", w: 250, h: 220, opacity: 0.6, right: -120, top: -110 },
       { color: "#5B3CFF", w: 320, h: 260, opacity: 0.8, left: -80, bottom: -150 },
-      { color: "#3EE29A", w: 210, h: 180, opacity: 0.45, right: -80, bottom: 10 },
+      { color: "#2B6BFF", w: 220, h: 190, opacity: 0.55, right: -90, bottom: 0 },
     ],
     overlay: "radial-gradient(60% 45% at 45% 45%, rgba(6,20,65,0.55), transparent 80%)",
     border: "1px solid rgba(255,255,255,0.12)",
