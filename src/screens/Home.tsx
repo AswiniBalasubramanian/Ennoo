@@ -186,15 +186,15 @@ export default function Home({ go, profile, look = "blue" }: { go: (r: Route) =>
           </div>
           ) : (<>
           {/* supporting stats as glass chips in one row, then the pace note */}
-          <div style={{ display: "flex", flexWrap: "nowrap", gap: 10, padding: "28px 16px 0" }}>
+          <div style={{ display: "flex", flexWrap: "nowrap", gap: 6, padding: "28px 12px 0" }}>
             {hero.chips.map(([v, l]) => (
-              <span key={l} style={{ flex: "1 1 auto", minWidth: 0, display: "inline-flex", justifyContent: "center", alignItems: "baseline", gap: 4, height: 34, padding: "0 8px", borderRadius: 999, lineHeight: "34px", whiteSpace: "nowrap",
+              <span key={l} style={{ flex: "1 1 auto", minWidth: 0, display: "inline-flex", justifyContent: "center", alignItems: "baseline", gap: 4, height: 36, padding: "0 12px", borderRadius: 999, lineHeight: "36px", whiteSpace: "nowrap",
                 /* liquid glass: nearly clear, lit along the top edge, frosting what sits behind it */
                 background: "linear-gradient(135deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.05) 60%, rgba(255,255,255,0.1) 100%)",
                 border: "1px solid rgba(255,255,255,0.3)",
                 boxShadow: "inset 0 1px 0 rgba(255,255,255,0.5), inset 0 -1px 0 rgba(255,255,255,0.08), 0 6px 16px -10px rgba(0,20,90,0.55)",
                 backdropFilter: "blur(20px) saturate(1.6)", WebkitBackdropFilter: "blur(20px) saturate(1.6)",
-                fontSize: 12.5 }}>
+                fontSize: 12 }}>
                 <strong className="num" style={{ fontWeight: 600, letterSpacing: 0 }}>{v}</strong>
                 <span style={{ color: "rgba(255,255,255,0.9)" }}>{l}</span>
               </span>
