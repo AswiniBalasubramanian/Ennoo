@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { Bell, PencilSimple, Plus, MapPin, CaretRight, Flag, Trophy, Quotes, X } from "@phosphor-icons/react";
 import { StatusBar, Wordmark, Ring, SportIcon, type Route } from "../components";
 import type { SportIconType } from "../sportIcons";
-import { goal as kavyaGoal, otherGoals, entries, locations, bests, byId } from "../data";
+import { athlete, goal as kavyaGoal, otherGoals, entries, locations, bests, byId } from "../data";
 import { goalPhoto, type Profile } from "./Onboarding";
 import { DisciplineSheet, DisciplineWeek } from "./Discipline";
 import { cardSkin, type HomeStyle } from "../homeStyle";
@@ -94,6 +94,17 @@ export default function Home({ go, profile, look = "blue" }: { go: (r: Route) =>
     return amount(pg, i === 4 ? pg.target : pg.metric === "duration" ? Math.round((done + ((pg.target - done) * i) / 4) * 2) / 2 : Math.round(done + ((pg.target - done) * i) / 4));
   });
   const started = !pg || (cumulative(pg.metric) && pg.current > 0);
+  // the nudge speaks to the athlete by name and follows where the goal stands (White style)
+  const name = fresh ? profile.name || athlete.first : athlete.first;
+  const nudge = fresh ? `Here's your goal, ${name}. Let's start the line.`
+    : pct >= 1 ? `Goal reached, ${name}. Take the win.`
+    : g.daysLeft <= 7 ? `Last week, ${name}. Every session counts.`
+    : pct >= 0.9 ? `Almost there, ${name}. Finish strong.`
+    : pct >= 0.7 ? `Final stretch, ${name}. Keep climbing.`
+    : pct >= 0.5 ? `Past halfway, ${name}. Stay steady.`
+    : pct >= 0.25 ? `Momentum is building, ${name}.`
+    : `Every session moves the line, ${name}.`;
+  const pace = `${fresh ? `Your first ${activity.name.toLowerCase()} starts the line.` : `On pace for ${g.due}.`} ${hero.week ? `About ${hero.week} a week gets you there.` : "Log a timed effort at this distance to set your first mark."}`;
   // Pro is offered here, after they've seen their goal live, never as a gate between the goal card and the app
   const [proOffer, setProOffer] = useState(fresh);
   const [discipline, setDiscipline] = useState(false);
@@ -126,23 +137,48 @@ export default function Home({ go, profile, look = "blue" }: { go: (r: Route) =>
           {skin.photo && <img src={photo.src} alt="" aria-hidden style={{ position: "absolute", inset: 0, zIndex: skin.photoBlend ? -1 : -2, width: "100%", height: "100%", objectFit: "cover", objectPosition: photo.pos, filter: skin.photoFilter,
             mixBlendMode: skin.photoBlend?.mode, opacity: skin.photoBlend?.opacity ?? 1 }} />}
           <span aria-hidden style={{ position: "absolute", inset: 0, zIndex: skin.photoBlend ? -2 : -1, background: skin.overlay }} />
-          {/* without a photo, the sport's icon sits large and faint in the corner so the card still says what it's for */}
-          {!skin.photo && <span aria-hidden style={{ position: "absolute", right: -28, top: 40, zIndex: -1, opacity: 0.08, display: "grid" }}><activity.Icon size={190} weight="fill" color="#fff" /></span>}
+          {skin.blobs?.map((b, i) => (
+            <span key={i} aria-hidden style={{ position: "absolute", zIndex: -2, width: b.w, height: b.h, left: b.left, right: b.right, top: b.top, bottom: b.bottom,
+              borderRadius: "50%", background: b.color, opacity: b.opacity, filter: "blur(46px)" }} />
+          ))}
 
           <div style={{ padding: "18px 18px 0" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <span aria-hidden style={{ flex: "none", display: "grid" }}><activity.Icon size={22} weight="fill" color="#fff" /></span>
-              <span style={{ flex: 1, minWidth: 0 }}>
-                <h2 style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{activity.name} <span style={{ color: "rgba(255,255,255,0.9)", fontWeight: 400 }}>as primary goal</span></h2>
-              </span>
+              {white ? (
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: "block", fontSize: 12, fontWeight: 500, color: "rgba(255,255,255,0.8)" }}>Primary goal</span>
+                  <h2 style={{ fontSize: 16, fontWeight: 500, letterSpacing: "-0.01em", lineHeight: 1.25, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.title}</h2>
+                </span>
+              ) : (
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <h2 style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{activity.name} <span style={{ color: "rgba(255,255,255,0.9)", fontWeight: 400 }}>as primary goal</span></h2>
+                </span>
+              )}
               <button className="icon-btn on-blue" aria-label="Edit goal" style={{ width: 36, height: 36, flex: "none" }}><PencilSimple size={16} /></button>
             </div>
             <p className="num" style={{ fontSize: 46, fontWeight: 650, lineHeight: 1, marginTop: 20 }}>
               {hero.big}<span style={{ fontSize: 15, fontWeight: 500, color: "rgba(255,255,255,0.88)", letterSpacing: 0 }}>{hero.of}</span>
             </p>
+            {white && <p style={{ fontSize: 12.5, fontWeight: 500, color: "rgba(255,255,255,0.82)", marginTop: 6 }}>{nudge}</p>}
             <div style={{ margin: "6px 4px 0" }}><GoalPath days={g.daysLeft} vals={routeVals} started={started} Icon={activity.Icon} /></div>
           </div>
 
+          {white ? (
+          /* White: one frosted strip split by hairlines, with the pace note closing it */
+          <div style={{ margin: "26px 14px 14px", borderRadius: 16, overflow: "hidden", background: "rgba(2,18,63,0.38)", border: "1px solid rgba(255,255,255,0.12)",
+            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08)", backdropFilter: "blur(20px) saturate(1.2)", WebkitBackdropFilter: "blur(20px) saturate(1.2)" }}>
+            <div style={{ display: "grid", gridTemplateColumns: `repeat(${hero.chips.length}, 1fr)` }}>
+              {hero.chips.map(([v, l], i) => (
+                <div key={l} style={{ padding: "16px 16px 15px", borderLeft: i ? "1px solid rgba(255,255,255,0.1)" : "none", minWidth: 0 }}>
+                  <p className="num" style={{ fontSize: 17, fontWeight: 600, lineHeight: 1.2, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{v}</p>
+                  <p style={{ fontSize: 11.5, lineHeight: 1.3, marginTop: 4, color: "rgba(255,255,255,0.72)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{l}</p>
+                </div>
+              ))}
+            </div>
+            <p style={{ fontSize: 12.5, lineHeight: 1.5, padding: "14px 16px 15px", borderTop: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.82)" }}>{pace}</p>
+          </div>
+          ) : (<>
           {/* supporting stats as glass chips in one row, then the pace note */}
           <div style={{ display: "flex", flexWrap: "nowrap", gap: 10, padding: "28px 16px 0" }}>
             {hero.chips.map(([v, l]) => (
@@ -158,9 +194,8 @@ export default function Home({ go, profile, look = "blue" }: { go: (r: Route) =>
               </span>
             ))}
           </div>
-          <p style={{ fontSize: 13, lineHeight: 1.5, padding: "18px 18px 22px", color: "rgba(255,255,255,0.92)" }}>
-            {fresh ? `Your first ${activity.name.toLowerCase()} starts the line.` : `On pace for ${g.due}.`} {hero.week ? `About ${hero.week} a week gets you there.` : "Log a timed effort at this distance to set your first mark."}
-          </p>
+          <p style={{ fontSize: 13, lineHeight: 1.5, padding: "18px 18px 22px", color: "rgba(255,255,255,0.92)" }}>{pace}</p>
+          </>)}
         </motion.section>
       </div>
 

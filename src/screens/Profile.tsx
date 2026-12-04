@@ -24,6 +24,7 @@ function HomeThumb({ look }: { look: HomeStyle }) {
     <span aria-hidden style={{ display: "block", height: 112, borderRadius: 12, background: page, padding: "14px 7px 0", overflow: "hidden", border: "1px solid var(--line)" }}>
       <span style={{ position: "relative", display: "block", height: 62, borderRadius: 8, overflow: "hidden", isolation: "isolate", background: skin.base }}>
         {skin.photo && <img src={photo.src} alt="" style={{ position: "absolute", inset: 0, zIndex: skin.photoBlend ? -1 : -2, width: "100%", height: "100%", objectFit: "cover", objectPosition: photo.pos, filter: skin.photoFilter, mixBlendMode: skin.photoBlend?.mode, opacity: skin.photoBlend?.opacity ?? 1 }} />}
+        {skin.blobs?.map((b, i) => <span key={i} style={{ position: "absolute", zIndex: -2, width: b.w / 3.5, height: b.h / 3.5, left: b.left !== undefined ? b.left / 3.5 : undefined, right: b.right !== undefined ? b.right / 3.5 : undefined, top: b.top !== undefined ? b.top / 3.5 : undefined, bottom: b.bottom !== undefined ? b.bottom / 3.5 : undefined, borderRadius: "50%", background: b.color, opacity: b.opacity, filter: "blur(12px)" }} />)}
         <span style={{ position: "absolute", inset: 0, zIndex: skin.photoBlend ? -2 : -1, background: skin.overlay }} />
         <span style={{ position: "absolute", left: 7, top: 8, width: 26, height: 7, borderRadius: 2, background: "rgba(255,255,255,0.92)" }} />
         <span style={{ position: "absolute", left: 7, top: 19, width: 40, height: 3, borderRadius: 2, background: "rgba(255,255,255,0.55)" }} />

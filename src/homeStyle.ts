@@ -6,9 +6,12 @@ export type HomeStyle = "blue" | "white" | "gradient";
 
 export const homeStyles: { id: HomeStyle; name: string; note: string }[] = [
   { id: "blue", name: "Blue", note: "Photo card on a blue page" },
-  { id: "white", name: "White", note: "Photo card on a white page" },
-  { id: "gradient", name: "Gradient", note: "No photo, blended colour" },
+  { id: "white", name: "White", note: "Navy photo card, stat strip" },
+  { id: "gradient", name: "Gradient", note: "No photo, glowing colour" },
 ];
+
+/* Soft colour blobs, blurred into each other; placed by the card edges they hug */
+export type Blob = { color: string; w: number; h: number; opacity: number; left?: number; right?: number; top?: number; bottom?: number };
 
 const KEY = "ennoo.homeStyle";
 const read = (): HomeStyle => {
@@ -31,7 +34,7 @@ export function useHomeStyle() {
    a white photo pixel underneath still leaves white text above 4.5:1. */
 /* photoBlend: when set, the photo sits above the colour as a black-and-white texture blended in
    (a duotone), instead of under a dark scrim; that keeps the colour clean rather than muddy. */
-export const cardSkin: Record<HomeStyle, { base: string; photo: boolean; photoFilter: string; photoBlend?: { mode: "soft-light" | "overlay" | "luminosity"; opacity: number }; overlay: string; border: string; shadow: string }> = {
+export const cardSkin: Record<HomeStyle, { base: string; photo: boolean; photoFilter: string; photoBlend?: { mode: "soft-light" | "overlay" | "luminosity"; opacity: number }; blobs?: Blob[]; overlay: string; border: string; shadow: string }> = {
   /* brand-blue duotone: saturated blue, the photo as light and shadow inside it, a cyan lift top-right */
   blue: {
     base: "#1350EE",
@@ -46,16 +49,23 @@ export const cardSkin: Record<HomeStyle, { base: string; photo: boolean; photoFi
     base: "#02123F",
     photo: true,
     photoFilter: "saturate(1.05) contrast(1.05)",
-    overlay: "linear-gradient(180deg, rgba(2,18,63,0.72) 0%, rgba(0,30,110,0.78) 38%, rgba(2,18,63,0.93) 78%, #02123F 100%), radial-gradient(90% 50% at 90% 0%, rgba(47,212,236,0.22), transparent 70%)",
+    overlay: "linear-gradient(180deg, rgba(2,18,63,0.35) 0%, rgba(0,40,140,0.55) 38%, rgba(2,18,63,0.92) 78%, #02123F 100%), radial-gradient(90% 50% at 90% 0%, rgba(47,212,236,0.3), transparent 70%)",
     border: "1px solid rgba(2,18,63,0.08)",
     shadow: "0 1px 2px rgba(2,18,63,0.06), 0 14px 30px -18px rgba(2,18,63,0.35)",
   },
+  /* deep navy with brand colours glowing through as soft blobs; kept off the middle so the numbers sit on dark */
   gradient: {
-    base: "#001A57",
+    base: "#061441",
     photo: false,
     photoFilter: "",
-    overlay: "radial-gradient(110% 70% at 100% 0%, rgba(47,212,236,0.34), transparent 62%), radial-gradient(80% 60% at 0% 100%, rgba(22,224,160,0.16), transparent 70%), radial-gradient(120% 90% at 10% 30%, rgba(0,84,251,0.55), transparent 70%), linear-gradient(165deg, #0A2E96 0%, #04227A 45%, #001A57 75%, #00113D 100%)",
-    border: "1px solid rgba(255,255,255,0.14)",
-    shadow: "0 24px 44px -26px rgba(0,20,80,0.7)",
+    blobs: [
+      { color: "#0054FB", w: 300, h: 240, opacity: 0.8, left: -150, top: -140 },
+      { color: "#2FD4EC", w: 250, h: 220, opacity: 0.6, right: -120, top: -110 },
+      { color: "#5B3CFF", w: 320, h: 260, opacity: 0.8, left: -80, bottom: -150 },
+      { color: "#3EE29A", w: 210, h: 180, opacity: 0.45, right: -80, bottom: 10 },
+    ],
+    overlay: "radial-gradient(60% 45% at 45% 45%, rgba(6,20,65,0.55), transparent 80%)",
+    border: "1px solid rgba(255,255,255,0.12)",
+    shadow: "inset 0 1px 0 rgba(255,255,255,0.14), 0 24px 44px -26px rgba(0,16,70,0.75)",
   },
 };
