@@ -3,7 +3,7 @@ import { Gear, Ruler, Watch, ShieldCheck, Bell, SignOut, CaretRight, CheckCircle
 import { StatusBar, type Route } from "../components";
 import { athlete, consistency } from "../data";
 import { goalPhoto, type Profile as P } from "./Onboarding";
-import { homeStyles, cardSkin, type HomeStyle } from "../homeStyle";
+import { homeStyles, cardSkin, grainUrl, type HomeStyle } from "../homeStyle";
 
 const mix = [
   { name: "Run", pct: 58, color: "var(--blue)" },
@@ -25,6 +25,7 @@ function HomeThumb({ look }: { look: HomeStyle }) {
       <span style={{ position: "relative", display: "block", height: 62, borderRadius: 8, overflow: "hidden", isolation: "isolate", background: skin.base }}>
         {skin.photo && <img src={photo.src} alt="" style={{ position: "absolute", inset: 0, zIndex: skin.photoBlend ? -1 : -2, width: "100%", height: "100%", objectFit: "cover", objectPosition: photo.pos, filter: skin.photoFilter, mixBlendMode: skin.photoBlend?.mode, opacity: skin.photoBlend?.opacity ?? 1 }} />}
         <span style={{ position: "absolute", inset: 0, zIndex: skin.photoBlend ? -2 : -1, background: skin.overlay }} />
+        {skin.grain && <span style={{ position: "absolute", inset: 0, zIndex: -1, backgroundImage: grainUrl, opacity: 0.12, mixBlendMode: "overlay" }} />}
         {skin.blobs?.map((b, i) => <span key={i} style={{ position: "absolute", zIndex: -1, width: b.w / 3.5, height: b.h / 3.5, left: b.left !== undefined ? b.left / 3.5 : undefined, right: b.right !== undefined ? b.right / 3.5 : undefined, top: b.top !== undefined ? b.top / 3.5 : undefined, bottom: b.bottom !== undefined ? b.bottom / 3.5 : undefined, borderRadius: "50%", background: b.color, opacity: b.opacity, filter: "blur(12px)" }} />)}
         <span style={{ position: "absolute", left: 7, top: 8, width: 26, height: 7, borderRadius: 2, background: "rgba(255,255,255,0.92)" }} />
         <span style={{ position: "absolute", left: 7, top: 19, width: 40, height: 3, borderRadius: 2, background: "rgba(255,255,255,0.55)" }} />

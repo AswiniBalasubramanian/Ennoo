@@ -6,7 +6,7 @@ import type { SportIconType } from "../sportIcons";
 import { athlete, goal as kavyaGoal, otherGoals, entries, locations, bests, byId } from "../data";
 import { goalPhoto, type Profile } from "./Onboarding";
 import { DisciplineSheet, DisciplineWeek } from "./Discipline";
-import { cardSkin, type HomeStyle } from "../homeStyle";
+import { cardSkin, grainUrl, type HomeStyle } from "../homeStyle";
 import { cumulative, fmtN, fmtHours, fmtTime, amount, goalText } from "../metrics";
 
 const fmt = (n: number) => n.toLocaleString("en-IN");
@@ -126,7 +126,7 @@ export default function Home({ go, profile, look = "blue" }: { go: (r: Route) =>
         backdropFilter: tone === "clear" ? "none" : "blur(18px) saturate(1.4)", WebkitBackdropFilter: tone === "clear" ? "none" : "blur(18px) saturate(1.4)",
         borderBottom: `1px solid ${tone === "light" ? "var(--line)" : tone === "blue" ? "rgba(255,255,255,0.14)" : "transparent"}`, transition: "border-color .25s, background .25s" }}>
         <StatusBar onBlue={!white && tone !== "light"} />
-        <Wordmark width={98} color={white || tone === "light" ? "var(--ink)" : "#fff"} brand={white} />
+        <Wordmark width={98} color={white || tone === "light" ? "#000" : "#fff"} />
         <button className={`icon-btn${white || tone === "light" ? "" : " on-blue"}`} aria-label={fresh ? "Notifications" : "Notifications, 2 unread"} style={{ position: "relative" }}>
           <Bell size={20} />
           {!fresh && <span style={{ position: "absolute", top: 10, right: 11, width: 8, height: 8, borderRadius: "50%", background: "#2FD4EC", border: `2px solid ${white || tone === "light" ? "#fff" : "#1A5BFF"}` }} />}
@@ -142,6 +142,7 @@ export default function Home({ go, profile, look = "blue" }: { go: (r: Route) =>
           {skin.photo && <img src={photo.src} alt="" aria-hidden style={{ position: "absolute", inset: 0, zIndex: skin.photoBlend ? -1 : -2, width: "100%", height: "100%", objectFit: "cover", objectPosition: photo.pos, filter: skin.photoFilter,
             mixBlendMode: skin.photoBlend?.mode, opacity: skin.photoBlend?.opacity ?? 1 }} />}
           <span aria-hidden style={{ position: "absolute", inset: 0, zIndex: skin.photoBlend ? -2 : -1, background: skin.overlay }} />
+          {skin.grain && <span aria-hidden style={{ position: "absolute", inset: 0, zIndex: -1, backgroundImage: grainUrl, opacity: 0.12, mixBlendMode: "overlay" }} />}
           {skin.blobs?.map((b, i) => (
             <span key={i} aria-hidden style={{ position: "absolute", zIndex: -1, width: b.w, height: b.h, left: b.left, right: b.right, top: b.top, bottom: b.bottom,
               borderRadius: "50%", background: b.color, opacity: b.opacity, filter: "blur(46px)" }} />

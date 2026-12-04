@@ -34,14 +34,15 @@ export function useHomeStyle() {
    a white photo pixel underneath still leaves white text above 4.5:1. */
 /* photoBlend: when set, the photo sits above the colour as a black-and-white texture blended in
    (a duotone), instead of under a dark scrim; that keeps the colour clean rather than muddy. */
-export const cardSkin: Record<HomeStyle, { base: string; photo: boolean; photoFilter: string; photoBlend?: { mode: "soft-light" | "overlay" | "luminosity"; opacity: number }; blobs?: Blob[]; overlay: string; border: string; shadow: string }> = {
+export const cardSkin: Record<HomeStyle, { base: string; photo: boolean; photoFilter: string; photoBlend?: { mode: "soft-light" | "overlay" | "luminosity"; opacity: number }; blobs?: Blob[]; grain?: boolean; overlay: string; border: string; shadow: string }> = {
   /* brand-blue duotone: saturated blue, the photo as light and shadow inside it, a cyan lift top-right */
   blue: {
     base: "#052AAE",
     photo: true,
-    photoFilter: "grayscale(1) contrast(1.15) brightness(0.9)",
-    photoBlend: { mode: "soft-light", opacity: 0.34 },
-    overlay: "radial-gradient(70% 45% at 100% 0%, rgba(92,155,255,0.32), transparent 70%), linear-gradient(170deg, #0939D2 0%, #052BB0 48%, #031F86 100%)",
+    // the photo shows through as bright, punchy light and shade: high contrast black-and-white, soft-light blended
+    photoFilter: "grayscale(1) contrast(1.35) brightness(1.3)",
+    photoBlend: { mode: "soft-light", opacity: 0.85 },
+    overlay: "radial-gradient(70% 45% at 100% 0%, rgba(92,155,255,0.3), transparent 70%), linear-gradient(170deg, #1452F5 0%, #0A3DDA 48%, #062CA8 100%)",
     border: "1px solid rgba(255,255,255,0.22)",
     shadow: "inset 0 1px 0 rgba(255,255,255,0.28), 0 24px 44px -22px rgba(0,30,140,0.85)",
   },
@@ -53,18 +54,26 @@ export const cardSkin: Record<HomeStyle, { base: string; photo: boolean; photoFi
     border: "1px solid rgba(2,18,63,0.08)",
     shadow: "0 1px 2px rgba(2,18,63,0.06), 0 14px 30px -18px rgba(2,18,63,0.35)",
   },
-  /* one blue family, one direction: light comes in from the top-right and settles into deep navy
-     bottom-left; two soft glows of the same hue keep it alive without fighting each other */
+  /* mesh gradient: five blues pinned at points across the card and melted into each other, light
+     from the top-right corner, depth in the opposite one; a fine grain keeps it from looking flat
+     or banded. The band the text sits on stays mid-to-deep blue. */
   gradient: {
-    base: "#081A5C",
+    base: "#0A1F73",
     photo: false,
     photoFilter: "",
-    blobs: [
-      { color: "#3D7BFF", w: 300, h: 260, opacity: 0.6, right: -130, top: -130 },
-      { color: "#1747E6", w: 280, h: 240, opacity: 0.45, right: -120, bottom: -110 },
-    ],
-    overlay: "linear-gradient(200deg, #1440CC 0%, #0E2E9E 32%, #0A2276 62%, #071857 100%)",
-    border: "1px solid rgba(255,255,255,0.14)",
-    shadow: "inset 0 1px 0 rgba(255,255,255,0.16), 0 24px 44px -26px rgba(0,16,70,0.75)",
+    grain: true,
+    overlay: [
+      "radial-gradient(55% 45% at 100% 0%, #5B8CFF 0%, rgba(91,140,255,0) 100%)",
+      "radial-gradient(60% 55% at 0% 0%, #1F55F0 0%, rgba(31,85,240,0) 100%)",
+      "radial-gradient(70% 60% at 85% 70%, #1A44D6 0%, rgba(26,68,214,0) 100%)",
+      "radial-gradient(70% 60% at 10% 100%, #061657 0%, rgba(6,22,87,0) 100%)",
+      "radial-gradient(60% 50% at 45% 40%, #0E2FA8 0%, rgba(14,47,168,0) 100%)",
+      "linear-gradient(160deg, #1238C4 0%, #0A1F73 100%)",
+    ].join(", "),
+    border: "1px solid rgba(255,255,255,0.16)",
+    shadow: "inset 0 1px 0 rgba(255,255,255,0.2), 0 24px 44px -26px rgba(0,16,70,0.8)",
   },
 };
+
+/* fine film grain as an SVG noise tile, laid over gradients so they don't band */
+export const grainUrl = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.55 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}")`;
