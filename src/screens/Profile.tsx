@@ -3,7 +3,7 @@ import { Gear, Ruler, Watch, ShieldCheck, Bell, SignOut, CaretRight, CheckCircle
 import { StatusBar, type Route } from "../components";
 import { athlete, consistency } from "../data";
 import { goalPhoto, type Profile as P } from "./Onboarding";
-import { homeStyles, cardSkin, grainUrl, type HomeStyle } from "../homeStyle";
+import { homeStyles, cardSkin, grainUrl, onWhitePage, type HomeStyle } from "../homeStyle";
 
 const mix = [
   { name: "Run", pct: 58, color: "var(--blue)" },
@@ -19,7 +19,7 @@ const dot = (v: number) => (v === 3 ? "var(--green)" : v === 2 ? "var(--blue)" :
 function HomeThumb({ look }: { look: HomeStyle }) {
   const skin = cardSkin[look];
   const photo = goalPhoto("run");
-  const page = look === "white" ? "#fff" : "linear-gradient(180deg, #0A47EC 0%, #1A5BFF 40%, #A9C6FF 72%, #fff 92%)";
+  const page = onWhitePage(look) ? "#fff" : "linear-gradient(180deg, #0A47EC 0%, #1A5BFF 40%, #A9C6FF 72%, #fff 92%)";
   return (
     <span aria-hidden style={{ display: "block", height: 112, borderRadius: 12, background: page, padding: "14px 7px 0", overflow: "hidden", border: "1px solid var(--line)" }}>
       <span style={{ position: "relative", display: "block", height: 62, borderRadius: 8, overflow: "hidden", isolation: "isolate", background: skin.base }}>
@@ -108,7 +108,7 @@ export default function Profile({ go, profile, homeStyle = "blue", onHomeStyle }
 
         {/* Home style: how the Home page and its goal card look. Every style keeps the goal card dark for readable text. */}
         <div className="sec"><h2 className="h2" id="home-style">Home style</h2><button className="link" onClick={() => go("home")}>Open Home</button></div>
-        <div role="radiogroup" aria-labelledby="home-style" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+        <div role="radiogroup" aria-labelledby="home-style" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
           {homeStyles.map((h) => {
             const on = h.id === homeStyle;
             return (

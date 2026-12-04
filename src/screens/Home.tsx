@@ -6,7 +6,7 @@ import type { SportIconType } from "../sportIcons";
 import { athlete, goal as kavyaGoal, otherGoals, entries, locations, bests, byId } from "../data";
 import { goalPhoto, type Profile } from "./Onboarding";
 import { DisciplineSheet, DisciplineWeek } from "./Discipline";
-import { cardSkin, grainUrl, type HomeStyle } from "../homeStyle";
+import { cardSkin, grainUrl, onWhitePage, type HomeStyle } from "../homeStyle";
 import { cumulative, fmtN, fmtHours, fmtTime, amount, goalText } from "../metrics";
 
 const fmt = (n: number) => n.toLocaleString("en-IN");
@@ -66,7 +66,7 @@ function GoalPath({ days, vals, started, Icon }: { days: number; vals: string[];
 
 export default function Home({ go, profile, look = "blue" }: { go: (r: Route) => void; profile: Profile | null; look?: HomeStyle }) {
   const skin = cardSkin[look];
-  const white = look === "white";
+  const white = onWhitePage(look);
   const fresh = !!profile;
   const g = fresh
     ? { title: `${byId(profile.activity).name} ${goalText(profile.goal)}`, current: profile.current, target: profile.target, unit: profile.unit, due: profile.due, daysLeft: profile.daysLeft, history: [] as number[] }

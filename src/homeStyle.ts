@@ -2,12 +2,13 @@ import { useCallback, useState } from "react";
 
 /* How Home looks, picked in Profile. The goal card stays dark in every style so its white text keeps
    at least 4.5:1 contrast, whatever photo sits under it. */
-export type HomeStyle = "blue" | "white" | "gradient";
+export type HomeStyle = "blue" | "white" | "gradient" | "navy";
 
 export const homeStyles: { id: HomeStyle; name: string; note: string }[] = [
   { id: "blue", name: "Blue", note: "Photo card on a blue page" },
   { id: "white", name: "White", note: "Navy photo card, stat strip" },
   { id: "gradient", name: "Gradient", note: "No photo, glowing colour" },
+  { id: "navy", name: "Navy", note: "Like White, no photo" },
 ];
 
 /* Soft colour blobs, blurred into each other; placed by the card edges they hug */
@@ -34,6 +35,9 @@ export function useHomeStyle() {
    a white photo pixel underneath still leaves white text above 4.5:1. */
 /* photoBlend: when set, the photo sits above the colour as a black-and-white texture blended in
    (a duotone), instead of under a dark scrim; that keeps the colour clean rather than muddy. */
+/* White and Navy share the white page, black wordmark and the stat strip; Navy drops the photo */
+export const onWhitePage = (s: HomeStyle) => s === "white" || s === "navy";
+
 export const cardSkin: Record<HomeStyle, { base: string; photo: boolean; photoFilter: string; photoBlend?: { mode: "soft-light" | "overlay" | "luminosity"; opacity: number }; blobs?: Blob[]; grain?: boolean; overlay: string; border: string; shadow: string }> = {
   /* brand-blue duotone: saturated blue, the photo as light and shadow inside it, a cyan lift top-right */
   blue: {
@@ -72,6 +76,15 @@ export const cardSkin: Record<HomeStyle, { base: string; photo: boolean; photoFi
     ].join(", "),
     border: "1px solid rgba(60,110,255,0.35)",
     shadow: "inset 0 1px 0 rgba(120,160,255,0.18), 0 28px 50px -24px rgba(2,8,48,0.85)",
+  },
+  /* White's card without the photo: the same navy, deepening toward the foot, with a faint blue lift top-right */
+  navy: {
+    base: "#02123F",
+    photo: false,
+    photoFilter: "",
+    overlay: "radial-gradient(70% 45% at 100% 0%, rgba(26,72,220,0.45), transparent 70%), linear-gradient(180deg, #0A2470 0%, #061A58 45%, #02123F 100%)",
+    border: "1px solid rgba(2,18,63,0.08)",
+    shadow: "0 1px 2px rgba(2,18,63,0.06), 0 14px 30px -18px rgba(2,18,63,0.35)",
   },
 };
 
