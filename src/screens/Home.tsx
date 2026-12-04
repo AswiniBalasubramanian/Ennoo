@@ -51,7 +51,7 @@ function GoalPath({ days, vals, started, Icon }: { days: number; vals: string[];
               <circle cx={x} cy={y} r="5.5" fill="#fff" />
             )}
             <text x={lx} y={ly} textAnchor={anchor as "start"} fill="#fff" fontSize="12" fontWeight="600" fontFamily="Inter Variable, Inter, system-ui">{start ? `Today, ${date}` : end ? `Goal, ${date}` : date}</text>
-            <text x={lx} y={ly + 14} textAnchor={anchor as "start"} fill="rgba(255,255,255,0.8)" fontSize="11" fontFamily="Inter Variable, Inter, system-ui">{start && started && vals[0] ? `${vals[0]} done` : vals[i]}</text>
+            <text x={lx} y={ly + 14} textAnchor={anchor as "start"} fill="rgba(255,255,255,0.88)" fontSize="11" fontFamily="Inter Variable, Inter, system-ui">{start && started && vals[0] ? `${vals[0]} done` : vals[i]}</text>
           </motion.g>
         );
       })}
@@ -122,8 +122,10 @@ export default function Home({ go, profile, look = "blue" }: { go: (r: Route) =>
         {/* Goal card: dark in every style (photo graded into deep blue, or blended gradient), the goal on top, glass stat tiles at the foot */}
         <motion.section aria-label={`Primary goal, ${g.title}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
           style={{ position: "relative", marginTop: 0, borderRadius: 20, overflow: "hidden", isolation: "isolate", color: "#fff", background: skin.base, border: skin.border, boxShadow: skin.shadow }}>
-          {skin.photo && <img src={photo.src} alt="" aria-hidden style={{ position: "absolute", inset: 0, zIndex: -2, width: "100%", height: "100%", objectFit: "cover", objectPosition: photo.pos, filter: skin.photoFilter }} />}
-          <span aria-hidden style={{ position: "absolute", inset: 0, zIndex: -1, background: skin.overlay }} />
+          {/* a blended photo sits above the colour as texture; otherwise the colour is a scrim over the photo */}
+          {skin.photo && <img src={photo.src} alt="" aria-hidden style={{ position: "absolute", inset: 0, zIndex: skin.photoBlend ? -1 : -2, width: "100%", height: "100%", objectFit: "cover", objectPosition: photo.pos, filter: skin.photoFilter,
+            mixBlendMode: skin.photoBlend?.mode, opacity: skin.photoBlend?.opacity ?? 1 }} />}
+          <span aria-hidden style={{ position: "absolute", inset: 0, zIndex: skin.photoBlend ? -2 : -1, background: skin.overlay }} />
           {/* without a photo, the sport's icon sits large and faint in the corner so the card still says what it's for */}
           {!skin.photo && <span aria-hidden style={{ position: "absolute", right: -28, top: 40, zIndex: -1, opacity: 0.08, display: "grid" }}><activity.Icon size={190} weight="fill" color="#fff" /></span>}
 
@@ -131,12 +133,12 @@ export default function Home({ go, profile, look = "blue" }: { go: (r: Route) =>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <span aria-hidden style={{ flex: "none", display: "grid" }}><activity.Icon size={22} weight="fill" color="#fff" /></span>
               <span style={{ flex: 1, minWidth: 0 }}>
-                <h2 style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{activity.name} <span style={{ color: "rgba(255,255,255,0.84)", fontWeight: 400 }}>as primary goal</span></h2>
+                <h2 style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{activity.name} <span style={{ color: "rgba(255,255,255,0.9)", fontWeight: 400 }}>as primary goal</span></h2>
               </span>
               <button className="icon-btn on-blue" aria-label="Edit goal" style={{ width: 36, height: 36, flex: "none" }}><PencilSimple size={16} /></button>
             </div>
             <p className="num" style={{ fontSize: 46, fontWeight: 650, lineHeight: 1, marginTop: 20 }}>
-              {hero.big}<span style={{ fontSize: 15, fontWeight: 500, color: "rgba(255,255,255,0.8)", letterSpacing: 0 }}>{hero.of}</span>
+              {hero.big}<span style={{ fontSize: 15, fontWeight: 500, color: "rgba(255,255,255,0.88)", letterSpacing: 0 }}>{hero.of}</span>
             </p>
             <div style={{ margin: "6px 4px 0" }}><GoalPath days={g.daysLeft} vals={routeVals} started={started} Icon={activity.Icon} /></div>
           </div>
@@ -152,11 +154,11 @@ export default function Home({ go, profile, look = "blue" }: { go: (r: Route) =>
                 backdropFilter: "blur(20px) saturate(1.6)", WebkitBackdropFilter: "blur(20px) saturate(1.6)",
                 fontSize: 12.5 }}>
                 <strong className="num" style={{ fontWeight: 600, letterSpacing: 0 }}>{v}</strong>
-                <span style={{ color: "rgba(255,255,255,0.84)" }}>{l}</span>
+                <span style={{ color: "rgba(255,255,255,0.9)" }}>{l}</span>
               </span>
             ))}
           </div>
-          <p style={{ fontSize: 13, lineHeight: 1.5, padding: "18px 18px 22px", color: "rgba(255,255,255,0.86)" }}>
+          <p style={{ fontSize: 13, lineHeight: 1.5, padding: "18px 18px 22px", color: "rgba(255,255,255,0.92)" }}>
             {fresh ? `Your first ${activity.name.toLowerCase()} starts the line.` : `On pace for ${g.due}.`} {hero.week ? `About ${hero.week} a week gets you there.` : "Log a timed effort at this distance to set your first mark."}
           </p>
         </motion.section>

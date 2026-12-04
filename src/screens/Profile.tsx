@@ -23,8 +23,8 @@ function HomeThumb({ look }: { look: HomeStyle }) {
   return (
     <span aria-hidden style={{ display: "block", height: 112, borderRadius: 12, background: page, padding: "14px 7px 0", overflow: "hidden", border: "1px solid var(--line)" }}>
       <span style={{ position: "relative", display: "block", height: 62, borderRadius: 8, overflow: "hidden", isolation: "isolate", background: skin.base }}>
-        {skin.photo && <img src={photo.src} alt="" style={{ position: "absolute", inset: 0, zIndex: -2, width: "100%", height: "100%", objectFit: "cover", objectPosition: photo.pos, filter: skin.photoFilter }} />}
-        <span style={{ position: "absolute", inset: 0, zIndex: -1, background: skin.overlay }} />
+        {skin.photo && <img src={photo.src} alt="" style={{ position: "absolute", inset: 0, zIndex: skin.photoBlend ? -1 : -2, width: "100%", height: "100%", objectFit: "cover", objectPosition: photo.pos, filter: skin.photoFilter, mixBlendMode: skin.photoBlend?.mode, opacity: skin.photoBlend?.opacity ?? 1 }} />}
+        <span style={{ position: "absolute", inset: 0, zIndex: skin.photoBlend ? -2 : -1, background: skin.overlay }} />
         <span style={{ position: "absolute", left: 7, top: 8, width: 26, height: 7, borderRadius: 2, background: "rgba(255,255,255,0.92)" }} />
         <span style={{ position: "absolute", left: 7, top: 19, width: 40, height: 3, borderRadius: 2, background: "rgba(255,255,255,0.55)" }} />
         <svg viewBox="0 0 60 20" style={{ position: "absolute", left: 7, right: 7, bottom: 7, width: "calc(100% - 14px)", height: 18 }}><path d="M0 18 C 20 17, 40 12, 60 2" fill="none" stroke="#fff" strokeWidth="1.6" strokeDasharray="0 3.4" strokeLinecap="round" /></svg>

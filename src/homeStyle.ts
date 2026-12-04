@@ -29,14 +29,18 @@ export function useHomeStyle() {
 
 /* The goal card's layers per style. Overlays are dark enough at their lightest point (the top) that
    a white photo pixel underneath still leaves white text above 4.5:1. */
-export const cardSkin: Record<HomeStyle, { base: string; photo: boolean; photoFilter: string; overlay: string; border: string; shadow: string }> = {
+/* photoBlend: when set, the photo sits above the colour as a black-and-white texture blended in
+   (a duotone), instead of under a dark scrim; that keeps the colour clean rather than muddy. */
+export const cardSkin: Record<HomeStyle, { base: string; photo: boolean; photoFilter: string; photoBlend?: { mode: "soft-light" | "overlay" | "luminosity"; opacity: number }; overlay: string; border: string; shadow: string }> = {
+  /* brand-blue duotone: saturated blue, the photo as light and shadow inside it, a cyan lift top-right */
   blue: {
-    base: "#0B2C8F",
+    base: "#1350EE",
     photo: true,
-    photoFilter: "saturate(0.55) contrast(1.05)",
-    overlay: "linear-gradient(180deg, rgba(6,34,128,0.74) 0%, rgba(4,30,118,0.8) 40%, rgba(2,24,100,0.9) 72%, rgba(1,20,84,0.96) 100%), radial-gradient(90% 50% at 90% 0%, rgba(47,212,236,0.22), transparent 70%)",
-    border: "1px solid rgba(255,255,255,0.18)",
-    shadow: "0 24px 44px -26px rgba(4,24,100,0.7)",
+    photoFilter: "grayscale(1) contrast(1.15) brightness(0.9)",
+    photoBlend: { mode: "soft-light", opacity: 0.5 },
+    overlay: "radial-gradient(70% 45% at 100% 0%, rgba(47,212,236,0.38), transparent 70%), linear-gradient(170deg, #1A58F6 0%, #1350EE 45%, #0B43DC 100%)",
+    border: "1px solid rgba(255,255,255,0.22)",
+    shadow: "inset 0 1px 0 rgba(255,255,255,0.28), 0 22px 40px -22px rgba(0,38,160,0.75)",
   },
   white: {
     base: "#02123F",
