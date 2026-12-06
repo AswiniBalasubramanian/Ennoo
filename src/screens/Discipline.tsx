@@ -115,8 +115,9 @@ function MonthArt({ today, month: shown = today, fresh, variant, x, y, width }: 
           const A = byId(log[0]);
           return (
             <g key={`${r}-${i}`}>
-              {isToday && <circle cx={xx} cy={yy} r={R + 3.5} fill="none" stroke={BLUE} strokeWidth="1.5" />}
               <circle cx={xx} cy={yy} r={R} fill={BLUE} />
+              {/* today: a thin white ring inside the circle, so it takes no room from the days beside it */}
+              {isToday && <circle cx={xx} cy={yy} r={R - 2.75} fill="none" stroke="#fff" strokeWidth="1.5" />}
               <g transform={`translate(${xx - 8} ${yy - 8})`}><A.Icon size={16} color="#fff" /></g>
               {log.length > 1 && <circle cx={xx + 11} cy={yy - 11} r="4.5" fill={INK} stroke="#fff" strokeWidth="2" />}
             </g>
@@ -242,25 +243,25 @@ export function DisciplineWeek({ onOpen, fresh }: { onOpen: () => void; fresh?: 
     <>
       <div className="sec"><h2 className="h2">Discipline tracker</h2><button type="button" className="link" onClick={onOpen}><CalendarBlank size={16} weight="bold" />Calendar</button></div>
       <button type="button" className="card" onClick={onOpen} aria-label={`${streak} week streak. Open the month`}
-        style={{ display: "flex", alignItems: "center", gap: 16, width: "100%", textAlign: "left", padding: "20px 16px 20px 14px", cursor: "pointer" }}>
-        <span style={{ display: "grid", justifyItems: "center", flex: "none", width: 56 }}>
-          <span style={{ position: "relative", width: 50, height: 50, display: "grid", placeItems: "center" }}>
-            <FireSimple size={50} weight="fill" color={BLUE} />
-            <span className="num" style={{ position: "absolute", left: 0, right: 0, top: 23, textAlign: "center", color: "#fff", fontSize: 14.5, fontWeight: 700, letterSpacing: 0 }}>{streak}</span>
+        style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "20px 12px 20px 10px", cursor: "pointer" }}>
+        <span style={{ display: "grid", justifyItems: "center", flex: "none", width: 46 }}>
+          <span style={{ position: "relative", width: 44, height: 44, display: "grid", placeItems: "center" }}>
+            <FireSimple size={44} weight="fill" color={BLUE} />
+            <span className="num" style={{ position: "absolute", left: 0, right: 0, top: 20, textAlign: "center", color: "#fff", fontSize: 13.5, fontWeight: 700, letterSpacing: 0 }}>{streak}</span>
           </span>
           <span style={{ fontSize: 12.5, fontWeight: 650, color: BLUE, marginTop: 2 }}>{streak === 1 ? "Week" : "Weeks"}</span>
         </span>
-        <span style={{ flex: 1, display: "grid", gridTemplateColumns: "repeat(7, 1fr)", columnGap: 4, rowGap: 10 }}>
+        <span style={{ flex: 1, display: "grid", gridTemplateColumns: "repeat(7, 1fr)", columnGap: 0, rowGap: 10 }}>
           {days.map((_, i) => <span key={`l${i}`} style={{ textAlign: "center", fontSize: 12, color: "var(--gray)" }}>{LETTERS[i]}</span>)}
           {days.map((d, i) => {
             const log = logFor(d, today, fresh), A = log ? byId(log[0]) : null;
             const isToday = sameDay(d, today), future = startOfDay(d) > startOfDay(today);
             return (
               <span key={`d${i}`} style={{ display: "grid", placeItems: "center" }}>
-                <span style={{ position: "relative", width: 32, height: 32, borderRadius: "50%", display: "grid", placeItems: "center",
+                <span style={{ position: "relative", width: 28, height: 28, borderRadius: "50%", display: "grid", placeItems: "center",
                   background: A ? BLUE : future ? "#fff" : "#F2F4F7", border: A ? "none" : `1.5px ${plannedFor(d, today, fresh) ? "dashed #98A2B3" : future ? "solid #E4E7EC" : "solid transparent"}`,
-                  boxShadow: isToday ? `0 0 0 2px #fff, 0 0 0 3.5px ${BLUE}` : "none" }}>
-                  {A ? <A.Icon size={16} color="#fff" /> : <span className="num" style={{ fontSize: 13, color: "#344054", letterSpacing: 0 }}>{d.getDate()}</span>}
+                  boxShadow: isToday ? (A ? `inset 0 0 0 2px ${BLUE}, inset 0 0 0 3.5px #fff` : `0 0 0 1.5px ${BLUE}`) : "none" }}>
+                  {A ? <A.Icon size={15} color="#fff" /> : <span className="num" style={{ fontSize: 12.5, color: "#344054", letterSpacing: 0 }}>{d.getDate()}</span>}
                   {log && log.length > 1 && <span style={{ position: "absolute", top: -2, right: -2, width: 10, height: 10, borderRadius: "50%", background: INK, border: "2px solid #fff" }} />}
                 </span>
               </span>
