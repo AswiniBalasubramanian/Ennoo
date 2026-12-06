@@ -736,6 +736,7 @@ export function TimeSheet({ title, cta, fmt: fmt0, value, onSave, onClose, onRem
               const t = Math.min(f === "sec" ? 3599.99 : 86399, total > 0 ? total : start);
               setFmt(f); onFmt(f); setCustom(false); setCv([0, 0, 0]); setIdx(splitAs(f, f === "hms" ? Math.round(t) : t));
             }} />
+          <p className="cap" style={{ marginTop: 6, lineHeight: 1.4 }}>M : S : hs adds hundredths (00–99), like 0:12.50 for 100 m or 1:42.38 for 800 m.</p>
         </div>
       )}
       <PresetChips custom={custom} onCustom={() => { setCustom(true); setCv(cols.map(() => 0)); setTried(false); focusSoon("time-0"); }}
@@ -1251,10 +1252,6 @@ export default function Onboarding({ go, onDone, name = "", initialStep = 0 }: {
                   </>)}
                   {m === "performance" && (<>
                     <SheetField label="Distance" Icon={distIcon(act)} value={(goal.perfDist ?? 0) > 0 ? fmtN(goal.perfDist ?? 0) : null} unit={goal.perfUnit} empty="Set a distance" onOpen={() => setPicking("pdist")} error={shown("dist")} />
-                    <div>
-                      <Seg label="Time format" options={[["hms", "H : M : S"], ["sec", "M : S : hs"]]} value={goal.timeFmt ?? "hms"} onChange={(f) => set({ timeFmt: f })} />
-                      <p className="cap" style={{ marginTop: 6, lineHeight: 1.4 }}>Pick either for any distance. M : S : hs adds hundredths (00–99), like 0:12.50 for 100 m or 1:42.38 for 800 m.</p>
-                    </div>
                     <SheetField label="Target time" Icon={Timer} value={goal.target > 0 ? fmtTime(goal.target) : null} empty="Set a time" onOpen={() => setPicking("ptime")} error={shown("time")} />
                     <SheetField label="Current best" optional Icon={Trophy} value={(goal.best ?? 0) > 0 ? fmtTime(goal.best ?? 0) : null} empty="Add your best" onOpen={() => setPicking("pbest")} onClear={() => set({ best: 0 })} error={shown("best")} />
                     {gap !== null && (
@@ -1480,6 +1477,7 @@ export default function Onboarding({ go, onDone, name = "", initialStep = 0 }: {
           onSave={(v, u) => setPerfDist(v, u as DistUnit)} onClose={() => setPicking(null)} />}
         {(picking === "ptime" || picking === "pbest") && <TimeSheet title={picking === "ptime" ? "Target time" : "Current best"} cta={picking === "ptime" ? "Set time" : "Save best"}
           fmt={goal.timeFmt ?? "hms"} value={picking === "ptime" ? (timeSet ? goal.target : 60) : (goal.best ?? 0) > 0 ? goal.best ?? 0 : goal.target}
+          onFmt={(f) => set({ timeFmt: f })}
           onSave={(sec) => { if (picking === "ptime") setTimeSet(true); set(picking === "ptime" ? { target: sec } : { best: sec }); }} onClose={() => setPicking(null)} />}
         {(picking === "wt" || picking === "wt-now") && <NumberSheet title={picking === "wt" ? "Target weight" : "Current weight"} cta={picking === "wt" ? "Set weight" : "Save weight"}
           value={picking === "wt" ? goal.target : goal.current} unit={goal.unit} units={[{ name: "kg", f: 1 }, { name: "lb", f: 0.45359237 }]} min={goal.unit === "lb" ? 44 : 20} max={goal.unit === "lb" ? 880 : 400} tenths presets={goal.unit === "lb" ? [130, 150, 170, 190] : [55, 60, 65, 70, 75]}

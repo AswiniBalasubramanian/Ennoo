@@ -4,7 +4,7 @@ import { ArrowLeft, CaretDown, CalendarBlank, Timer, Ruler, Trophy, Scales, Chec
 import { StatusBar, SportIcon, type Route } from "../components";
 import { byId, mottos, goal as kavyaGoal, athlete } from "../data";
 import { METRICS, fmtN, fmtHours, fmtTime, goalSentence, type Goal, type Metric, type DistUnit } from "../metrics";
-import { SheetField, Seg, DistanceSheet, DurationSheet, NumberSheet, TimeSheet, DateSheet, defaultGoal, verbOf, distIcon, type Profile } from "./Onboarding";
+import { SheetField, DistanceSheet, DurationSheet, NumberSheet, TimeSheet, DateSheet, defaultGoal, verbOf, distIcon, type Profile } from "./Onboarding";
 import { ActivitySheet } from "./AddActivity";
 
 /*
@@ -143,7 +143,6 @@ export default function EditGoal({ go, initial, onSave }: { go: (r: Route) => vo
           </>)}
           {m === "performance" && (<>
             <SheetField label="Distance" Icon={distIcon(act)} value={(goal.perfDist ?? 0) > 0 ? fmtN(goal.perfDist ?? 0) : null} unit={goal.perfUnit} empty="Set a distance" onOpen={() => setSheet("pdist")} error={shown("dist")} />
-            <Seg label="Time format" options={[["hms", "H : M : S"], ["sec", "M : S : hs"]]} value={goal.timeFmt ?? "hms"} onChange={(f) => set({ timeFmt: f })} />
             <SheetField label="Target time" Icon={Timer} value={goal.target > 0 ? fmtTime(goal.target) : null} empty="Set a time" onOpen={() => setSheet("ptime")} error={shown("time")} />
           </>)}
           {m === "weight" && <SheetField label="Target weight" Icon={Scales} value={goal.target > 0 ? fmtN(goal.target) : null} unit={goal.unit} empty="Set a weight" onOpen={() => setSheet("wt")} error={shown("target")} />}
@@ -225,7 +224,7 @@ export default function EditGoal({ go, initial, onSave }: { go: (r: Route) => vo
         onSave={(v, u) => set({ perfDist: v, perfUnit: u as DistUnit })} onClose={() => setSheet(null)} />}
       {(sheet === "ptime" || sheet === "pbest") && <TimeSheet title={sheet === "ptime" ? "Target time" : "Current best"} cta={sheet === "ptime" ? "Set time" : "Save best"}
         fmt={goal.timeFmt ?? "hms"} value={sheet === "ptime" ? (goal.target > 0 ? goal.target : 60) : (goal.best ?? 0) > 0 ? goal.best ?? 0 : goal.target}
-        onSave={(sec) => set(sheet === "ptime" ? { target: sec } : { best: sec })} onClose={() => setSheet(null)} />}
+        onFmt={(f) => set({ timeFmt: f })} onSave={(sec) => set(sheet === "ptime" ? { target: sec } : { best: sec })} onClose={() => setSheet(null)} />}
       {(sheet === "wt" || sheet === "wt-now") && <NumberSheet title={sheet === "wt" ? "Target weight" : "Current weight"} cta={sheet === "wt" ? "Set weight" : "Save weight"}
         value={sheet === "wt" ? goal.target : goal.current} unit={goal.unit} units={[{ name: "kg", f: 1 }, { name: "lb", f: 0.45359237 }]} min={goal.unit === "lb" ? 44 : 20} max={goal.unit === "lb" ? 880 : 400} tenths presets={goal.unit === "lb" ? [130, 150, 170, 190] : [55, 60, 65, 70, 75]}
         onSave={(v, u) => {
