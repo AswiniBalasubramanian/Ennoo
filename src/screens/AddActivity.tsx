@@ -28,7 +28,7 @@ import {
 
 /* ---------- Sport picker: search, your top sports, then every category ---------- */
 const TOP = ["run", "walk", "cycle", "swim", "weights"];
-function ActivitySheet({ value, onPick, onClose }: { value: string; onPick: (id: string) => void; onClose: () => void }) {
+export function ActivitySheet({ value, onPick, onClose }: { value: string; onPick: (id: string) => void; onClose: () => void }) {
   const [q, setQ] = useState("");
   const list = useMemo(() => activities.filter((a) => matches(a, q)), [q]);
   const row = (a: Activity) => {

@@ -71,19 +71,21 @@ function GoalPath({ days, vals, started, Icon }: { days: number; vals: string[];
   );
 }
 
-export default function Home({ go, profile, look = "blue" }: { go: (r: Route) => void; profile: Profile | null; look?: HomeStyle }) {
+export default function Home({ go, profile, edited = null, look = "blue" }: { go: (r: Route) => void; profile: Profile | null; edited?: Profile | null; look?: HomeStyle }) {
   const skin = cardSkin[look];
   const white = onWhitePage(look);
   const fresh = !!profile;
-  const g = fresh
-    ? { title: `${byId(profile.activity).name} ${goalText(profile.goal)}`, current: profile.current, target: profile.target, unit: profile.unit, due: profile.due, daysLeft: profile.daysLeft, history: [] as number[] }
+  // the goal on show: one changed on Edit goal, else the new member's own, else the sample member's
+  const src = edited ?? profile;
+  const g = src
+    ? { title: `${byId(src.activity).name} ${goalText(src.goal)}`, current: src.current, target: src.target, unit: src.unit, due: src.due, daysLeft: src.daysLeft, history: [] as number[] }
     // days left come from the due date, so the route's goal date and the "days left" tile always agree
     : { ...kavyaGoal, daysLeft: Math.max(1, Math.ceil((new Date(kavyaGoal.due).getTime() - Date.now()) / 864e5)) };
   const pct = g.current / g.target;
   const perWeek = (g.target - g.current) / (g.daysLeft / 7);
   /* The hero numbers, in the goal's own terms: a running total for cumulative goals, the latest
      weigh-in for Body weight, the best result so far for Performance */
-  const pg = fresh ? profile.goal : null;
+  const pg = src ? src.goal : null;
   const hero = !pg || cumulative(pg.metric)
     ? { big: pg?.metric === "duration" ? fmtN(g.current) : fmt(g.current), of: ` / ${pg ? amount(pg, pg.target) : `${fmt(g.target)} ${g.unit}`}`,
         chips: [[`${Math.round(pct * 100)}%`, "complete"], [String(g.daysLeft), "days left"], pg ? [amount(pg, g.target - g.current), "to go"] : [fmt(g.target - g.current), `${g.unit} to go`]],
@@ -94,8 +96,8 @@ export default function Home({ go, profile, look = "blue" }: { go: (r: Route) =>
           week: `${fmtN(Math.round((Math.abs(pg.current - pg.target) / (g.daysLeft / 7)) * 10) / 10)} ${pg.unit}` }
       : { big: pg.best ? fmtTime(pg.best) : "--", of: ` ${pg.best ? "best, " : ""}target ${fmtTime(pg.target)} over ${fmtN(pg.perfDist ?? 0)} ${pg.perfUnit}`,
           chips: [[fmtTime(pg.target), "target time"], [String(g.daysLeft), "days left"]], week: "" };
-  const motto = profile ? profile.motto : "Consistency beats intensity.";
-  const activity = byId(fresh ? profile.activity : kavyaGoal.activity);
+  const motto = src ? src.motto : "Consistency beats intensity.";
+  const activity = byId(src ? src.activity : kavyaGoal.activity);
   const photo = goalPhoto(activity.id);
   // the route's stops: what's done is where today starts, and the quarters split what is left (as on the onboarding card)
   const routeVals = [0, 1, 2, 3, 4].map((i) => {
@@ -162,7 +164,7 @@ export default function Home({ go, profile, look = "blue" }: { go: (r: Route) =>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <h2 style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{activity.name} <span style={{ color: "rgba(255,255,255,0.9)", fontWeight: 400 }}>as primary goal</span></h2>
               </span>
-              <button className="icon-btn on-blue" aria-label="Edit goal" style={{ width: 36, height: 36, flex: "none" }}><PencilSimple size={16} /></button>
+              <button className="icon-btn on-blue" aria-label="Edit goal" onClick={() => go("editgoal")} style={{ width: 36, height: 36, flex: "none" }}><PencilSimple size={16} /></button>
             </div>
             <p className="num" style={{ fontSize: 46, fontWeight: 650, lineHeight: 1, marginTop: 20 }}>
               {hero.big}<span style={{ fontSize: 15, fontWeight: 500, color: "rgba(255,255,255,0.92)", letterSpacing: 0 }}>{hero.of}</span>

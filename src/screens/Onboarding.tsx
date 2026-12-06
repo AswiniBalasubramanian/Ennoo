@@ -797,7 +797,7 @@ export function SheetField({ label, optional, Icon, value, unit, empty, onOpen, 
 /* Bottom sheet calendar for an exact deadline: month grid, past days disabled, live day count */
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
-function DateSheet({ value, onSave, onClose }: { value: Date; onSave: (d: Date) => void; onClose: () => void }) {
+export function DateSheet({ value, onSave, onClose }: { value: Date; onSave: (d: Date) => void; onClose: () => void }) {
   const first = addDays(1);
   const [sel, setSel] = useState(value < first ? first : value);
   const [month, setMonth] = useState(new Date(sel.getFullYear(), sel.getMonth(), 1));
@@ -857,7 +857,7 @@ const addDays = (n: number) => new Date(TODAY.getTime() + n * DAY);
 const daysUntil = (d: Date) => Math.max(1, Math.round((d.getTime() - TODAY.getTime()) / DAY));
 
 /* The verb people use for the sport, so the goal reads "Run 100 km", "Ride 40 km in 1:30:00" */
-function verbOf(a: Activity) {
+export function verbOf(a: Activity) {
   if (["run", "hillrun", "trail", "vrun"].includes(a.id)) return "Run";
   if (a.id === "walk") return "Walk";
   if (a.id === "hike" || a.id === "trek") return "Hike";
@@ -871,7 +871,7 @@ function verbOf(a: Activity) {
 }
 
 /* A sensible starting goal for each activity and metric, so the details step opens with real numbers to adjust */
-function defaultGoal(a: Activity, metric: Metric): Goal {
+export function defaultGoal(a: Activity, metric: Metric): Goal {
   const id = a.id, g = a.group;
   switch (metric) {
     case "distance": {

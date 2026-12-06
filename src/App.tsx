@@ -15,6 +15,7 @@ import Summary from "./screens/Summary";
 import Timeline from "./screens/Timeline";
 import Profile from "./screens/Profile";
 import AddActivity from "./screens/AddActivity";
+import EditGoal, { currentGoal } from "./screens/EditGoal";
 import { useHomeStyle } from "./homeStyle";
 
 const screens: { id: Route; name: string; note: string }[] = [
@@ -26,6 +27,7 @@ const screens: { id: Route; name: string; note: string }[] = [
   { id: "hello", name: "Hello", note: "Goal created" },
   { id: "pro", name: "Ennoo Pro", note: "Plans and trial" },
   { id: "home", name: "Home", note: "Goal and week" },
+  { id: "editgoal", name: "Edit goal", note: "Change your goal" },
   { id: "search", name: "Search", note: "Find anything" },
   { id: "record", name: "Record", note: "Live tracking" },
   { id: "manual", name: "Add activity", note: "Log one by hand" },
@@ -47,6 +49,8 @@ export default function App() {
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [firstName, setFirstName] = useState("");
   const [homeStyle, setHomeStyle] = useHomeStyle();
+  // a goal changed on the Edit goal page; Home shows it in place of the one it started with
+  const [edited, setEdited] = useState<ProfileData | null>(null);
   const go = useCallback((r: Route) => { setRoute(r); history.replaceState(null, "", `#${r}`); }, []);
   const [handedOff, setHandedOff] = useState(false);
   const leaveSplash = useCallback((r: Route) => {
@@ -63,7 +67,8 @@ export default function App() {
     onboarding: <Onboarding go={go} name={firstName} initialStep={obStep} onDone={(p) => { setProfile(p); go("hello"); }} />,
     hello: <Hello go={go} profile={profile} />,
     pro: <Pro go={go} />,
-    home: <Home go={go} profile={profile} look={homeStyle} />,
+    home: <Home go={go} profile={profile} edited={edited} look={homeStyle} />,
+    editgoal: <EditGoal go={go} initial={edited ?? currentGoal(profile)} onSave={setEdited} />,
     search: <Search go={go} />,
     record: <Record go={go} />,
     manual: <AddActivity go={go} />,
