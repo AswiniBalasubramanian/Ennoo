@@ -87,7 +87,7 @@ function MonthArt({ today, month: shown = today, fresh, variant, x, y, width }: 
         <text x={PADX + 132} y="117" fontSize="21" fontWeight="700">{monthCount}</text>
         {LETTERS.map((d, i) => <text key={i} x={cx(i)} y={TOP - 36} fontSize="12.5" textAnchor="middle" fill="#667085">{d}</text>)}
       </g>
-      {variant === "share" && <svg x={W - PADX - 56} y="34" width="56" height={(56 * 241.81) / 1920}><Wordmark width={56} color={INK} brand /></svg>}
+      {variant === "share" && <svg x={W - PADX - 56} y="34" width="56" height={(56 * 241.81) / 1920}><Wordmark width={56} color="#000" /></svg>}
 
       {/* streak column: a check for each kept week, a tinted pill carrying the flame on this week */}
       {currentRow >= 0 && <rect x={STREAK_X - 17} y={pillTop} width="34" height={cy(currentRow) + 22 - pillTop} rx="17" fill="#E3ECFF" />}
@@ -145,7 +145,7 @@ function ShareArt({ today, month = today, fresh, svgRef }: { today: Date; month?
     <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${FW} ${FH}`} width={FW} height={FH}>
       <rect width={FW} height={FH} fill={INK} />
       <MonthArt today={today} month={month} fresh={fresh} variant="share" x={(FW - cw) / 2} y={top} width={cw} />
-      <svg x={(FW - 150) / 2} y={top + ch + 36} width="150" height={(150 * 241.81) / 1920}><Wordmark width={150} color="#fff" brand /></svg>
+      <svg x={(FW - 150) / 2} y={top + ch + 36} width="150" height={(150 * 241.81) / 1920}><Wordmark width={150} color="#fff" /></svg>
     </svg>
   );
 }
