@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Bell, PencilSimple, Plus, MapPin, CaretRight, Flag, Trophy, Quotes, X } from "@phosphor-icons/react";
 import { StatusBar, Wordmark, Ring, SportIcon, type Route } from "../components";
@@ -15,7 +15,12 @@ const fmt = (n: number) => n.toLocaleString("en-IN");
    stops between. Each stop drops a faint grid line to one row along the foot, where its date and the
    amount you should be at by then line up. */
 const fmtDay = (days: number) => new Date(Date.now() + days * 864e5).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+/* The route draws itself once, the first time Home opens after the app starts; coming back to Home
+   later (another tab, a style change) shows it already drawn. */
+let routeDrawn = false;
 function GoalPath({ days, vals, started, Icon }: { days: number; vals: string[]; started: boolean; Icon: SportIconType }) {
+  const [play] = useState(() => !routeDrawn);
+  useEffect(() => { routeDrawn = true; }, []);
   const W = 300, H = 92, foot = H + 22;
   // stops sit on an easing curve (gentle start, steeper finish), joined by a smooth Catmull-Rom spline
   const pts = [0, 1, 2, 3, 4].map((i) => [(W * i) / 4, H - H * Math.pow(i / 4, 1.55)] as const);
@@ -30,7 +35,7 @@ function GoalPath({ days, vals, started, Icon }: { days: number; vals: string[];
     <svg viewBox={`-16 -26 ${W + 32} ${foot + 66}`} width="100%" aria-hidden style={{ display: "block", overflow: "visible" }}>
       <defs>
         <mask id="home-route"><motion.path d={d} fill="none" stroke="#fff" strokeWidth="10" strokeLinecap="round"
-          initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.3, duration: 1.4, ease: [0.65, 0, 0.35, 1] }} /></mask>
+          initial={play ? { pathLength: 0 } : false} animate={{ pathLength: 1 }} transition={{ delay: 0.3, duration: 1.4, ease: [0.65, 0, 0.35, 1] }} /></mask>
         <radialGradient id="home-glow"><stop offset="0" stopColor="#9CC0FF" stopOpacity="0.75" /><stop offset="1" stopColor="#9CC0FF" stopOpacity="0" /></radialGradient>
       </defs>
       {/* mild vertical grid from each stop down to its label row, and a hairline the labels sit under */}
@@ -42,11 +47,13 @@ function GoalPath({ days, vals, started, Icon }: { days: number; vals: string[];
         // first label hangs right of its line, the goal's hangs left, the rest centre on theirs
         const anchor = start ? "start" : end ? "end" : "middle", lx = start ? x - 12 : end ? x + 12 : x;
         return (
-          <motion.g key={i} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3 + i * 0.3, duration: 0.35 }} style={{ transformOrigin: `${x}px ${y}px` }}>
+          <motion.g key={i} initial={play ? { opacity: 0, scale: 0.4 } : false} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3 + i * 0.3, duration: 0.35 }} style={{ transformOrigin: `${x}px ${y}px` }}>
             {end && <circle cx={x} cy={y} r="20" fill="url(#home-glow)" />}
             {start ? (
               <g>
-                <motion.circle cx={x} cy={y} r="12" fill="none" stroke="#9CC0FF" strokeWidth="2" animate={{ r: [12, 20], opacity: [0.9, 0] }} transition={{ duration: 1.6, repeat: Infinity }} />
+                {/* soft pulse: a gentle ring that swells and fades, slow and eased, never a sharp blink */}
+                <motion.circle cx={x} cy={y} r="13" fill="none" stroke="#9CC0FF" strokeWidth="1.5" initial={{ r: 13, opacity: 0 }}
+                  animate={{ r: [13, 19, 13], opacity: [0, 0.55, 0] }} transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }} />
                 <circle cx={x} cy={y} r="13" fill="#0054FB" stroke="#fff" strokeWidth="2" />
                 <g transform={`translate(${x - 8} ${y - 8})`} style={{ color: "#fff" }}><Icon size={16} weight="duotone" color="#fff" /></g>
               </g>
