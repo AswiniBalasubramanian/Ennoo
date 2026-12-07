@@ -10,6 +10,12 @@ import { cardSkin, grainUrl, onWhitePage, type HomeStyle } from "../homeStyle";
 import { cumulative, fmtN, fmtHours, fmtTime, amount, goalText } from "../metrics";
 
 const fmt = (n: number) => n.toLocaleString("en-IN");
+/* Count goals (steps, skips, floors...) run to big numbers: 175000 reads "175K" where space is tight */
+const MEASURES = ["km", "mi", "m", "h", "kg", "lb"];
+const isCount = (unit: string) => !MEASURES.includes(unit);
+const compact = (n: number) => (Math.abs(n) >= 10000 ? new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n) : fmt(n));
+// route labels: big counts drop the unit (the headline carries it), so every stop reads the same way
+const tight = (n: number, unit: string, big: boolean) => (big ? compact(n) : `${fmt(n)} ${unit}`);
 
 /* Goal route, as on the onboarding goal card: a dotted climb from today to the flag, with three quarter
    stops between. Each stop drops a faint grid line to one row along the foot, where its date and the
@@ -88,24 +94,27 @@ export default function Home({ go, profile, edited = null, look = "blue" }: { go
   const pg = src ? src.goal : null;
   const hero = !pg || cumulative(pg.metric)
     ? { big: pg?.metric === "duration" ? fmtN(g.current) : fmt(g.current), of: ` / ${pg ? amount(pg, pg.target) : `${fmt(g.target)} ${g.unit}`}`,
-        chips: [[`${Math.round(pct * 100)}%`, "complete"], [String(g.daysLeft), "days left"], pg ? [amount(pg, g.target - g.current), "to go"] : [fmt(g.target - g.current), `${g.unit} to go`]],
+        chips: [[`${Math.round(pct * 100)}%`, "complete"], [String(g.daysLeft), "days left"],
+          isCount(g.unit) && g.target - g.current >= 10000 ? [compact(g.target - g.current), "to go"] : pg ? [amount(pg, g.target - g.current), "to go"] : [fmt(g.target - g.current), `${g.unit} to go`]],
         week: pg ? (pg.metric === "duration" ? fmtHours(Math.round(perWeek * 4) / 4) : `${fmt(Math.ceil(perWeek))} ${g.unit}`) : `${fmt(Math.round(perWeek))} ${g.unit}` }
     : pg.metric === "weight"
       ? { big: fmtN(pg.current), of: ` ${pg.unit} now, target ${fmtN(pg.target)} ${pg.unit}`,
           chips: [[`${fmtN(Math.round(Math.abs(pg.current - pg.target) * 10) / 10)} ${pg.unit}`, "to go"], [String(g.daysLeft), "days left"]],
           week: `${fmtN(Math.round((Math.abs(pg.current - pg.target) / (g.daysLeft / 7)) * 10) / 10)} ${pg.unit}` }
-      : { big: pg.best ? fmtTime(pg.best) : "--", of: ` ${pg.best ? "best, " : ""}target ${fmtTime(pg.target)} over ${fmtN(pg.perfDist ?? 0)} ${pg.perfUnit}`,
+      // no best yet: a zero in the goal's own time format, not a dash
+      : { big: pg.best ? fmtTime(pg.best) : pg.timeFmt === "sec" ? "0:00.00" : "0:00", of: ` ${pg.best ? "best, " : ""}target ${fmtTime(pg.target)} over ${fmtN(pg.perfDist ?? 0)} ${pg.perfUnit}`,
           chips: [[fmtTime(pg.target), "target time"], [String(g.daysLeft), "days left"]], week: "" };
   const motto = src ? src.motto : "Consistency beats intensity.";
   const activity = byId(src ? src.activity : kavyaGoal.activity);
   const photo = goalPhoto(activity.id);
   // the route's stops: what's done is where today starts, and the quarters split what is left (as on the onboarding card)
   const routeVals = [0, 1, 2, 3, 4].map((i) => {
-    if (!pg) return `${fmt(Math.round(g.current + ((g.target - g.current) * i) / 4))} ${g.unit}`;
+    if (!pg) return tight(Math.round(g.current + ((g.target - g.current) * i) / 4), g.unit, isCount(g.unit) && g.target >= 10000);
     if (pg.metric === "performance") return i === 4 ? fmtTime(pg.target) : i === 0 && pg.best ? `best ${fmtTime(pg.best)}` : "";
     if (pg.metric === "weight") return `${fmtN(Math.round((pg.current + ((pg.target - pg.current) * i) / 4) * 10) / 10)} ${pg.unit}`;
     const done = Math.min(Math.max(pg.current, 0), pg.target);
-    return amount(pg, i === 4 ? pg.target : pg.metric === "duration" ? Math.round((done + ((pg.target - done) * i) / 4) * 2) / 2 : Math.round(done + ((pg.target - done) * i) / 4));
+    const v = i === 4 ? pg.target : pg.metric === "duration" ? Math.round((done + ((pg.target - done) * i) / 4) * 2) / 2 : Math.round(done + ((pg.target - done) * i) / 4);
+    return isCount(pg.unit) && pg.metric !== "duration" ? tight(v, pg.unit, pg.target >= 10000) : amount(pg, v);
   });
   const started = !pg || (cumulative(pg.metric) && pg.current > 0);
   // the nudge speaks to the athlete by name and follows where the goal stands
@@ -166,7 +175,7 @@ export default function Home({ go, profile, edited = null, look = "blue" }: { go
               </span>
               <button className="icon-btn on-blue" aria-label="Edit goal" onClick={() => go("editgoal")} style={{ width: 36, height: 36, flex: "none" }}><PencilSimple size={16} /></button>
             </div>
-            <p className="num" style={{ fontSize: 46, fontWeight: 650, lineHeight: 1, marginTop: 20 }}>
+            <p className="num" style={{ fontSize: hero.big.length <= 4 ? 46 : hero.big.length <= 6 ? 40 : 34, fontWeight: 650, lineHeight: 1.05, marginTop: 20 }}>
               {hero.big}<span style={{ fontSize: 15, fontWeight: 500, color: "rgba(255,255,255,0.92)", letterSpacing: 0 }}>{hero.of}</span>
             </p>
             <p style={{ fontSize: 12.5, fontWeight: 500, color: "rgba(255,255,255,0.88)", marginTop: 6 }}>{nudge}</p>

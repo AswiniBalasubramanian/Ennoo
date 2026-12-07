@@ -2,9 +2,9 @@ import { useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { ArrowLeft, CaretDown, CalendarBlank, Timer, Ruler, Trophy, Scales, CheckCircle, Check } from "@phosphor-icons/react";
 import { StatusBar, SportIcon, type Route } from "../components";
-import { byId, mottos, goal as kavyaGoal, athlete } from "../data";
+import { byId, mottos, goal as kavyaGoal, athlete, savedPlaces, type Place } from "../data";
 import { METRICS, fmtN, fmtHours, fmtTime, goalSentence, type Goal, type Metric, type DistUnit } from "../metrics";
-import { SheetField, DistanceSheet, DurationSheet, NumberSheet, TimeSheet, DateSheet, defaultGoal, verbOf, distIcon, type Profile } from "./Onboarding";
+import { SheetField, Seg, PlacePicker, AddPlaceSheet, LocationSheet, type LocState, DistanceSheet, DurationSheet, NumberSheet, TimeSheet, DateSheet, defaultGoal, verbOf, distIcon, type Profile } from "./Onboarding";
 import { ActivitySheet } from "./AddActivity";
 
 /*
@@ -42,6 +42,13 @@ export default function EditGoal({ go, initial, onSave }: { go: (r: Route) => vo
   const [motto, setMotto] = useState(initial.motto);
   const [sheet, setSheet] = useState<null | "act" | "date" | "dist" | "dur" | "dur-done" | "count" | "count-done" | "done-dist" | "ref" | "pdist" | "ptime" | "pbest" | "wt" | "wt-now">(null);
   const [tried, setTried] = useState(false);
+  // Reps and Laps count against a distance or a saved place, as in onboarding
+  const [refTab, setRefTab] = useState<"dist" | "place">(initial.goal.ref?.kind === "place" ? "place" : "dist");
+  const [places, setPlaces] = useState<Place[]>(savedPlaces);
+  const [newPlace, setNewPlace] = useState(false);
+  const [loc, setLoc] = useState<LocState>("unknown");
+  const [askingLoc, setAskingLoc] = useState(false);
+  const allowLoc = () => { setAskingLoc(false); setLoc("locating"); setTimeout(() => setLoc("on"), 1400); };
 
   const act = byId(activity);
   const m = goal.metric;
@@ -52,7 +59,7 @@ export default function EditGoal({ go, initial, onSave }: { go: (r: Route) => vo
 
   // changing the sport or what it tracks starts that goal from sensible numbers, as in onboarding
   const pickActivity = (id: string) => { if (id !== activity) { const a = byId(id); setActivity(id); setGoal(defaultGoal(a, a.metrics.includes(m) ? m : a.metrics[0])); } setSheet(null); };
-  const pickMetric = (x: Metric) => { if (x !== m) setGoal(defaultGoal(act, x)); };
+  const pickMetric = (x: Metric) => { if (x !== m) { setGoal(defaultGoal(act, x)); setRefTab("dist"); } };
 
   // what still needs fixing before it can be saved
   const problems: Partial<Record<"target" | "current" | "dist" | "time" | "best" | "date", string>> = {};
@@ -137,9 +144,19 @@ export default function EditGoal({ go, initial, onSave }: { go: (r: Route) => vo
             <SheetField label={m === "sessions" ? `Target number of ${act.noun}` : m === "steps" ? "Target steps" : "Target skips"} Icon={M.Icon} value={goal.target > 0 ? fmtN(goal.target) : null} unit={goal.unit} empty="Set a number" onOpen={() => setSheet("count")} error={shown("target")} />
           )}
           {(m === "reps" || m === "laps") && (<>
+            <div>
+              <span className="flabel">Reference</span>
+              <Seg label="Reference" options={[["dist", "Distance"], ["place", m === "laps" ? "Saved track" : "Location"]]} value={refTab}
+                onChange={(t) => { setRefTab(t); if (t === "place" && loc === "unknown") setAskingLoc(true); if (goal.ref?.kind !== (t === "dist" ? "dist" : "place")) set({ ref: { kind: "none" } }); }} />
+            </div>
+            {refTab === "dist" ? (
+              <SheetField label={m === "reps" ? "Distance per rep" : "Lap distance"} Icon={Ruler} value={goal.ref?.kind === "dist" ? fmtN(goal.ref.value) : null} unit={goal.ref?.kind === "dist" ? goal.ref.unit : undefined}
+                empty="Add a distance" onOpen={() => setSheet("ref")} onClear={goal.ref?.kind === "dist" ? () => set({ ref: { kind: "none" } }) : undefined} />
+            ) : (
+              <PlacePicker noun={m === "reps" ? "rep" : "lap"} places={places} selected={goal.ref?.kind === "place" ? goal.ref.id : undefined} loc={loc} onAskLoc={() => setAskingLoc(true)}
+                onSelect={(p) => set({ ref: p ? { kind: "place", id: p.id, name: p.name } : { kind: "none" } })} onAdd={(p) => setPlaces((ps) => [...ps, p])} onNew={() => setNewPlace(true)} />
+            )}
             <SheetField label={m === "reps" ? "Target repetitions" : "Target laps"} Icon={M.Icon} value={goal.target > 0 ? fmtN(goal.target) : null} unit={goal.unit} empty="Set a number" onOpen={() => setSheet("count")} error={shown("target")} />
-            <SheetField label={m === "reps" ? "Distance per rep" : "Lap distance"} optional Icon={Ruler} value={goal.ref?.kind === "dist" ? fmtN(goal.ref.value) : null} unit={goal.ref?.kind === "dist" ? goal.ref.unit : undefined}
-              empty={goal.ref?.kind === "place" ? goal.ref.name : "Add a distance"} onOpen={() => setSheet("ref")} onClear={goal.ref && goal.ref.kind !== "none" ? () => set({ ref: { kind: "none" } }) : undefined} />
           </>)}
           {m === "performance" && (<>
             <SheetField label="Distance" Icon={distIcon(act)} value={(goal.perfDist ?? 0) > 0 ? fmtN(goal.perfDist ?? 0) : null} unit={goal.perfUnit} empty="Set a distance" onOpen={() => setSheet("pdist")} error={shown("dist")} />
@@ -231,6 +248,9 @@ export default function EditGoal({ go, initial, onSave }: { go: (r: Route) => vo
           const conv = (x: number) => (u === goal.unit ? x : Math.round((u === "kg" ? x * 0.45359237 : x / 0.45359237) * 10) / 10);
           set(sheet === "wt" ? { target: v, unit: u, current: conv(goal.current) } : { current: v, unit: u, target: conv(goal.target) });
         }} onClose={() => setSheet(null)} />}
+      {newPlace && <AddPlaceSheet noun={m === "reps" ? "rep" : "lap"} gps={loc === "on"} onClose={() => setNewPlace(false)}
+        onSave={(p) => { setPlaces((ps) => (ps.some((x) => x.id === p.id) ? ps : [...ps, p])); set({ ref: { kind: "place", id: p.id, name: p.name } }); setNewPlace(false); }} />}
+      {askingLoc && <LocationSheet onAllow={allowLoc} onDeny={() => { setAskingLoc(false); setLoc("off"); }} />}
     </AnimatePresence>
     </>
   );
