@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
-import { DownloadSimple, Check, FireSimple, ShareNetwork, CaretLeft, CaretRight, CalendarBlank } from "@phosphor-icons/react";
+import { AnimatePresence } from "motion/react";
+import { DownloadSimple, Check, FireSimple, ShareNetwork, CaretLeft, CaretRight, CalendarBlank, MapPin, Target } from "@phosphor-icons/react";
 import { Sheet } from "../sheet";
 import { byId } from "../data";
-import { Wordmark } from "../components";
+import { Wordmark, SportIcon } from "../components";
+import { planFor, usePlans, type Plan } from "../plans";
 
 /* Discipline tracker. Any activity in a week (Mon to Sun) keeps the streak alive.
    The month is drawn as one SVG so the same picture can be shared or saved as an image:
@@ -29,10 +31,8 @@ function logFor(d: Date, today: Date, fresh?: boolean): string[] | undefined {
   const first = SPORTS[(h >>> 4) % SPORTS.length];
   return h % 10 === 0 ? [first, SPORTS[(h >>> 8) % SPORTS.length]] : [first];
 }
-const plannedFor = (d: Date, today: Date, fresh?: boolean) => {
-  const ahead = (startOfDay(d).getTime() - startOfDay(today).getTime()) / DAY;
-  return !fresh && ahead > 0 && ahead <= 6 && (d.getDay() === 4 || d.getDay() === 6);
-};
+// a planned session on a day still ahead: what the person scheduled, or the sample week
+const plannedFor = (d: Date, today: Date, fresh?: boolean) => startOfDay(d) > startOfDay(today) && !!planFor(d, today, fresh);
 
 function streakWeeks(today: Date, fresh?: boolean) {
   if (fresh) return 0;
@@ -58,7 +58,7 @@ const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 
 /* The month card. variant "sheet" sits flat on the sheet (the Share button is HTML above it);
    "share" is a bordered card with the Ennoo mark, used inside the framed share image. */
-function MonthArt({ today, month: shown = today, fresh, variant, x, y, width }: { today: Date; month?: Date; fresh?: boolean; variant: "sheet" | "share"; x?: number; y?: number; width?: number | string }) {
+function MonthArt({ today, month: shown = today, fresh, variant, x, y, width, onPlan }: { today: Date; month?: Date; fresh?: boolean; variant: "sheet" | "share"; x?: number; y?: number; width?: number | string; onPlan?: (p: Plan) => void }) {
   const rows = monthRows(shown);
   const H = TOP + rows.length * ROWH + (variant === "share" ? 4 : 0);
   const cx = (i: number) => PADX + COL * i + COL / 2;
@@ -124,8 +124,11 @@ function MonthArt({ today, month: shown = today, fresh, variant, x, y, width }: 
           );
         }
         if (!c.inMonth) return <text key={`${r}-${i}`} x={xx} y={yy + 5} fontFamily={FONT} fontSize="13" textAnchor="middle" fill="#D0D5DD">{c.date.getDate()}</text>;
+        const plan = future && onPlan && plannedFor(c.date, today, fresh) ? planFor(c.date, today, fresh) : undefined;
         return (
-          <g key={`${r}-${i}`} fontFamily={FONT}>
+          <g key={`${r}-${i}`} fontFamily={FONT} {...(plan ? { role: "button", tabIndex: 0, "aria-label": `${plan.name} planned, ${c.date.toDateString()}. Open details`,
+            onClick: () => onPlan!(plan), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPlan!(plan); } }, style: { cursor: "pointer" } } : {})}>
+            {plan && <circle cx={xx} cy={yy} r={R + 4} fill="transparent" />}
             {future
               ? <circle cx={xx} cy={yy} r={R} fill="none" stroke={plannedFor(c.date, today, fresh) ? "#98A2B3" : "#E4E7EC"} strokeWidth="1.5" strokeDasharray={plannedFor(c.date, today, fresh) ? "3 3" : undefined} />
               : <circle cx={xx} cy={yy} r={R} fill="#F2F4F7" stroke={isToday ? BLUE : "none"} strokeWidth="1.5" />}
@@ -196,10 +199,43 @@ function useShareImage(today: Date) {
 
 function ShareButton({ onClick, busy }: { onClick: (e: React.MouseEvent) => void; busy?: boolean }) {
   return (
-    <button type="button" onClick={onClick} disabled={busy}
-      style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 38, padding: "0 16px 0 13px", borderRadius: 999, border: `1.5px solid ${INK}`, background: "#fff", color: INK, fontSize: 14.5, fontWeight: 600, flex: "none" }}>
-      <ShareNetwork size={18} weight="bold" />{busy ? "Preparing" : "Share"}
+    <button type="button" onClick={onClick} disabled={busy} aria-label={busy ? "Preparing the image" : "Share as image"} title="Share"
+      style={{ width: 38, height: 38, flex: "none", borderRadius: "50%", border: `1.5px solid ${INK}`, background: "#fff", color: INK, display: "grid", placeItems: "center", opacity: busy ? 0.5 : 1 }}>
+      <ShareNetwork size={18} weight="bold" />
     </button>
+  );
+}
+
+/* A planned day's details, opened from the month */
+function PlanSheet({ plan, onClose }: { plan: Plan; onClose: () => void }) {
+  const A = byId(plan.activity);
+  const [y, m, d] = plan.date.split("-").map(Number);
+  const when = new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const rows: [typeof CalendarBlank, string, string | undefined][] = [
+    [CalendarBlank, "Date", when],
+    [MapPin, "Location", plan.place],
+    [Target, plan.metric ?? "Target", plan.amount],
+  ];
+  return (
+    <Sheet id="plan" title={plan.name} sub={`Planned ${A.name.toLowerCase()}`} onClose={onClose}>
+      <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 16, padding: "14px 16px", borderRadius: 16, background: "var(--blue-50)" }}>
+        <SportIcon Icon={A.Icon} size={28} />
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: "block", fontSize: 16, fontWeight: 650 }}>{plan.amount ? `${plan.amount} ${A.name.toLowerCase()}` : A.name}</span>
+          <span className="cap">{when}</span>
+        </span>
+      </div>
+      <div style={{ marginTop: 8 }}>
+        {rows.filter(([, , v]) => v).map(([I, l, v], i) => (
+          <div key={l} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 2px", borderTop: i ? "1px solid var(--line)" : "none" }}>
+            <I size={20} color="var(--gray)" aria-hidden />
+            <span className="meta" style={{ fontSize: 14, flex: "none", width: 76 }}>{l}</span>
+            <span style={{ flex: 1, fontSize: 15, fontWeight: 600, textAlign: "right" }}>{v}</span>
+          </div>
+        ))}
+      </div>
+      <button type="button" className="btn btn-blue" style={{ width: "100%", marginTop: 14 }} onClick={onClose}>Done</button>
+    </Sheet>
   );
 }
 
@@ -210,7 +246,10 @@ export function DisciplineSheet({ onClose, fresh }: { onClose: () => void; fresh
   const earliest = back >= (today.getFullYear() - STREAK_START.getFullYear()) * 12 + today.getMonth() - STREAK_START.getMonth();
   const nav = { width: 32, height: 32, flex: "none", borderRadius: "50%", border: "1px solid var(--line)", background: "#fff", display: "grid", placeItems: "center", color: INK } as const;
   const { ref, status, run } = useShareImage(today);
+  usePlans(); // redraw when a plan is added
+  const [plan, setPlan] = useState<Plan | null>(null);
   return (
+    <>
     <Sheet id="discipline" title="Discipline track" sub="Any activity in a week keeps your streak alive." onClose={onClose}>
       <div style={{ margin: "14px -20px 0", borderTop: "1px solid var(--line)", paddingTop: 18 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "0 16px 0 24px" }}>
@@ -225,11 +264,16 @@ export function DisciplineSheet({ onClose, fresh }: { onClose: () => void; fresh
             <ShareButton busy={status === "busy"} onClick={() => run("share")} />
           </span>
         </div>
-        <MonthArt today={today} month={shown} fresh={fresh} variant="sheet" />
+        <MonthArt today={today} month={shown} fresh={fresh} variant="sheet" onPlan={setPlan} />
+        <p className="cap" style={{ display: "flex", alignItems: "center", gap: 6, padding: "0 24px", marginTop: 4 }}>
+          <span aria-hidden style={{ width: 12, height: 12, borderRadius: "50%", border: "1.5px dashed #98A2B3" }} />Planned. Tap a planned day for its details.
+        </p>
       </div>
       {status === "failed" && <p role="alert" className="cap" style={{ marginTop: 8, textAlign: "center", color: "#D92D20" }}>Couldn't make the image. Try again.</p>}
       <div aria-hidden style={{ position: "absolute", width: 0, height: 0, overflow: "hidden" }}><ShareArt today={today} month={shown} fresh={fresh} svgRef={ref} /></div>
     </Sheet>
+    <AnimatePresence>{plan && <PlanSheet key="plan" plan={plan} onClose={() => setPlan(null)} />}</AnimatePresence>
+    </>
   );
 }
 

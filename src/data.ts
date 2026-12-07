@@ -138,8 +138,9 @@ export const goal = {
 };
 
 export const otherGoals = [
-  { activity: "stairs", title: "Climb 110 floors", current: 68, target: 110, unit: "floors", due: "30 Nov" },
-  { activity: "yoga", title: "40 yoga sessions", current: 31, target: 40, unit: "sessions", due: "31 Dec" },
+  { activity: "swim", title: "1500 m freestyle", current: 0.6, target: 1.5, unit: "km", due: "31 Jan", img: "/img/swim.jpg" },
+  { activity: "stairs", title: "Climb 110 floors", current: 68, target: 110, unit: "floors", due: "30 Nov", img: "/img/stairs.jpg" },
+  { activity: "yoga", title: "40 yoga sessions", current: 31, target: 40, unit: "sessions", due: "31 Dec", img: "/img/yoga.jpg" },
 ];
 
 export type Entry = {

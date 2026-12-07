@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Bell, PencilSimple, Plus, MapPin, CaretRight, Flag, Trophy, Quotes, X } from "@phosphor-icons/react";
-import { StatusBar, Wordmark, Ring, SportIcon, type Route } from "../components";
+import { StatusBar, Wordmark, SportIcon, type Route } from "../components";
 import type { SportIconType } from "../sportIcons";
 import { athlete, goal as kavyaGoal, otherGoals, entries, locations, bests, byId } from "../data";
 import { goalPhoto, type Profile } from "./Onboarding";
 import { DisciplineSheet, DisciplineWeek } from "./Discipline";
 import { cardSkin, grainUrl, onWhitePage, type HomeStyle } from "../homeStyle";
+import { planFor, usePlans } from "../plans";
 import { cumulative, fmtN, fmtHours, fmtTime, amount, goalText } from "../metrics";
 
 const fmt = (n: number) => n.toLocaleString("en-IN");
@@ -131,6 +132,7 @@ export default function Home({ go, profile, edited = null, look = "blue" }: { go
   // Pro is offered here, after they've seen their goal live, never as a gate between the goal card and the app
   const [proOffer, setProOffer] = useState(fresh);
   const [discipline, setDiscipline] = useState(false);
+  usePlans(); // Today's plan follows what's scheduled
   // header tone follows what is under it: clear over the blue, frosted blue while the card passes, white once the page turns white
   const [tone, setTone] = useState<"clear" | "blue" | "light">("clear");
 
@@ -235,46 +237,67 @@ export default function Home({ go, profile, edited = null, look = "blue" }: { go
         </AnimatePresence>
 
         {/* Other goals */}
-        <div className="sec"><h2 className="h2">Other goals</h2>{!fresh && <span className="cap">{otherGoals.length} active</span>}</div>
-        <div style={{ display: "flex", gap: 10, overflowX: "auto", margin: "0 -20px", padding: "0 20px", scrollbarWidth: "none" }}>
-          {!fresh && otherGoals.map((o) => {
-            const A = byId(o.activity);
-            return (
-              <div key={o.title} className="card" style={{ flex: "none", width: 200, padding: 16 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ width: 36, height: 36, borderRadius: 12, background: "var(--blue-50)", color: "var(--blue)", display: "grid", placeItems: "center" }}><SportIcon Icon={A.Icon} size={20} /></span>
-                  <div style={{ position: "relative", display: "grid", placeItems: "center" }}>
-                    <Ring p={o.current / o.target} size={40} stroke={4} track="var(--line)" id={`r-${o.activity}`} />
-                    <span className="num" style={{ position: "absolute", fontSize: 10, fontWeight: 600, letterSpacing: 0 }}>{Math.round((o.current / o.target) * 100)}</span>
-                  </div>
-                </div>
-                <p style={{ fontSize: 15, fontWeight: 600, marginTop: 14 }}>{o.title}</p>
-                <p className="cap" style={{ marginTop: 2 }}>{o.current} of {o.target} {o.unit}, by {o.due}</p>
-              </div>
-            );
-          })}
-          <button className="card" style={{ flex: "none", width: fresh ? "100%" : 140, padding: 16, display: "grid", placeItems: "center", alignContent: "center", gap: 8, borderStyle: "dashed", color: "var(--blue)" }}>
-            <Plus size={22} />
-            <span style={{ fontSize: 14, fontWeight: 560 }}>{fresh ? "Add a second goal" : "New goal"}</span>
-            {fresh && <span className="cap">Track another sport alongside {activity.name.toLowerCase()}</span>}
-          </button>
+        <div className="sec"><h2 className="h2">Other goals</h2>
+          {!fresh && <span style={{ display: "flex", gap: 16 }}><button className="link">View all</button><button className="link"><Plus size={14} weight="bold" />Add goal</button></span>}
         </div>
+        {fresh ? (
+          <button className="card" style={{ width: "100%", padding: 16, display: "grid", placeItems: "center", alignContent: "center", gap: 8, borderStyle: "dashed", color: "var(--blue)" }}>
+            <Plus size={22} />
+            <span style={{ fontSize: 14, fontWeight: 560 }}>Add a second goal</span>
+            <span className="cap">Track another sport alongside {activity.name.toLowerCase()}</span>
+          </button>
+        ) : (
+          /* photo cards: the sport's picture with its icon, the goal, where it stands and a progress bar */
+          <div style={{ display: "flex", gap: 12, overflowX: "auto", scrollSnapType: "x mandatory", margin: "0 -20px", padding: "0 20px 4px", scrollbarWidth: "none" }}>
+            {otherGoals.map((o) => {
+              const A = byId(o.activity), p = Math.min(1, o.current / o.target);
+              return (
+                <button key={o.title} type="button" className="card" aria-label={`${o.title}, ${A.name}. ${fmtN(o.current)} of ${fmtN(o.target)} ${o.unit}, by ${o.due}`}
+                  style={{ flex: "none", width: 232, padding: 0, overflow: "hidden", textAlign: "left", scrollSnapAlign: "start" }}>
+                  <span style={{ position: "relative", display: "block", height: 124 }}>
+                    <img src={o.img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                    <span aria-hidden style={{ position: "absolute", left: 10, top: 10, width: 40, height: 40, borderRadius: "50%", background: "#fff", display: "grid", placeItems: "center", boxShadow: "0 4px 12px -6px rgba(11,18,32,0.5)" }}>
+                      <SportIcon Icon={A.Icon} size={22} />
+                    </span>
+                  </span>
+                  <span style={{ display: "block", padding: "12px 14px 14px" }}>
+                    <span style={{ display: "block", fontSize: 16, fontWeight: 700, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{o.title}</span>
+                    <span className="cap" style={{ display: "block", marginTop: 2 }}>{A.name} · Other goal</span>
+                    <span className="num" style={{ display: "block", marginTop: 10, fontSize: 15, fontWeight: 600, letterSpacing: 0 }}>{fmtN(o.current)} / {fmtN(o.target)} {o.unit}</span>
+                    <span aria-hidden style={{ display: "block", height: 5, borderRadius: 3, background: "var(--line)", marginTop: 8, overflow: "hidden" }}>
+                      <span style={{ display: "block", width: `${Math.max(p * 100, 3)}%`, height: "100%", borderRadius: 3, background: "var(--blue)" }} />
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Discipline: this week's streak, opens the month calendar */}
         <DisciplineWeek fresh={fresh} onOpen={() => setDiscipline(true)} />
 
         {/* Today's plan */}
-        <div className="sec"><h2 className="h2">Today's plan</h2><button className="link"><Plus size={14} weight="bold" />Schedule</button></div>
-        <div className="card" style={{ padding: 18, display: "flex", alignItems: "center", gap: 14 }}>
-          <span style={{ width: 44, height: 44, borderRadius: 14, background: "var(--blue-50)", color: "var(--blue)", display: "grid", placeItems: "center", flex: "none" }}><SportIcon Icon={activity.Icon} size={23} /></span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <p style={{ fontSize: 16, fontWeight: 600 }}>{fresh ? `Your first ${activity.name.toLowerCase()}` : "Tempo run, done"}</p>
-            <p className="cap" style={{ marginTop: 2 }}>{fresh ? "Start whenever you're ready" : "Next: easy 6 km run, Thursday"}</p>
-          </div>
-          {fresh
-            ? <button className="btn btn-blue" style={{ height: 42, padding: "0 18px", fontSize: 15 }} onClick={() => go("record")}>Start</button>
-            : <button className="btn btn-soft" style={{ height: 42, padding: "0 18px", fontSize: 15 }} onClick={() => go("summary")}>View</button>}
-        </div>
+        <div className="sec"><h2 className="h2">Today's plan</h2><button className="link" onClick={() => go("schedule")}><Plus size={14} weight="bold" />Schedule</button></div>
+        {(() => {
+          // a session planned for today leads; otherwise today's done session (or a new member's first), with the next plan below it
+          const today = new Date(), mine = planFor(today, today, fresh);
+          const next = [1, 2, 3, 4, 5, 6, 7].map((n) => { const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + n); const p = planFor(d, today, fresh); return p && { p, d }; }).find(Boolean);
+          const nextText = next ? `Next: ${next.p.name}${next.p.amount ? `, ${next.p.amount}` : ""}, ${next.d.toLocaleDateString("en-GB", { weekday: "long" })}` : "Nothing else planned this week";
+          const PA = mine ? byId(mine.activity) : activity;
+          return (
+            <div className="card" style={{ padding: 18, display: "flex", alignItems: "center", gap: 14 }}>
+              <span style={{ width: 44, height: 44, borderRadius: 14, background: "var(--blue-50)", color: "var(--blue)", display: "grid", placeItems: "center", flex: "none" }}><SportIcon Icon={PA.Icon} size={23} /></span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <p style={{ fontSize: 16, fontWeight: 600 }}>{mine ? mine.name : fresh ? `Your first ${activity.name.toLowerCase()}` : "Tempo run, done"}</p>
+                <p className="cap" style={{ marginTop: 2 }}>{mine ? [mine.amount, mine.place].filter(Boolean).join(" · ") || "Planned for today" : fresh ? "Start whenever you're ready" : nextText}</p>
+              </div>
+              {mine || fresh
+                ? <button className="btn btn-blue" style={{ height: 42, padding: "0 18px", fontSize: 15 }} onClick={() => go("record")}>Start</button>
+                : <button className="btn btn-soft" style={{ height: 42, padding: "0 18px", fontSize: 15 }} onClick={() => go("summary")}>View</button>}
+            </div>
+          );
+        })()}
 
         {/* Recent activity */}
         <div className="sec"><h2 className="h2">Recent activity</h2>{!fresh && <button className="link" onClick={() => go("timeline")}>See all</button>}</div>

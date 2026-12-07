@@ -798,7 +798,7 @@ export function SheetField({ label, optional, Icon, value, unit, empty, onOpen, 
 /* Bottom sheet calendar for an exact deadline: month grid, past days disabled, live day count */
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
-export function DateSheet({ value, onSave, onClose }: { value: Date; onSave: (d: Date) => void; onClose: () => void }) {
+export function DateSheet({ value, onSave, onClose, title = "Pick your deadline", cta = "Set deadline" }: { value: Date; onSave: (d: Date) => void; onClose: () => void; title?: string; cta?: string }) {
   const first = addDays(1);
   const [sel, setSel] = useState(value < first ? first : value);
   const [month, setMonth] = useState(new Date(sel.getFullYear(), sel.getMonth(), 1));
@@ -816,7 +816,7 @@ export function DateSheet({ value, onSave, onClose }: { value: Date; onSave: (d:
         initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 420, damping: 40 }}
         style={{ position: "relative", width: "100%", background: "#fff", borderRadius: "24px 24px 0 0", padding: "10px 20px 28px", boxShadow: "0 -12px 40px -20px rgba(11,18,32,0.4)" }}>
         <span aria-hidden style={{ display: "block", width: 36, height: 4, borderRadius: 2, background: "var(--line)", margin: "0 auto 16px" }} />
-        <h2 id="date-title" className="h2" style={{ fontSize: 18 }}>Pick your deadline</h2>
+        <h2 id="date-title" className="h2" style={{ fontSize: 18 }}>{title}</h2>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 14 }}>
           <button type="button" className="icon-btn" aria-label="Previous month" onClick={() => shift(-1)} disabled={!canPrev} style={{ opacity: canPrev ? 1 : 0.35 }}><CaretLeft size={18} weight="bold" /></button>
           <span aria-live="polite" style={{ fontSize: 16, fontWeight: 600 }}>{month.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</span>
@@ -842,7 +842,7 @@ export function DateSheet({ value, onSave, onClose }: { value: Date; onSave: (d:
         </p>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr", gap: 10, marginTop: 14 }}>
           <button type="button" className="btn btn-soft" onClick={onClose}>Cancel</button>
-          <button type="button" className="btn btn-blue" onClick={() => { onSave(sel); onClose(); }}>Set deadline</button>
+          <button type="button" className="btn btn-blue" onClick={() => { onSave(sel); onClose(); }}>{cta}</button>
         </div>
       </motion.div>
     </motion.div>

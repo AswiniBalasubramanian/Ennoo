@@ -16,6 +16,7 @@ import Timeline from "./screens/Timeline";
 import Profile from "./screens/Profile";
 import AddActivity from "./screens/AddActivity";
 import EditGoal, { currentGoal } from "./screens/EditGoal";
+import Schedule from "./screens/Schedule";
 import { useHomeStyle } from "./homeStyle";
 
 const screens: { id: Route; name: string; note: string }[] = [
@@ -28,6 +29,7 @@ const screens: { id: Route; name: string; note: string }[] = [
   { id: "pro", name: "Ennoo Pro", note: "Plans and trial" },
   { id: "home", name: "Home", note: "Goal and week" },
   { id: "editgoal", name: "Edit goal", note: "Change your goal" },
+  { id: "schedule", name: "Schedule", note: "Plan a session" },
   { id: "search", name: "Search", note: "Find anything" },
   { id: "record", name: "Record", note: "Live tracking" },
   { id: "manual", name: "Add activity", note: "Log one by hand" },
@@ -68,6 +70,7 @@ export default function App() {
     hello: <Hello go={go} profile={profile} />,
     pro: <Pro go={go} />,
     home: <Home go={go} profile={profile} edited={edited} look={homeStyle} />,
+    schedule: <Schedule go={go} />,
     editgoal: <EditGoal go={go} initial={edited ?? currentGoal(profile)} onSave={setEdited} />,
     search: <Search go={go} />,
     record: <Record go={go} />,
