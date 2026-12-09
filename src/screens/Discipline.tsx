@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { AnimatePresence } from "motion/react";
-import { DownloadSimple, Check, FireSimple, ShareNetwork, CaretLeft, CaretRight, CalendarBlank, MapPin, Target } from "@phosphor-icons/react";
+import { AnimatePresence, motion } from "motion/react";
+import { DownloadSimple, Check, FireSimple, ShareNetwork, CaretLeft, CaretRight, CalendarBlank, MapPin, Target, ArrowLeft } from "@phosphor-icons/react";
 import { Sheet } from "../sheet";
 import { byId } from "../data";
 import { Wordmark, SportIcon } from "../components";
@@ -207,7 +207,8 @@ function ShareButton({ onClick, busy }: { onClick: (e: React.MouseEvent) => void
 }
 
 /* A planned day's details, opened from the month */
-function PlanSheet({ plan, onClose }: { plan: Plan; onClose: () => void }) {
+/* A planned day's details. They take the calendar's place in the sheet; the back arrow returns to the month. */
+function PlanDetails({ plan, onBack }: { plan: Plan; onBack: () => void }) {
   const A = byId(plan.activity);
   const [y, m, d] = plan.date.split("-").map(Number);
   const when = new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
@@ -217,8 +218,19 @@ function PlanSheet({ plan, onClose }: { plan: Plan; onClose: () => void }) {
     [Target, plan.metric ?? "Target", plan.amount],
   ];
   return (
-    <Sheet id="plan" title={plan.name} sub={`Planned ${A.name.toLowerCase()}`} onClose={onClose}>
-      <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 16, padding: "14px 16px", borderRadius: 16, background: "var(--blue-50)" }}>
+    <motion.div key="plan" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+      style={{ padding: "0 20px 4px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <button type="button" aria-label="Back to the calendar" onClick={onBack} autoFocus
+          style={{ width: 38, height: 38, flex: "none", borderRadius: "50%", border: `1.5px solid ${INK}`, background: "#fff", color: INK, display: "grid", placeItems: "center" }}>
+          <ArrowLeft size={18} weight="bold" />
+        </button>
+        <span style={{ minWidth: 0 }}>
+          <h3 style={{ fontSize: 20, fontWeight: 700, letterSpacing: -0.3, color: INK, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{plan.name}</h3>
+          <span className="cap">Planned {A.name.toLowerCase()}</span>
+        </span>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 18, padding: "14px 16px", borderRadius: 16, background: "var(--blue-50)" }}>
         <SportIcon Icon={A.Icon} size={28} />
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: "block", fontSize: 16, fontWeight: 650 }}>{plan.amount ? `${plan.amount} ${A.name.toLowerCase()}` : A.name}</span>
@@ -234,8 +246,7 @@ function PlanSheet({ plan, onClose }: { plan: Plan; onClose: () => void }) {
           </div>
         ))}
       </div>
-      <button type="button" className="btn btn-blue" style={{ width: "100%", marginTop: 14 }} onClick={onClose}>Done</button>
-    </Sheet>
+    </motion.div>
   );
 }
 
@@ -248,10 +259,17 @@ export function DisciplineSheet({ onClose, fresh }: { onClose: () => void; fresh
   const { ref, status, run } = useShareImage(today);
   usePlans(); // redraw when a plan is added
   const [plan, setPlan] = useState<Plan | null>(null);
+  // the month's height, so the sheet keeps its size while a plan's details stand in for it
+  const monthRef = useRef<HTMLDivElement>(null);
+  const [monthH, setMonthH] = useState(0);
+  const openPlan = (p: Plan) => { setMonthH(monthRef.current?.offsetHeight ?? 0); setPlan(p); };
   return (
-    <>
     <Sheet id="discipline" title="Discipline track" sub="Any activity in a week keeps your streak alive." onClose={onClose}>
       <div style={{ margin: "14px -20px 0", borderTop: "1px solid var(--line)", paddingTop: 18 }}>
+        <div style={{ minHeight: plan ? monthH : undefined }}>
+        <AnimatePresence mode="wait" initial={false}>
+        {plan ? <PlanDetails key="plan" plan={plan} onBack={() => setPlan(null)} /> : (
+        <motion.div key="month" ref={monthRef} initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "0 16px 0 24px" }}>
           <h3 aria-live="polite" style={{ fontSize: 20, fontWeight: 700, letterSpacing: -0.3, color: INK, marginRight: 2, whiteSpace: "nowrap" }}>{shown.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</h3>
           <button type="button" aria-label="Previous month" disabled={earliest} onClick={() => setBack(back + 1)} style={{ ...nav, opacity: earliest ? 0.35 : 1 }}><CaretLeft size={15} weight="bold" /></button>
@@ -264,16 +282,18 @@ export function DisciplineSheet({ onClose, fresh }: { onClose: () => void; fresh
             <ShareButton busy={status === "busy"} onClick={() => run("share")} />
           </span>
         </div>
-        <MonthArt today={today} month={shown} fresh={fresh} variant="sheet" onPlan={setPlan} />
+        <MonthArt today={today} month={shown} fresh={fresh} variant="sheet" onPlan={openPlan} />
         <p className="cap" style={{ display: "flex", alignItems: "center", gap: 6, padding: "0 24px", marginTop: 4 }}>
           <span aria-hidden style={{ width: 12, height: 12, borderRadius: "50%", border: "1.5px dashed #98A2B3" }} />Planned. Tap a planned day for its details.
         </p>
+        </motion.div>
+        )}
+        </AnimatePresence>
+        </div>
       </div>
       {status === "failed" && <p role="alert" className="cap" style={{ marginTop: 8, textAlign: "center", color: "#D92D20" }}>Couldn't make the image. Try again.</p>}
       <div aria-hidden style={{ position: "absolute", width: 0, height: 0, overflow: "hidden" }}><ShareArt today={today} month={shown} fresh={fresh} svgRef={ref} /></div>
     </Sheet>
-    <AnimatePresence>{plan && <PlanSheet key="plan" plan={plan} onClose={() => setPlan(null)} />}</AnimatePresence>
-    </>
   );
 }
 
