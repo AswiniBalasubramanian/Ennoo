@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Bell, PencilSimple, Plus, MapPin, CaretRight, Flag, Trophy, Quotes, X } from "@phosphor-icons/react";
+import { Bell, PencilSimple, Plus, MapPin, CaretRight, Flag, Quotes, X } from "@phosphor-icons/react";
 import { StatusBar, Wordmark, SportIcon, type Route } from "../components";
 import type { SportIconType } from "../sportIcons";
-import { athlete, goal as kavyaGoal, entries, locations, bests, byId } from "../data";
+import { athlete, goal as kavyaGoal, entries, locations, byId } from "../data";
 import { useGoals } from "../goals";
 import { searchFor } from "../searchIntent";
 import { GoalCard } from "./Goals";
@@ -242,7 +242,7 @@ export default function Home({ go, profile, edited = null, look = "blue" }: { go
 
         {/* Other goals: three on Home, every one behind View all */}
         <div className="sec"><h2 className="h2">Other goals</h2>
-          {!fresh && <span style={{ display: "flex", gap: 16 }}><button className="link" onClick={() => go("goals")}>View all</button><button className="link" onClick={() => go("newgoal")}><Plus size={14} weight="bold" />Add goal</button></span>}
+          {!fresh && <span style={{ display: "flex", alignItems: "center", gap: 22 }}><button className="link" onClick={() => go("newgoal")}><Plus size={14} weight="bold" />Add goal</button><button className="link" onClick={() => go("goals")}>View all</button></span>}
         </div>
         {fresh ? (
           <button className="card" onClick={() => go("newgoal")} style={{ width: "100%", padding: 16, display: "grid", placeItems: "center", alignContent: "center", gap: 8, borderStyle: "dashed", color: "var(--blue)" }}>
@@ -251,7 +251,7 @@ export default function Home({ go, profile, edited = null, look = "blue" }: { go
             <span className="cap">Track another sport alongside {activity.name.toLowerCase()}</span>
           </button>
         ) : (
-          <div style={{ display: "flex", gap: 12, overflowX: "auto", scrollSnapType: "x mandatory", margin: "0 -20px", padding: "0 20px 4px", scrollbarWidth: "none" }}>
+          <div style={{ display: "flex", gap: 14, overflowX: "auto", scrollSnapType: "x mandatory", scrollPaddingInline: 20, margin: "0 -20px", padding: "2px 20px 6px", scrollbarWidth: "none" }}>
             {goals.slice(0, 3).map((o) => <GoalCard key={o.id} g={o} />)}
           </div>
         )}
@@ -321,26 +321,6 @@ export default function Home({ go, profile, edited = null, look = "blue" }: { go
                 </span>
                 <CaretRight size={16} color="var(--gray-2)" />
               </button>
-            ))}
-          </div>
-        )}
-
-        {/* Personal bests */}
-        <div className="sec"><h2 className="h2">Personal bests</h2><button className="link"><Plus size={14} weight="bold" />Add</button></div>
-        {fresh ? (
-          <p className="card meta" style={{ padding: 18, lineHeight: 1.5 }}>Add up to four times, distances or lifts you're proud of. We'll flag it when you beat one.</p>
-        ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-            {bests.map((b) => (
-              <div key={b.label} className="card" style={{ padding: 16, position: "relative", overflow: "hidden" }}>
-                {b.fresh && <span style={{ position: "absolute", inset: "0 0 auto 0", height: 3, background: "var(--splash)" }} />}
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span className="cap">{b.label}</span>
-                  {b.fresh && <Trophy size={15} weight="fill" color="var(--ink)" />}
-                </div>
-                <p className="num" style={{ fontSize: 24, fontWeight: 600, marginTop: 10 }}>{b.value}</p>
-                <p className="cap" style={{ color: b.fresh ? "var(--blue)" : "var(--gray)" }}>{b.fresh ? "New, today" : b.when}</p>
-              </div>
             ))}
           </div>
         )}

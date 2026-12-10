@@ -25,7 +25,7 @@ export function GoalCard({ g }: { g: OtherGoal }) {
   const A = byId(g.activity), p = pctOf(g);
   return (
     <button type="button" className="card" aria-label={`${g.title}, ${A.name}. Target ${fmtN(g.target)} ${g.unit} by ${g.due}. ${Math.round(p * 100)}% done`}
-      style={{ flex: "none", width: 236, padding: 0, overflow: "hidden", textAlign: "left", scrollSnapAlign: "start" }}>
+      style={{ flex: "none", width: 236, padding: 0, overflow: "hidden", textAlign: "left", scrollSnapAlign: "start", borderColor: "#D5DBE5" }}>
       <span style={{ position: "relative", display: "block", height: 120 }}>
         <img src={g.img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
         <span aria-hidden style={{ position: "absolute", left: 10, top: 10, width: 38, height: 38, borderRadius: "50%", background: "#fff", display: "grid", placeItems: "center", boxShadow: "0 4px 12px -6px rgba(11,18,32,0.5)" }}>
