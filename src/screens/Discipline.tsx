@@ -306,26 +306,27 @@ export function DisciplineWeek({ onOpen, fresh }: { onOpen: () => void; fresh?: 
   return (
     <>
       <div className="sec"><h2 className="h2">Discipline tracker</h2><button type="button" className="link" onClick={onOpen}><CalendarBlank size={16} weight="bold" />Calendar</button></div>
-      <button type="button" className="card" onClick={onOpen} aria-label={`${streak} week streak. Open the month`}
-        style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "20px 12px 20px 10px", cursor: "pointer" }}>
+      {/* an open strip, not a boxed card, so the days have room: the streak flame, then Monday to Sunday */}
+      <button type="button" onClick={onOpen} aria-label={`${streak} week streak. Open the month`}
+        style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "6px 0 4px", cursor: "pointer", background: "transparent", border: 0 }}>
         <span style={{ display: "grid", justifyItems: "center", flex: "none", width: 46 }}>
-          <span style={{ position: "relative", width: 44, height: 44, display: "grid", placeItems: "center" }}>
-            <FireSimple size={44} weight="fill" color={BLUE} />
-            <span className="num" style={{ position: "absolute", left: 0, right: 0, top: 20, textAlign: "center", color: "#fff", fontSize: 13.5, fontWeight: 700, letterSpacing: 0 }}>{streak}</span>
+          <span style={{ position: "relative", width: 46, height: 46, display: "grid", placeItems: "center" }}>
+            <FireSimple size={46} weight="fill" color={BLUE} />
+            <span className="num" style={{ position: "absolute", left: 0, right: 0, top: 21, textAlign: "center", color: "#fff", fontSize: 14, fontWeight: 700, letterSpacing: 0 }}>{streak}</span>
           </span>
-          <span style={{ fontSize: 12.5, fontWeight: 650, color: BLUE, marginTop: 2 }}>{streak === 1 ? "Week" : "Weeks"}</span>
+          <span style={{ fontSize: 13, fontWeight: 650, color: BLUE, marginTop: 2 }}>{streak === 1 ? "Week" : "Weeks"}</span>
         </span>
-        <span style={{ flex: 1, display: "grid", gridTemplateColumns: "repeat(7, 1fr)", columnGap: 0, rowGap: 10 }}>
+        <span style={{ flex: 1, display: "grid", gridTemplateColumns: "repeat(7, 1fr)", columnGap: 0, rowGap: 12 }}>
           {days.map((_, i) => <span key={`l${i}`} style={{ textAlign: "center", fontSize: 12, color: "var(--gray)" }}>{LETTERS[i]}</span>)}
           {days.map((d, i) => {
             const log = logFor(d, today, fresh), A = log ? byId(log[0]) : null;
             const isToday = sameDay(d, today), future = startOfDay(d) > startOfDay(today);
             return (
               <span key={`d${i}`} style={{ display: "grid", placeItems: "center" }}>
-                <span style={{ position: "relative", width: 28, height: 28, borderRadius: "50%", display: "grid", placeItems: "center",
+                <span style={{ position: "relative", width: 26, height: 26, borderRadius: "50%", display: "grid", placeItems: "center",
                   background: A ? BLUE : future ? "#fff" : "#F2F4F7", border: A ? "none" : `1.5px ${plannedFor(d, today, fresh) ? "dashed #98A2B3" : future ? "solid #E4E7EC" : "solid transparent"}`,
                   boxShadow: isToday ? (A ? `inset 0 0 0 2px ${BLUE}, inset 0 0 0 3.5px #fff` : `0 0 0 1.5px ${BLUE}`) : "none" }}>
-                  {A ? <A.Icon size={15} color="#fff" /> : <span className="num" style={{ fontSize: 12.5, color: "#344054", letterSpacing: 0 }}>{d.getDate()}</span>}
+                  {A ? <A.Icon size={14} color="#fff" /> : <span className="num" style={{ fontSize: 12, color: "#344054", letterSpacing: 0 }}>{d.getDate()}</span>}
                   {log && log.length > 1 && <span style={{ position: "absolute", top: -2, right: -2, width: 10, height: 10, borderRadius: "50%", background: INK, border: "2px solid #fff" }} />}
                 </span>
               </span>
