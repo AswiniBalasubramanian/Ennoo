@@ -34,7 +34,8 @@ const Label = ({ children, id }: { children: React.ReactNode; id?: string }) => 
   <h2 id={id} style={{ fontSize: 15, fontWeight: 600, margin: "26px 0 10px" }}>{children}</h2>
 );
 
-export default function EditGoal({ go, initial, onSave }: { go: (r: Route) => void; initial: Profile; onSave: (p: Profile) => void }) {
+/* newGoal: the same page for adding another goal; it has no motto and returns to Your goals */
+export default function EditGoal({ go, initial, onSave, newGoal }: { go: (r: Route) => void; initial: Profile; onSave: (p: Profile) => void; newGoal?: boolean }) {
   const today = startOfDay(new Date());
   const [activity, setActivity] = useState(initial.activity);
   const [goal, setGoal] = useState<Goal>(initial.goal);
@@ -79,7 +80,7 @@ export default function EditGoal({ go, initial, onSave }: { go: (r: Route) => vo
   const save = () => {
     if (!ok) { setTried(true); return; }
     onSave({ ...initial, activity, goal, target: goal.target, current: goal.current, unit: m === "duration" ? "h" : goal.unit, due: fmtDate(due), daysLeft: days, motto: motto.trim() });
-    go("home");
+    go(newGoal ? "goals" : "home");
   };
 
   // quick finish lines from today; any other day comes from the calendar
@@ -104,8 +105,8 @@ export default function EditGoal({ go, initial, onSave }: { go: (r: Route) => vo
       <div style={{ position: "sticky", top: 0, zIndex: 5, background: "#fff" }}>
         <StatusBar />
         <header className="pad" style={{ paddingTop: 52, paddingBottom: 10, display: "grid", gridTemplateColumns: "44px 1fr 44px", alignItems: "center" }}>
-          <button className="icon-btn" aria-label="Back" onClick={() => go("home")} style={{ border: 0, marginLeft: -10 }}><ArrowLeft size={22} /></button>
-          <h1 style={{ textAlign: "center", fontSize: 17, fontWeight: 600 }}>Edit goal</h1>
+          <button className="icon-btn" aria-label="Back" onClick={() => go(newGoal ? "goals" : "home")} style={{ border: 0, marginLeft: -10 }}><ArrowLeft size={22} /></button>
+          <h1 style={{ textAlign: "center", fontSize: 17, fontWeight: 600 }}>{newGoal ? "New goal" : "Edit goal"}</h1>
         </header>
       </div>
 
@@ -197,6 +198,7 @@ export default function EditGoal({ go, initial, onSave }: { go: (r: Route) => vo
           })}
         </div>
 
+        {!newGoal && <>
         <Label>Motto</Label>
         <div className="field">
           <input id="eg-motto" className="input" value={motto} maxLength={60} onChange={(e) => setMotto(e.target.value)} placeholder="Type your motto" aria-label="Motto" />
@@ -212,12 +214,13 @@ export default function EditGoal({ go, initial, onSave }: { go: (r: Route) => vo
             );
           })}
         </div>
+        </>}
         <div style={{ height: 16 }} />
       </div>
 
       <div style={{ position: "sticky", bottom: 0, zIndex: 5, padding: "10px 20px 28px", background: "linear-gradient(180deg, rgba(255,255,255,0) 0%, #fff 28%)" }}>
         {tried && !ok && <p className="err" role="alert" style={{ textAlign: "center", marginBottom: 8 }}>Fix the highlighted field{Object.keys(problems).length > 1 ? "s" : ""} to save.</p>}
-        <button type="button" className="btn btn-blue" style={{ width: "100%" }} onClick={save}>Save changes</button>
+        <button type="button" className="btn btn-blue" style={{ width: "100%" }} onClick={save}>{newGoal ? "Add goal" : "Save changes"}</button>
       </div>
     </div>
 

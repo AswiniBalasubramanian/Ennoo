@@ -3,7 +3,10 @@ import { motion, AnimatePresence } from "motion/react";
 import { Bell, PencilSimple, Plus, MapPin, CaretRight, Flag, Trophy, Quotes, X } from "@phosphor-icons/react";
 import { StatusBar, Wordmark, SportIcon, type Route } from "../components";
 import type { SportIconType } from "../sportIcons";
-import { athlete, goal as kavyaGoal, otherGoals, entries, locations, bests, byId } from "../data";
+import { athlete, goal as kavyaGoal, entries, locations, bests, byId } from "../data";
+import { useGoals } from "../goals";
+import { searchFor } from "../searchIntent";
+import { GoalCard } from "./Goals";
 import { goalPhoto, type Profile } from "./Onboarding";
 import { DisciplineSheet, DisciplineWeek } from "./Discipline";
 import { cardSkin, grainUrl, onWhitePage, type HomeStyle } from "../homeStyle";
@@ -133,6 +136,7 @@ export default function Home({ go, profile, edited = null, look = "blue" }: { go
   const [proOffer, setProOffer] = useState(fresh);
   const [discipline, setDiscipline] = useState(false);
   usePlans(); // Today's plan follows what's scheduled
+  const goals = useGoals();
   // header tone follows what is under it: clear over the blue, frosted blue while the card passes, white once the page turns white
   const [tone, setTone] = useState<"clear" | "blue" | "light">("clear");
 
@@ -236,41 +240,19 @@ export default function Home({ go, profile, edited = null, look = "blue" }: { go
           )}
         </AnimatePresence>
 
-        {/* Other goals */}
+        {/* Other goals: three on Home, every one behind View all */}
         <div className="sec"><h2 className="h2">Other goals</h2>
-          {!fresh && <span style={{ display: "flex", gap: 16 }}><button className="link">View all</button><button className="link"><Plus size={14} weight="bold" />Add goal</button></span>}
+          {!fresh && <span style={{ display: "flex", gap: 16 }}><button className="link" onClick={() => go("goals")}>View all</button><button className="link" onClick={() => go("newgoal")}><Plus size={14} weight="bold" />Add goal</button></span>}
         </div>
         {fresh ? (
-          <button className="card" style={{ width: "100%", padding: 16, display: "grid", placeItems: "center", alignContent: "center", gap: 8, borderStyle: "dashed", color: "var(--blue)" }}>
+          <button className="card" onClick={() => go("newgoal")} style={{ width: "100%", padding: 16, display: "grid", placeItems: "center", alignContent: "center", gap: 8, borderStyle: "dashed", color: "var(--blue)" }}>
             <Plus size={22} />
             <span style={{ fontSize: 14, fontWeight: 560 }}>Add a second goal</span>
             <span className="cap">Track another sport alongside {activity.name.toLowerCase()}</span>
           </button>
         ) : (
-          /* photo cards: the sport's picture with its icon, the goal, where it stands and a progress bar */
           <div style={{ display: "flex", gap: 12, overflowX: "auto", scrollSnapType: "x mandatory", margin: "0 -20px", padding: "0 20px 4px", scrollbarWidth: "none" }}>
-            {otherGoals.map((o) => {
-              const A = byId(o.activity), p = Math.min(1, o.current / o.target);
-              return (
-                <button key={o.title} type="button" className="card" aria-label={`${o.title}, ${A.name}. ${fmtN(o.current)} of ${fmtN(o.target)} ${o.unit}, by ${o.due}`}
-                  style={{ flex: "none", width: 232, padding: 0, overflow: "hidden", textAlign: "left", scrollSnapAlign: "start" }}>
-                  <span style={{ position: "relative", display: "block", height: 124 }}>
-                    <img src={o.img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
-                    <span aria-hidden style={{ position: "absolute", left: 10, top: 10, width: 40, height: 40, borderRadius: "50%", background: "#fff", display: "grid", placeItems: "center", boxShadow: "0 4px 12px -6px rgba(11,18,32,0.5)" }}>
-                      <SportIcon Icon={A.Icon} size={22} />
-                    </span>
-                  </span>
-                  <span style={{ display: "block", padding: "12px 14px 14px" }}>
-                    <span style={{ display: "block", fontSize: 16, fontWeight: 700, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{o.title}</span>
-                    <span className="cap" style={{ display: "block", marginTop: 2 }}>{A.name} · Other goal</span>
-                    <span className="num" style={{ display: "block", marginTop: 10, fontSize: 15, fontWeight: 600, letterSpacing: 0 }}>{fmtN(o.current)} / {fmtN(o.target)} {o.unit}</span>
-                    <span aria-hidden style={{ display: "block", height: 5, borderRadius: 3, background: "var(--line)", marginTop: 8, overflow: "hidden" }}>
-                      <span style={{ display: "block", width: `${Math.max(p * 100, 3)}%`, height: "100%", borderRadius: 3, background: "var(--blue)" }} />
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
+            {goals.slice(0, 3).map((o) => <GoalCard key={o.id} g={o} />)}
           </div>
         )}
 
@@ -309,9 +291,10 @@ export default function Home({ go, profile, edited = null, look = "blue" }: { go
               const A = byId(e.activity);
               return (
                 <button key={e.id} onClick={() => go("summary")} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", padding: "14px 0", borderTop: i ? "1px solid var(--line)" : "none" }}>
-                  <span style={{ width: 40, height: 40, borderRadius: 12, background: "var(--blue-50)", color: "var(--blue)", display: "grid", placeItems: "center", flex: "none" }}><SportIcon Icon={A.Icon} size={21} /></span>
+                  <img src={e.photo ?? goalPhoto(e.activity).src} alt="" style={{ width: 48, height: 48, borderRadius: 12, objectFit: "cover", flex: "none" }} />
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: "block", fontSize: 15, fontWeight: 560 }}>{e.title}</span>
+                    <span className="cap" style={{ display: "block" }}>{A.name}</span>
                     <span className="cap">{e.when}</span>
                   </span>
                   <span className="num" style={{ fontSize: 15, fontWeight: 600, letterSpacing: 0 }}>{e.distance ?? e.duration}</span>
@@ -322,20 +305,22 @@ export default function Home({ go, profile, edited = null, look = "blue" }: { go
         )}
 
         {/* Top locations */}
-        <div className="sec"><h2 className="h2">Top locations</h2>{!fresh && <button className="link">View all</button>}</div>
+        <div className="sec"><h2 className="h2">Top locations</h2>{!fresh && <button className="link" onClick={() => go("locations")}>View all</button>}</div>
         {fresh ? (
           <p className="card meta" style={{ padding: 18, lineHeight: 1.5 }}>The places you return to most will show up here after a few activities.</p>
         ) : (
           <div className="card" style={{ padding: "4px 18px" }}>
-            {locations.map((l, i) => (
-              <div key={l.name} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 0", borderTop: i ? "1px solid var(--line)" : "none" }}>
+            {/* tapping a place searches everything done there */}
+            {locations.slice(0, 3).map((l, i) => (
+              <button key={l.name} type="button" onClick={() => { searchFor(l.name); go("search"); }} aria-label={`${l.name}, ${l.count} ${l.kind}. Search activities here`}
+                style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", padding: "14px 0", borderTop: i ? "1px solid var(--line)" : "none" }}>
                 <span style={{ width: 40, height: 40, borderRadius: 12, background: "var(--bg)", color: "var(--ink)", display: "grid", placeItems: "center", flex: "none" }}><MapPin size={19} weight="duotone" /></span>
                 <span style={{ flex: 1 }}>
                   <span style={{ display: "block", fontSize: 15, fontWeight: 560 }}>{l.name}</span>
                   <span className="cap">{l.count} {l.kind}, last {l.last}</span>
                 </span>
                 <CaretRight size={16} color="var(--gray-2)" />
-              </div>
+              </button>
             ))}
           </div>
         )}

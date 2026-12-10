@@ -4,6 +4,7 @@ import { MagnifyingGlass, X, ClockCounterClockwise, MapPin, CaretRight, Check, S
 import { StatusBar, SportIcon, type Route } from "../components";
 import { Sheet } from "../sheet";
 import { activities, entries, locations, byId, type Entry } from "../data";
+import { takeSearch } from "../searchIntent";
 
 const recent = ["Sea swim", "Adyar", "5K"];
 const TOP_TAGS = 6;
@@ -75,7 +76,8 @@ function TagSheet({ t, value, onApply, onClose }: { t: string; value: string[]; 
 }
 
 export default function Search({ go }: { go: (r: Route) => void }) {
-  const [q, setQ] = useState("");
+  // opened from a place on Home or Your locations: start with that place searched
+  const [q, setQ] = useState(takeSearch);
   const [tags, setTags] = useState<string[]>([]);
   const [sheet, setSheet] = useState(false);
   const t = q.trim().toLowerCase();

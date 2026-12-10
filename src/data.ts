@@ -137,10 +137,13 @@ export const goal = {
   history: [48, 121, 196, 262, 341, 405, 478, 561, 655, 742],
 };
 
-export const otherGoals = [
-  { activity: "swim", title: "1500 m freestyle", current: 0.6, target: 1.5, unit: "km", due: "31 Jan", img: "/img/swim.jpg" },
-  { activity: "stairs", title: "Climb 110 floors", current: 68, target: 110, unit: "floors", due: "30 Nov", img: "/img/stairs.jpg" },
-  { activity: "yoga", title: "40 yoga sessions", current: 31, target: 40, unit: "sessions", due: "31 Dec", img: "/img/yoga.jpg" },
+export type OtherGoal = { id: string; activity: string; title: string; current: number; target: number; unit: string; due: string; img: string };
+export const otherGoals: OtherGoal[] = [
+  { id: "g-swim", activity: "swim", title: "1500 m freestyle", current: 0.6, target: 1.5, unit: "km", due: "31 Jan 2027", img: "/img/swim.jpg" },
+  { id: "g-stairs", activity: "stairs", title: "Climb 110 floors", current: 68, target: 110, unit: "floors", due: "31 Dec 2026", img: "/img/stairs.jpg" },
+  { id: "g-yoga", activity: "yoga", title: "40 yoga sessions", current: 31, target: 40, unit: "sessions", due: "31 Dec 2026", img: "/img/yoga.jpg" },
+  { id: "g-ride", activity: "cycle", title: "Ride 600 km", current: 214, target: 600, unit: "km", due: "28 Feb 2027", img: "/img/ride.jpg" },
+  { id: "g-hike", activity: "hike", title: "12 hill hikes", current: 4, target: 12, unit: "hikes", due: "31 Mar 2027", img: "/img/hike.jpg" },
 ];
 
 export type Entry = {
@@ -150,10 +153,10 @@ export type Entry = {
 
 export const entries: Entry[] = [
   { id: "a1", activity: "run", title: "Adyar river tempo", when: "Today, 6:12 AM", day: "Today", distance: "8.42 km", duration: "44:07", pace: "5:14 /km", place: "Adyar river loop", note: "Legs felt heavy for the first two km, then everything clicked by the bridge.", feel: 7, photo: img.dawnRoad, pb: "Fastest 5K this year", tags: ["Road", "Tempo", "Workout"] },
-  { id: "a2", activity: "yoga", title: "Evening flow", when: "Yesterday, 7:30 PM", day: "Yesterday", duration: "45:00", place: "Home", note: "", feel: 3, tags: ["Recovery", "Flexibility", "Easy"] },
+  { id: "a2", activity: "yoga", title: "Evening flow", when: "Yesterday, 7:30 PM", day: "Yesterday", duration: "45:00", place: "Home", note: "", feel: 3, photo: "/img/yoga.jpg", tags: ["Recovery", "Flexibility", "Easy"] },
   { id: "a3", activity: "cycle", title: "ECR coffee ride", when: "Sun, 5:40 AM", day: "Sunday", distance: "52.6 km", duration: "1:48:22", pace: "29.1 km/h", place: "East Coast Road", note: "Headwind all the way to Kovalam. Worth it for the filter coffee.", feel: 6, photo: img.ride, tags: ["Road", "Long", "Endurance", "Easy"] },
   { id: "a4", activity: "swim", title: "Sea swim", when: "Sat, 6:30 AM", day: "Saturday", distance: "1.80 km", duration: "38:51", pace: "2:09 /100 m", place: "Elliot's Beach", note: "Calm water. Sighted off the lighthouse and swam straight for once.", feel: 5, photo: img.swim, tags: ["Open Water", "Long", "Endurance"] },
-  { id: "a5", activity: "stairs", title: "Office stairs", when: "Fri, 1:10 PM", day: "Friday", duration: "18:30", place: "Tidel Park", note: "12 floors, twice. Lunch break well spent.", feel: 6, tags: ["Intervals", "Workout"] },
+  { id: "a5", activity: "stairs", title: "Office stairs", when: "Fri, 1:10 PM", day: "Friday", duration: "18:30", place: "Tidel Park", note: "12 floors, twice. Lunch break well spent.", feel: 6, photo: "/img/stairs.jpg", tags: ["Intervals", "Workout"] },
 ];
 
 // Sun..Sat, 18..24 Oct. Today is Wednesday 21.
@@ -167,10 +170,15 @@ export const week = [
   { d: "Sat", n: 24, done: false, planned: true },
 ];
 
+/* Places the member returns to, busiest first. Home shows the top three. */
 export const locations = [
-  { name: "Adyar river loop", count: 14, kind: "runs", last: "Today" },
-  { name: "Elliot's Beach", count: 9, kind: "swims", last: "Sat" },
-  { name: "Guindy National Park", count: 5, kind: "walks", last: "2 Oct" },
+  { name: "Adyar river loop", count: 14, kind: "runs", last: "Today", area: "Adyar", img: "/img/places/loop.jpg" },
+  { name: "Elliot's Beach", count: 9, kind: "swims", last: "Sat", area: "Besant Nagar", img: "/img/places/road.jpg" },
+  { name: "Guindy National Park", count: 5, kind: "walks", last: "2 Oct", area: "Guindy", img: "/img/places/park.jpg" },
+  { name: "East Coast Road", count: 4, kind: "rides", last: "Sun", area: "Kovalam", img: "/img/ride.jpg" },
+  { name: "Salem Steel Plant Track", count: 3, kind: "track sessions", last: "28 Nov", area: "Kotturpuram", img: "/img/places/track.jpg" },
+  { name: "Chithra Kovil Hill", count: 2, kind: "hill repeats", last: "15 Nov", area: "Velachery", img: "/img/places/hill2.jpg" },
+  { name: "Tidel Park", count: 2, kind: "stair climbs", last: "Fri", area: "Taramani", img: "/img/stairs.jpg" },
 ];
 
 export const bests = [

@@ -7,7 +7,7 @@ import {
   House, MagnifyingGlass, ClockCounterClockwise, UserCircle, Plus, ArrowLeft, RecordIcon, NotePencil, Images,
 } from "@phosphor-icons/react";
 
-export type Route = "splash" | "welcome" | "login" | "signup" | "onboarding" | "hello" | "pro" | "home" | "search" | "record" | "summary" | "timeline" | "profile" | "manual" | "editgoal" | "schedule";
+export type Route = "splash" | "welcome" | "login" | "signup" | "onboarding" | "hello" | "pro" | "home" | "search" | "record" | "summary" | "timeline" | "profile" | "manual" | "editgoal" | "schedule" | "goals" | "newgoal" | "locations";
 
 export function StatusBar({ onBlue = false }: { onBlue?: boolean }) {
   return (

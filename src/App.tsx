@@ -17,6 +17,11 @@ import Profile from "./screens/Profile";
 import AddActivity from "./screens/AddActivity";
 import EditGoal, { currentGoal } from "./screens/EditGoal";
 import Schedule from "./screens/Schedule";
+import { GoalsPage, LocationsPage } from "./screens/Goals";
+import { addGoal } from "./goals";
+import { byId } from "./data";
+import { goalText, goalSentence } from "./metrics";
+import { defaultGoal, verbOf, goalPhoto } from "./screens/Onboarding";
 import { useHomeStyle } from "./homeStyle";
 
 const screens: { id: Route; name: string; note: string }[] = [
@@ -30,6 +35,8 @@ const screens: { id: Route; name: string; note: string }[] = [
   { id: "home", name: "Home", note: "Goal and week" },
   { id: "editgoal", name: "Edit goal", note: "Change your goal" },
   { id: "schedule", name: "Schedule", note: "Plan a session" },
+  { id: "goals", name: "Your goals", note: "Every goal" },
+  { id: "locations", name: "Your locations", note: "Every place" },
   { id: "search", name: "Search", note: "Find anything" },
   { id: "record", name: "Record", note: "Live tracking" },
   { id: "manual", name: "Add activity", note: "Log one by hand" },
@@ -38,6 +45,13 @@ const screens: { id: Route; name: string; note: string }[] = [
   { id: "profile", name: "Profile", note: "You" },
 ];
 const withTabs: Route[] = ["home", "search", "timeline", "profile"];
+
+/* A fresh goal to start the New goal page from: a run over distance, three months out */
+function newGoalDraft(): ProfileData {
+  const due = new Date(); due.setMonth(due.getMonth() + 3);
+  const goal = { ...defaultGoal(byId("run"), "distance"), current: 0 };
+  return { name: "", activity: "run", goal, target: goal.target, current: 0, unit: goal.unit, due: due.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }), daysLeft: 91, motto: "" };
+}
 
 export default function App() {
   // #onboarding-3 opens a specific onboarding step (handy for review links)
@@ -71,6 +85,10 @@ export default function App() {
     pro: <Pro go={go} />,
     home: <Home go={go} profile={profile} edited={edited} look={homeStyle} />,
     schedule: <Schedule go={go} />,
+    goals: <GoalsPage go={go} primary={(() => { const c = edited ?? currentGoal(profile); return { id: "primary", activity: c.activity, title: `${byId(c.activity).name} ${goalText(c.goal)}`, current: c.current, target: c.target, unit: c.unit, due: c.due, img: goalPhoto(c.activity).src }; })()} />,
+    locations: <LocationsPage go={go} />,
+    newgoal: <EditGoal key="new" go={go} newGoal initial={newGoalDraft()}
+      onSave={(p) => addGoal({ activity: p.activity, title: goalSentence(p.goal, verbOf(byId(p.activity))), current: p.current, target: p.target, unit: p.unit, due: p.due, img: goalPhoto(p.activity).src })} />,
     editgoal: <EditGoal go={go} initial={edited ?? currentGoal(profile)} onSave={setEdited} />,
     search: <Search go={go} />,
     record: <Record go={go} />,
