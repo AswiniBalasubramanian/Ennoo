@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { DownloadSimple, Check, FireSimple, ShareNetwork, CaretLeft, CaretRight, CalendarBlank, MapPin, Target, ArrowLeft } from "@phosphor-icons/react";
+import { DownloadSimple, Check, FireSimple, ShareNetwork, CaretLeft, CaretRight, CalendarBlank, MapPin, Target, ArrowLeft, Copy } from "@phosphor-icons/react";
 import { Sheet } from "../sheet";
 import { byId } from "../data";
-import { Wordmark, SportIcon } from "../components";
+import { Wordmark, SportIcon, StatusBar } from "../components";
 import { planFor, usePlans, type Plan } from "../plans";
 
 /* Discipline tracker. Any activity in a week (Mon to Sun) keeps the streak alive.
@@ -115,11 +115,11 @@ function MonthArt({ today, month: shown = today, fresh, variant, x, y, width, on
           const A = byId(log[0]);
           return (
             <g key={`${r}-${i}`}>
-              <circle cx={xx} cy={yy} r={R} fill={BLUE} />
-              {/* today: a thin white ring inside the circle, so it takes no room from the days beside it */}
-              {isToday && <circle cx={xx} cy={yy} r={R - 2.75} fill="none" stroke="#fff" strokeWidth="1.5" />}
+              {/* a day with activity is black; today carries a blue ring inside its circle */}
+              <circle cx={xx} cy={yy} r={R} fill={INK} />
+              {isToday && <circle cx={xx} cy={yy} r={R - 1.25} fill="none" stroke={BLUE} strokeWidth="2.5" />}
               <g transform={`translate(${xx - 8} ${yy - 8})`}><A.Icon size={16} color="#fff" /></g>
-              {log.length > 1 && <circle cx={xx + 11} cy={yy - 11} r="4.5" fill={INK} stroke="#fff" strokeWidth="2" />}
+              {log.length > 1 && <circle cx={xx + 11} cy={yy - 11} r="4.5" fill={BLUE} stroke="#fff" strokeWidth="2" />}
             </g>
           );
         }
@@ -131,7 +131,7 @@ function MonthArt({ today, month: shown = today, fresh, variant, x, y, width, on
             {plan && <circle cx={xx} cy={yy} r={R + 4} fill="transparent" />}
             {future
               ? <circle cx={xx} cy={yy} r={R} fill="none" stroke={plannedFor(c.date, today, fresh) ? "#98A2B3" : "#E4E7EC"} strokeWidth="1.5" strokeDasharray={plannedFor(c.date, today, fresh) ? "3 3" : undefined} />
-              : <circle cx={xx} cy={yy} r={R} fill="#F2F4F7" stroke={isToday ? BLUE : "none"} strokeWidth="1.5" />}
+              : <circle cx={xx} cy={yy} r={isToday ? R - 1 : R} fill={isToday ? "#fff" : "#F2F4F7"} stroke={isToday ? BLUE : "none"} strokeWidth="2.5" />}
             <text x={xx} y={yy + 5} fontSize="13" textAnchor="middle" fill="#344054">{c.date.getDate()}</text>
           </g>
         );
@@ -140,18 +140,73 @@ function MonthArt({ today, month: shown = today, fresh, variant, x, y, width, on
   );
 }
 
-/* The shared picture: the month card on near-black with the wordmark below, portrait 3:4 */
-function ShareArt({ today, month = today, fresh, svgRef }: { today: Date; month?: Date; fresh?: boolean; svgRef: React.RefObject<SVGSVGElement | null> }) {
-  const FW = 450, FH = 600, cw = 360, ch = ((TOP + monthRows(month).length * ROWH + 4) * cw) / W;
+/* Share styles, each a 3:4 picture made as an SVG and saved as a PNG. The calendar sits on near-black;
+   the other three are stickers on a clear background, for stories over a photo. */
+const FW = 450, FH = 600;
+const FLAME = "M143.38,17.85a8,8,0,0,0-12.63,3.41l-22,60.41L84.59,58.26a8,8,0,0,0-11.93.89C51,87.53,40,116.08,40,144a88,88,0,0,0,176,0C216,84.55,165.21,36,143.38,17.85Z";
+type ArtProps = { today: Date; month: Date; fresh?: boolean; streak: number; svgRef?: (el: SVGSVGElement | null) => void };
+const weeksWord = (n: number) => (n === 1 ? "week" : "weeks");
+
+function CalendarArt({ today, month, fresh, svgRef }: ArtProps) {
+  const cw = 360, ch = ((TOP + monthRows(month).length * ROWH + 4) * cw) / W;
   const top = (FH - ch - 60) / 2;
   return (
-    <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${FW} ${FH}`} width={FW} height={FH}>
-      <rect width={FW} height={FH} fill={INK} />
+    <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${FW} ${FH}`} width="100%" style={{ display: "block" }}>
+      <rect width={FW} height={FH} fill="#000" />
       <MonthArt today={today} month={month} fresh={fresh} variant="share" x={(FW - cw) / 2} y={top} width={cw} />
       <svg x={(FW - 150) / 2} y={top + ch + 36} width="150" height={(150 * 241.81) / 1920}><Wordmark width={150} color="#fff" /></svg>
     </svg>
   );
 }
+
+/* an outline flame beside the count */
+function OutlineArt({ streak, svgRef }: ArtProps) {
+  return (
+    <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${FW} ${FH}`} width="100%" style={{ display: "block" }}>
+      <defs><linearGradient id="sa-o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7FB0FF" /><stop offset="1" stopColor={BLUE} /></linearGradient></defs>
+      <path d={FLAME} transform="translate(78 236) scale(0.42)" fill="none" stroke="url(#sa-o)" strokeWidth="16" strokeLinejoin="round" />
+      <svg x="96" y="348" width="64" height={(64 * 241.81) / 1920}><Wordmark width={64} color="#fff" /></svg>
+      <text x="200" y="330" fontFamily={FONT} fontSize="104" fontWeight="800" fontStyle="italic" fill="#fff" letterSpacing="-4">{streak}</text>
+      <text x="204" y="357" fontFamily={FONT} fontSize="17" fontWeight="700" fontStyle="italic" fill="#fff" letterSpacing="3">{weeksWord(streak).toUpperCase()}</text>
+    </svg>
+  );
+}
+
+/* a streak pill: the flame, the wordmark, the count */
+function PillArt({ streak, svgRef }: ArtProps) {
+  return (
+    <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${FW} ${FH}`} width="100%" style={{ display: "block" }}>
+      <rect x="40" y="248" width="370" height="104" rx="52" fill="rgba(0,0,0,0.55)" stroke="#98A2B3" strokeWidth="2" />
+      <path d={FLAME} transform="translate(64 254) scale(0.36)" fill={BLUE} />
+      <svg x="156" y="272" width="74" height={(74 * 241.81) / 1920}><Wordmark width={74} color="#fff" /></svg>
+      <text x="238" y="282" fontFamily={FONT} fontSize="14.5" fontWeight="800" fill="#7FB0FF" letterSpacing="0.5">STREAK</text>
+      <text x="156" y="334" fontFamily={FONT} fontSize="46" fontWeight="800" fill="#fff" letterSpacing="-1">{streak}</text>
+      <text x={156 + String(streak).length * 27 + 8} y="333" fontFamily={FONT} fontSize="21" fontWeight="500" fill="#fff">{weeksWord(streak)}</text>
+    </svg>
+  );
+}
+
+/* a glossy flame badge with the count inside */
+function BadgeArt({ streak, svgRef }: ArtProps) {
+  return (
+    <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${FW} ${FH}`} width="100%" style={{ display: "block" }}>
+      <defs>
+        <radialGradient id="sa-b" cx="0.62" cy="0.38" r="0.75"><stop offset="0" stopColor="#9CC0FF" /><stop offset="0.45" stopColor="#2B6BFF" /><stop offset="1" stopColor="#0638B8" /></radialGradient>
+      </defs>
+      <path d={FLAME} transform="translate(33 96) scale(1.5)" fill="url(#sa-b)" stroke="#042A99" strokeWidth="4" strokeLinejoin="round" />
+      <text x="225" y="362" textAnchor="middle" fontFamily={FONT} fontSize="100" fontWeight="800" fill="#fff" letterSpacing="-3">{streak}</text>
+      <text x="225" y="396" textAnchor="middle" fontFamily={FONT} fontSize="19" fontWeight="700" fill="#fff" letterSpacing="2.5">{weeksWord(streak).toUpperCase()}</text>
+      <svg x="170" y="476" width="110" height={(110 * 241.81) / 1920}><Wordmark width={110} color="#fff" /></svg>
+    </svg>
+  );
+}
+
+const STYLES = [
+  { id: "calendar", name: "Calendar", Art: CalendarArt },
+  { id: "outline", name: "Outline", Art: OutlineArt },
+  { id: "pill", name: "Pill", Art: PillArt },
+  { id: "badge", name: "Badge", Art: BadgeArt },
+];
 
 /* PNG from the share SVG. Web fonts don't load inside an image, so text falls back to the system sans. */
 async function toPng(svg: SVGSVGElement) {
@@ -176,32 +231,95 @@ function saveBlob(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-type Status = "idle" | "busy" | "done" | "failed";
-function useShareImage(today: Date) {
-  const ref = useRef<SVGSVGElement | null>(null);
-  const [status, setStatus] = useState<Status>("idle");
-  const run = async (mode: "share" | "save") => {
-    if (!ref.current) return;
-    setStatus("busy");
-    try {
-      const blob = await toPng(ref.current);
-      const file = new File([blob], fileName(today), { type: "image/png" });
-      if (mode === "share" && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: "My Ennoo discipline" });
-      } else saveBlob(blob, file.name);
-      setStatus("done");
-    } catch (e) {
-      setStatus((e as Error)?.name === "AbortError" ? "idle" : "failed");
+type Status = "idle" | "busy" | "saved" | "copied" | "failed";
+async function exportArt(svg: SVGSVGElement, mode: "share" | "save" | "copy", name: string): Promise<Status> {
+  try {
+    const blob = await toPng(svg);
+    if (mode === "copy") {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      return "copied";
     }
-  };
-  return { ref, status, run };
+    const file = new File([blob], name, { type: "image/png" });
+    if (mode === "share" && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: "My Ennoo streak" }); return "idle"; }
+    saveBlob(blob, file.name);
+    return "saved";
+  } catch (e) {
+    return (e as Error)?.name === "AbortError" ? "idle" : "failed";
+  }
 }
 
-function ShareButton({ onClick, busy }: { onClick: (e: React.MouseEvent) => void; busy?: boolean }) {
+/* Share: swipe through the styles, then share, save or copy the one showing */
+function SharePage({ today, month, fresh, onBack }: { today: Date; month: Date; fresh?: boolean; onBack: () => void }) {
+  const streak = streakWeeks(today, fresh);
+  const refs = useRef<(SVGSVGElement | null)[]>([]);
+  const strip = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
+  const [status, setStatus] = useState<Status>("idle");
+  const go = (i: number) => strip.current?.scrollTo({ left: i * strip.current.clientWidth, behavior: "smooth" });
+  const act = async (mode: "share" | "save" | "copy") => {
+    const svg = refs.current[at];
+    if (!svg || status === "busy") return;
+    setStatus("busy");
+    const st = await exportArt(svg, mode, fileName(today).replace(".png", `-${STYLES[at].id}.png`));
+    setStatus(st);
+    if (st === "saved" || st === "copied") setTimeout(() => setStatus("idle"), 2200);
+  };
+  const actions: [typeof ShareNetwork, string, "share" | "save" | "copy"][] = [[ShareNetwork, "Share to", "share"], [DownloadSimple, "Download", "save"], [Copy, "Copy image", "copy"]];
   return (
-    <button type="button" onClick={onClick} disabled={busy} aria-label={busy ? "Preparing the image" : "Share as image"} title="Share"
-      style={{ width: 38, height: 38, flex: "none", borderRadius: "50%", border: `1.5px solid ${INK}`, background: "#fff", color: INK, display: "grid", placeItems: "center", opacity: busy ? 0.5 : 1 }}>
-      <ShareNetwork size={18} weight="bold" />
+    <motion.div key="share" initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", stiffness: 380, damping: 40 }}
+      role="dialog" aria-modal="true" aria-label="Share your streak"
+      style={{ position: "absolute", inset: 0, zIndex: 40, background: "#fff", display: "flex", flexDirection: "column", overflowY: "auto" }}>
+      <StatusBar />
+      <header className="pad" style={{ paddingTop: 52, paddingBottom: 12, display: "flex", alignItems: "center", gap: 10 }}>
+        <button className="icon-btn" aria-label="Back to the calendar" onClick={onBack} style={{ border: 0, marginLeft: -10 }}><ArrowLeft size={22} /></button>
+        <h1 style={{ fontSize: 20, fontWeight: 700 }}>Share</h1>
+      </header>
+      {/* the styles, one per page; sticker styles sit on a checkerboard to show their clear background */}
+      <div style={{ background: "#F2F4F7", padding: "18px 0 14px" }}>
+        <div ref={strip} onScroll={(e) => { const el = e.currentTarget; setAt(Math.round(el.scrollLeft / el.clientWidth)); }}
+          role="group" aria-roledescription="carousel" aria-label="Share styles"
+          style={{ display: "flex", overflowX: "auto", scrollSnapType: "x mandatory", scrollbarWidth: "none" }}
+          onKeyDown={(e) => { if (e.key === "ArrowRight") go(Math.min(at + 1, STYLES.length - 1)); if (e.key === "ArrowLeft") go(Math.max(at - 1, 0)); }} tabIndex={0}>
+          {STYLES.map(({ id, name, Art }, i) => (
+            <div key={id} role="group" aria-roledescription="slide" aria-label={`${name}, ${i + 1} of ${STYLES.length}`} style={{ flex: "0 0 100%", minWidth: 0, scrollSnapAlign: "center", display: "grid", placeItems: "center" }}>
+              <div style={{ width: 240, borderRadius: 4, overflow: "hidden", boxShadow: "0 10px 30px -16px rgba(11,18,32,0.6)",
+                background: "repeating-conic-gradient(#3A3F47 0% 25%, #2A2E35 0% 50%) 0 0 / 20px 20px" }}>
+                <Art today={today} month={month} fresh={fresh} streak={streak} svgRef={(el) => { refs.current[i] = el; }} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 14 }}>
+          {STYLES.map((st, i) => (
+            <button key={st.id} type="button" aria-label={`Show ${st.name}`} aria-current={i === at} onClick={() => go(i)}
+              style={{ width: i === at ? 18 : 8, height: 8, borderRadius: 4, background: i === at ? INK : "#C9D1DE", transition: "width .2s" }} />
+          ))}
+        </div>
+        <p className="cap" style={{ textAlign: "center", marginTop: 8 }}>{STYLES[at].name}</p>
+      </div>
+      <div className="pad" style={{ paddingTop: 20, paddingBottom: 32 }}>
+        <h2 className="h2">Share to</h2>
+        <div style={{ display: "flex", gap: 22, marginTop: 16 }}>
+          {actions.map(([I, l, mode]) => (
+            <button key={l} type="button" onClick={() => act(mode)} disabled={status === "busy"} style={{ display: "grid", justifyItems: "center", gap: 8, width: 72 }}>
+              <span style={{ width: 56, height: 56, borderRadius: "50%", background: "#F2F4F7", display: "grid", placeItems: "center", color: INK }}><I size={24} /></span>
+              <span style={{ fontSize: 13, textAlign: "center", lineHeight: 1.3 }}>{l}</span>
+            </button>
+          ))}
+        </div>
+        <p role="status" className="cap" style={{ marginTop: 14, minHeight: 18, color: status === "failed" ? "#D92D20" : "var(--gray)" }}>
+          {status === "busy" ? "Preparing the image…" : status === "saved" ? "Saved to your device." : status === "copied" ? "Copied. Paste it anywhere." : status === "failed" ? "Couldn't make the image. Try again." : ""}
+        </p>
+      </div>
+    </motion.div>
+  );
+}
+
+function ShareButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-label="Share your streak"
+      style={{ display: "inline-flex", alignItems: "center", gap: 6, height: 38, padding: "0 16px 0 13px", borderRadius: 999, border: `1.5px solid ${INK}`, background: "#fff", color: INK, fontSize: 14.5, fontWeight: 600, flex: "none" }}>
+      <ShareNetwork size={18} weight="bold" />Share
     </button>
   );
 }
@@ -256,7 +374,7 @@ export function DisciplineSheet({ onClose, fresh }: { onClose: () => void; fresh
   const shown = new Date(today.getFullYear(), today.getMonth() - back, 1);
   const earliest = back >= (today.getFullYear() - STREAK_START.getFullYear()) * 12 + today.getMonth() - STREAK_START.getMonth();
   const nav = { width: 32, height: 32, flex: "none", borderRadius: "50%", border: "1px solid var(--line)", background: "#fff", display: "grid", placeItems: "center", color: INK } as const;
-  const { ref, status, run } = useShareImage(today);
+  const [sharing, setSharing] = useState(false);
   usePlans(); // redraw when a plan is added
   const [plan, setPlan] = useState<Plan | null>(null);
   // the month's height, so the sheet keeps its size while a plan's details stand in for it
@@ -264,6 +382,7 @@ export function DisciplineSheet({ onClose, fresh }: { onClose: () => void; fresh
   const [monthH, setMonthH] = useState(0);
   const openPlan = (p: Plan) => { setMonthH(monthRef.current?.offsetHeight ?? 0); setPlan(p); };
   return (
+    <>
     <Sheet id="discipline" title="Discipline track" sub="Any activity in a week keeps your streak alive." onClose={onClose}>
       <div style={{ margin: "14px -20px 0", borderTop: "1px solid var(--line)", paddingTop: 18 }}>
         <div style={{ minHeight: plan ? monthH : undefined }}>
@@ -274,13 +393,7 @@ export function DisciplineSheet({ onClose, fresh }: { onClose: () => void; fresh
           <h3 aria-live="polite" style={{ fontSize: 20, fontWeight: 700, letterSpacing: -0.3, color: INK, marginRight: 2, whiteSpace: "nowrap" }}>{shown.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</h3>
           <button type="button" aria-label="Previous month" disabled={earliest} onClick={() => setBack(back + 1)} style={{ ...nav, opacity: earliest ? 0.35 : 1 }}><CaretLeft size={15} weight="bold" /></button>
           <button type="button" aria-label="Next month" disabled={back === 0} onClick={() => setBack(back - 1)} style={{ ...nav, opacity: back === 0 ? 0.35 : 1 }}><CaretRight size={15} weight="bold" /></button>
-          <span style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
-            <button type="button" aria-label="Download as image" title="Download" onClick={() => run("save")} disabled={status === "busy"}
-              style={{ width: 38, height: 38, flex: "none", borderRadius: "50%", border: `1.5px solid ${INK}`, background: "#fff", color: INK, display: "grid", placeItems: "center" }}>
-              <DownloadSimple size={18} weight="bold" />
-            </button>
-            <ShareButton busy={status === "busy"} onClick={() => run("share")} />
-          </span>
+          <span style={{ marginLeft: "auto" }}><ShareButton onClick={() => setSharing(true)} /></span>
         </div>
         <MonthArt today={today} month={shown} fresh={fresh} variant="sheet" onPlan={openPlan} />
         <p className="cap" style={{ display: "flex", alignItems: "center", gap: 6, padding: "0 24px", marginTop: 4 }}>
@@ -291,9 +404,9 @@ export function DisciplineSheet({ onClose, fresh }: { onClose: () => void; fresh
         </AnimatePresence>
         </div>
       </div>
-      {status === "failed" && <p role="alert" className="cap" style={{ marginTop: 8, textAlign: "center", color: "#D92D20" }}>Couldn't make the image. Try again.</p>}
-      <div aria-hidden style={{ position: "absolute", width: 0, height: 0, overflow: "hidden" }}><ShareArt today={today} month={shown} fresh={fresh} svgRef={ref} /></div>
     </Sheet>
+    <AnimatePresence>{sharing && <SharePage key="share" today={today} month={shown} fresh={fresh} onBack={() => setSharing(false)} />}</AnimatePresence>
+    </>
   );
 }
 
@@ -324,10 +437,10 @@ export function DisciplineWeek({ onOpen, fresh }: { onOpen: () => void; fresh?: 
             return (
               <span key={`d${i}`} style={{ display: "grid", placeItems: "center" }}>
                 <span style={{ position: "relative", width: 26, height: 26, borderRadius: "50%", display: "grid", placeItems: "center",
-                  background: A ? BLUE : future ? "#fff" : "#F2F4F7", border: A ? "none" : `1.5px ${plannedFor(d, today, fresh) ? "dashed #98A2B3" : future ? "solid #E4E7EC" : "solid transparent"}`,
-                  boxShadow: isToday ? (A ? `inset 0 0 0 2px ${BLUE}, inset 0 0 0 3.5px #fff` : `0 0 0 1.5px ${BLUE}`) : "none" }}>
+                  background: A ? INK : isToday ? "#fff" : future ? "#fff" : "#F2F4F7", border: A ? "none" : `1.5px ${plannedFor(d, today, fresh) ? "dashed #98A2B3" : future ? "solid #E4E7EC" : "solid transparent"}`,
+                  boxShadow: isToday ? (A ? `inset 0 0 0 2px ${BLUE}, inset 0 0 0 3.5px #fff` : `inset 0 0 0 2px ${BLUE}`) : "none" }}>
                   {A ? <A.Icon size={14} color="#fff" /> : <span className="num" style={{ fontSize: 12, color: "#344054", letterSpacing: 0 }}>{d.getDate()}</span>}
-                  {log && log.length > 1 && <span style={{ position: "absolute", top: -2, right: -2, width: 10, height: 10, borderRadius: "50%", background: INK, border: "2px solid #fff" }} />}
+                  {log && log.length > 1 && <span style={{ position: "absolute", top: -2, right: -2, width: 10, height: 10, borderRadius: "50%", background: BLUE, border: "2px solid #fff" }} />}
                 </span>
               </span>
             );
