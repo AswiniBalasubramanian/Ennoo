@@ -2,7 +2,7 @@ import { ArrowLeft, Plus, CaretRight, Flag, CalendarBlank, Star } from "@phospho
 import { StatusBar, SportIcon, type Route } from "../components";
 import { byId, locations, type OtherGoal } from "../data";
 import { fmtN } from "../metrics";
-import { useGoals } from "../goals";
+import { useGoals, editGoalId } from "../goals";
 import { searchFor } from "../searchIntent";
 
 /* Goals besides the primary one, and the places the member returns to: a card for Home,
@@ -21,10 +21,10 @@ function Bar({ p }: { p: number }) {
 }
 
 /* Home card: the sport's photo with its badge, then title, sport, target and date, and the progress bar */
-export function GoalCard({ g }: { g: OtherGoal }) {
+export function GoalCard({ g, onOpen }: { g: OtherGoal; onOpen?: () => void }) {
   const A = byId(g.activity), p = pctOf(g);
   return (
-    <button type="button" className="card" aria-label={`${g.title}, ${A.name}. Target ${fmtN(g.target)} ${g.unit} by ${g.due}. ${Math.round(p * 100)}% done`}
+    <button type="button" className="card" onClick={onOpen} aria-label={`${g.title}, ${A.name}. Target ${fmtN(g.target)} ${g.unit} by ${g.due}. ${Math.round(p * 100)}% done. Edit`}
       style={{ flex: "none", width: 236, padding: 0, overflow: "hidden", textAlign: "left", scrollSnapAlign: "start", borderColor: "#D5DBE5" }}>
       <span style={{ position: "relative", display: "block", height: 120 }}>
         <img src={g.img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
@@ -72,7 +72,7 @@ export function GoalsPage({ go, primary }: { go: (r: Route) => void; primary: Ot
           {rows.map((g) => {
             const A = byId(g.activity), p = pctOf(g);
             return (
-              <button key={g.id} type="button" className="card" onClick={g.primary ? () => go("editgoal") : undefined}
+              <button key={g.id} type="button" className="card" onClick={g.primary ? () => go("editgoal") : () => { editGoalId(g.id); go("goaledit"); }}
                 aria-label={`${g.title}${g.primary ? ", primary goal" : ""}. ${A.name}. Target ${fmtN(g.target)} ${g.unit} by ${g.due}. ${Math.round(p * 100)}% done`}
                 style={{ display: "flex", gap: 14, padding: 10, textAlign: "left", alignItems: "stretch" }}>
                 <span style={{ position: "relative", width: 86, flex: "none", borderRadius: 12, overflow: "hidden" }}>

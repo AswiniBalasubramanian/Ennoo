@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, CaretDown, CalendarBlank, MapPin, Check, Timer, Ruler } from "@phosphor-icons/react";
 import { StatusBar, SportIcon, type Route } from "../components";
 import { Sheet } from "../sheet";
@@ -41,6 +41,7 @@ export default function Schedule({ go }: { go: (r: Route) => void }) {
   const [amount, setAmount] = useState<{ v: number; u: string }>({ v: 5, u: "km" });
   const [sheet, setSheet] = useState<null | "date" | "act" | "loc" | "newplace" | "amount">(null);
   const [tried, setTried] = useState(false);
+  const [done, setDone] = useState<{ name: string; when: string } | null>(null);
 
   const autoName = `${act.name}${metric && amount.v > 0 ? ` · ${metric === "duration" ? fmtHours(amount.v) : `${fmtN(amount.v)} ${amount.u}`}` : ""}`;
   const pickMetric = (m: Metric) => {
@@ -57,7 +58,9 @@ export default function Schedule({ go }: { go: (r: Route) => void }) {
   const save = () => {
     if (past) { setTried(true); return; }
     addPlan({ date: dayKey(date), activity, name: name.trim() || autoName, place: place?.name, metric: metric ? METRICS[metric].label : undefined, amount: amountText });
-    go("home");
+    // a short success moment, then back to Home
+    setDone({ name: name.trim() || autoName, when: dayName(date, today) });
+    setTimeout(() => go("home"), 1700);
   };
 
   return (
@@ -134,6 +137,24 @@ export default function Schedule({ go }: { go: (r: Route) => void }) {
     </div>
 
     <AnimatePresence>
+      {done && (
+        <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => go("home")}
+          style={{ position: "absolute", inset: 0, zIndex: 50, background: "rgba(11,18,32,0.42)", display: "grid", placeItems: "center", padding: 32 }}>
+          <motion.div role="alertdialog" aria-live="assertive" aria-label={`Scheduled: ${done.name}, ${done.when}`}
+            initial={{ scale: 0.86, opacity: 0, y: 12 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 420, damping: 26 }}
+            style={{ width: "100%", maxWidth: 290, background: "#fff", borderRadius: 24, padding: "26px 22px 24px", textAlign: "center", boxShadow: "0 24px 60px -24px rgba(11,18,32,0.55)" }}>
+            {/* the check draws itself inside a ring that pops in */}
+            <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden style={{ display: "block", margin: "0 auto" }}>
+              <motion.circle cx="36" cy="36" r="30" fill="var(--blue-50)" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 380, damping: 18, delay: 0.05 }} style={{ transformOrigin: "36px 36px" }} />
+              <motion.circle cx="36" cy="36" r="30" fill="none" stroke="var(--blue)" strokeWidth="3" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5, ease: "easeOut", delay: 0.1 }} />
+              <motion.path d="M24 37 l8 8 l16 -18" fill="none" stroke="var(--blue)" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round"
+                initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.35, ease: "easeOut", delay: 0.5 }} />
+            </svg>
+            <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }} style={{ fontSize: 19, fontWeight: 700, marginTop: 14 }}>Session scheduled</motion.p>
+            <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55 }} className="meta" style={{ fontSize: 14.5, marginTop: 6, lineHeight: 1.4 }}>{done.name}<br />{done.when}</motion.p>
+          </motion.div>
+        </motion.div>
+      )}
       {sheet === "date" && <DateSheet title="Pick a day" cta="Set date" value={date} onSave={(d) => setDate(startOfDay(d))} onClose={() => setSheet(null)} />}
       {sheet === "act" && <ActivitySheet value={activity} onPick={pickActivity} onClose={() => setSheet(null)} />}
       {sheet === "loc" && (

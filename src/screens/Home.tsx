@@ -4,7 +4,7 @@ import { Bell, PencilSimple, Plus, MapPin, CaretRight, Flag, Quotes, X } from "@
 import { StatusBar, Wordmark, SportIcon, type Route } from "../components";
 import type { SportIconType } from "../sportIcons";
 import { athlete, goal as kavyaGoal, entries, locations, byId } from "../data";
-import { useGoals } from "../goals";
+import { useGoals, editGoalId } from "../goals";
 import { searchFor } from "../searchIntent";
 import { GoalCard } from "./Goals";
 import { goalPhoto, type Profile } from "./Onboarding";
@@ -114,7 +114,13 @@ export default function Home({ go, profile, edited = null, look = "blue" }: { go
   // the route's stops: what's done is where today starts, and the quarters split what is left (as on the onboarding card)
   const routeVals = [0, 1, 2, 3, 4].map((i) => {
     if (!pg) return tight(Math.round(g.current + ((g.target - g.current) * i) / 4), g.unit, isCount(g.unit) && g.target >= 10000);
-    if (pg.metric === "performance") return i === 4 ? fmtTime(pg.target) : i === 0 && pg.best ? `best ${fmtTime(pg.best)}` : "";
+    if (pg.metric === "performance") {
+      // stops step the time down from today's best toward the target; with no best yet, from 20% slower than the target
+      const from = pg.best && pg.best > pg.target ? pg.best : pg.target * 1.2;
+      const t = from + ((pg.target - from) * i) / 4;
+      const r = pg.timeFmt === "sec" ? Math.round(t * 100) / 100 : Math.round(t);
+      return i === 0 ? (pg.best ? `best ${fmtTime(pg.best)}` : "no best yet") : fmtTime(r);
+    }
     if (pg.metric === "weight") return `${fmtN(Math.round((pg.current + ((pg.target - pg.current) * i) / 4) * 10) / 10)} ${pg.unit}`;
     const done = Math.min(Math.max(pg.current, 0), pg.target);
     const v = i === 4 ? pg.target : pg.metric === "duration" ? Math.round((done + ((pg.target - done) * i) / 4) * 2) / 2 : Math.round(done + ((pg.target - done) * i) / 4);
@@ -252,7 +258,7 @@ export default function Home({ go, profile, edited = null, look = "blue" }: { go
           </button>
         ) : (
           <div style={{ display: "flex", gap: 14, overflowX: "auto", scrollSnapType: "x mandatory", scrollPaddingInline: 20, margin: "0 -20px", padding: "2px 20px 6px", scrollbarWidth: "none" }}>
-            {goals.slice(0, 3).map((o) => <GoalCard key={o.id} g={o} />)}
+            {goals.slice(0, 3).map((o) => <GoalCard key={o.id} g={o} onOpen={() => { editGoalId(o.id); go("goaledit"); }} />)}
           </div>
         )}
 
@@ -260,24 +266,27 @@ export default function Home({ go, profile, edited = null, look = "blue" }: { go
         <DisciplineWeek fresh={fresh} onOpen={() => setDiscipline(true)} />
 
         {/* Today's plan */}
-        <div className="sec"><h2 className="h2">Today's plan</h2><button className="link" onClick={() => go("schedule")}><Plus size={14} weight="bold" />Schedule</button></div>
+        <div className="sec"><h2 className="h2">Today's plan</h2>
+          <span style={{ display: "flex", alignItems: "center", gap: 22 }}><button className="link" onClick={() => go("schedule")}><Plus size={14} weight="bold" />Schedule</button>{!fresh && <button className="link" onClick={() => go("plans")}>View all</button>}</span>
+        </div>
         {(() => {
           // a session planned for today leads; otherwise today's done session (or a new member's first), with the next plan below it
           const today = new Date(), mine = planFor(today, today, fresh);
           const next = [1, 2, 3, 4, 5, 6, 7].map((n) => { const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + n); const p = planFor(d, today, fresh); return p && { p, d }; }).find(Boolean);
           const nextText = next ? `Next: ${next.p.name}${next.p.amount ? `, ${next.p.amount}` : ""}, ${next.d.toLocaleDateString("en-GB", { weekday: "long" })}` : "Nothing else planned this week";
           const PA = mine ? byId(mine.activity) : activity;
+          // the whole card opens: today's plan and what's next, the done session, or a new member's first start
+          const open = () => go(mine ? "plans" : fresh ? "record" : "summary");
           return (
-            <div className="card" style={{ padding: 18, display: "flex", alignItems: "center", gap: 14 }}>
+            <button type="button" className="card" onClick={open} aria-label={`${mine ? mine.name : fresh ? `Your first ${activity.name.toLowerCase()}` : "Tempo run, done"}. Open`}
+              style={{ width: "100%", textAlign: "left", padding: 18, display: "flex", alignItems: "center", gap: 14 }}>
               <span style={{ width: 44, height: 44, borderRadius: 14, background: "var(--blue-50)", color: "var(--blue)", display: "grid", placeItems: "center", flex: "none" }}><SportIcon Icon={PA.Icon} size={23} /></span>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{ fontSize: 16, fontWeight: 600 }}>{mine ? mine.name : fresh ? `Your first ${activity.name.toLowerCase()}` : "Tempo run, done"}</p>
                 <p className="cap" style={{ marginTop: 2 }}>{mine ? [mine.amount, mine.place].filter(Boolean).join(" · ") || "Planned for today" : fresh ? "Start whenever you're ready" : nextText}</p>
               </div>
-              {mine || fresh
-                ? <button className="btn btn-blue" style={{ height: 42, padding: "0 18px", fontSize: 15 }} onClick={() => go("record")}>Start</button>
-                : <button className="btn btn-soft" style={{ height: 42, padding: "0 18px", fontSize: 15 }} onClick={() => go("summary")}>View</button>}
-            </div>
+              <span aria-hidden style={{ width: 36, height: 36, borderRadius: "50%", border: "1px solid var(--line)", display: "grid", placeItems: "center", flex: "none", color: "var(--ink)" }}><CaretRight size={16} weight="bold" /></span>
+            </button>
           );
         })()}
 

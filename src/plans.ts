@@ -43,3 +43,15 @@ export function planFor(d: Date, today: Date, fresh?: boolean): Plan | undefined
   const own = scheduled.find((p) => p.date === dayKey(d));
   return own ?? (fresh ? undefined : samplePlan(d, today));
 }
+
+/* Everything planned from today on, soonest first: the person's own plans and the sample week */
+export function upcomingPlans(today: Date, fresh?: boolean, days = 90): { plan: Plan; date: Date }[] {
+  const out: { plan: Plan; date: Date }[] = [];
+  for (let n = 0; n <= days; n++) {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + n);
+    const own = scheduled.filter((p) => p.date === dayKey(d));
+    own.forEach((plan) => out.push({ plan, date: d }));
+    if (!own.length && !fresh) { const s = samplePlan(d, today); if (s) out.push({ plan: s, date: d }); }
+  }
+  return out;
+}

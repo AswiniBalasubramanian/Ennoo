@@ -137,13 +137,15 @@ export const goal = {
   history: [48, 121, 196, 262, 341, 405, 478, 561, 655, 742],
 };
 
-export type OtherGoal = { id: string; activity: string; title: string; current: number; target: number; unit: string; due: string; img: string };
+/* Goals besides the primary one; `goal` holds what each tracks, so it opens on the Edit goal page */
+export type OtherGoal = { id: string; activity: string; title: string; current: number; target: number; unit: string; due: string; img: string;
+  goal: { metric: "distance" | "duration" | "sessions" | "performance" | "reps" | "laps" | "steps" | "count" | "weight"; target: number; current: number; unit: string } };
 export const otherGoals: OtherGoal[] = [
-  { id: "g-swim", activity: "swim", title: "1500 m freestyle", current: 0.6, target: 1.5, unit: "km", due: "31 Jan 2027", img: "/img/swim.jpg" },
-  { id: "g-stairs", activity: "stairs", title: "Climb 110 floors", current: 68, target: 110, unit: "floors", due: "31 Dec 2026", img: "/img/stairs.jpg" },
-  { id: "g-yoga", activity: "yoga", title: "40 yoga sessions", current: 31, target: 40, unit: "sessions", due: "31 Dec 2026", img: "/img/yoga.jpg" },
-  { id: "g-ride", activity: "cycle", title: "Ride 600 km", current: 214, target: 600, unit: "km", due: "28 Feb 2027", img: "/img/ride.jpg" },
-  { id: "g-hike", activity: "hike", title: "12 hill hikes", current: 4, target: 12, unit: "hikes", due: "31 Mar 2027", img: "/img/hike.jpg" },
+  { id: "g-swim", activity: "swim", title: "1500 m freestyle", current: 0.6, target: 1.5, unit: "km", due: "31 Jan 2027", img: "/img/swim.jpg", goal: { metric: "distance", target: 1.5, current: 0.6, unit: "km" } },
+  { id: "g-stairs", activity: "stairs", title: "Climb 110 floors", current: 68, target: 110, unit: "floors", due: "31 Dec 2026", img: "/img/stairs.jpg", goal: { metric: "sessions", target: 110, current: 68, unit: "floors" } },
+  { id: "g-yoga", activity: "yoga", title: "40 yoga sessions", current: 31, target: 40, unit: "sessions", due: "31 Dec 2026", img: "/img/yoga.jpg", goal: { metric: "sessions", target: 40, current: 31, unit: "sessions" } },
+  { id: "g-ride", activity: "cycle", title: "Ride 600 km", current: 214, target: 600, unit: "km", due: "28 Feb 2027", img: "/img/ride.jpg", goal: { metric: "distance", target: 600, current: 214, unit: "km" } },
+  { id: "g-hike", activity: "hike", title: "12 hill hikes", current: 4, target: 12, unit: "hikes", due: "31 Mar 2027", img: "/img/hike.jpg", goal: { metric: "sessions", target: 12, current: 4, unit: "hikes" } },
 ];
 
 export type Entry = {

@@ -117,7 +117,7 @@ function MonthArt({ today, month: shown = today, fresh, variant, x, y, width, on
             <g key={`${r}-${i}`}>
               {/* a day with activity is black; today carries a blue ring inside its circle */}
               <circle cx={xx} cy={yy} r={R} fill={INK} />
-              {isToday && <circle cx={xx} cy={yy} r={R - 1.25} fill="none" stroke={BLUE} strokeWidth="2.5" />}
+              {isToday && <circle cx={xx} cy={yy} r={R - 1} fill="none" stroke={BLUE} strokeWidth="2" />}
               <g transform={`translate(${xx - 8} ${yy - 8})`}><A.Icon size={16} color="#fff" /></g>
               {log.length > 1 && <circle cx={xx + 11} cy={yy - 11} r="4.5" fill={BLUE} stroke="#fff" strokeWidth="2" />}
             </g>
@@ -131,7 +131,7 @@ function MonthArt({ today, month: shown = today, fresh, variant, x, y, width, on
             {plan && <circle cx={xx} cy={yy} r={R + 4} fill="transparent" />}
             {future
               ? <circle cx={xx} cy={yy} r={R} fill="none" stroke={plannedFor(c.date, today, fresh) ? "#98A2B3" : "#E4E7EC"} strokeWidth="1.5" strokeDasharray={plannedFor(c.date, today, fresh) ? "3 3" : undefined} />
-              : <circle cx={xx} cy={yy} r={isToday ? R - 1 : R} fill={isToday ? "#fff" : "#F2F4F7"} stroke={isToday ? BLUE : "none"} strokeWidth="2.5" />}
+              : <circle cx={xx} cy={yy} r={isToday ? R - 1 : R} fill="#F2F4F7" stroke={isToday ? BLUE : "none"} strokeWidth="2" />}
             <text x={xx} y={yy + 5} fontSize="13" textAnchor="middle" fill="#344054">{c.date.getDate()}</text>
           </g>
         );
@@ -437,8 +437,8 @@ export function DisciplineWeek({ onOpen, fresh }: { onOpen: () => void; fresh?: 
             return (
               <span key={`d${i}`} style={{ display: "grid", placeItems: "center" }}>
                 <span style={{ position: "relative", width: 26, height: 26, borderRadius: "50%", display: "grid", placeItems: "center",
-                  background: A ? INK : isToday ? "#fff" : future ? "#fff" : "#F2F4F7", border: A ? "none" : `1.5px ${plannedFor(d, today, fresh) ? "dashed #98A2B3" : future ? "solid #E4E7EC" : "solid transparent"}`,
-                  boxShadow: isToday ? (A ? `inset 0 0 0 2px ${BLUE}, inset 0 0 0 3.5px #fff` : `inset 0 0 0 2px ${BLUE}`) : "none" }}>
+                  background: A ? INK : future ? "#fff" : "#F2F4F7", border: A ? "none" : `1.5px ${plannedFor(d, today, fresh) ? "dashed #98A2B3" : future ? "solid #E4E7EC" : "solid transparent"}`,
+                  boxShadow: isToday ? `inset 0 0 0 2px ${BLUE}` : "none" }}>
                   {A ? <A.Icon size={14} color="#fff" /> : <span className="num" style={{ fontSize: 12, color: "#344054", letterSpacing: 0 }}>{d.getDate()}</span>}
                   {log && log.length > 1 && <span style={{ position: "absolute", top: -2, right: -2, width: 10, height: 10, borderRadius: "50%", background: BLUE, border: "2px solid #fff" }} />}
                 </span>

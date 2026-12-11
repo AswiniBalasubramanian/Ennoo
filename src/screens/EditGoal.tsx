@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AnimatePresence } from "motion/react";
-import { ArrowLeft, CaretDown, CalendarBlank, Timer, Ruler, Trophy, Scales, CheckCircle, Check } from "@phosphor-icons/react";
+import { ArrowLeft, CaretDown, CalendarBlank, Timer, Ruler, Trophy, Scales, CheckCircle, Check, Star, Trash } from "@phosphor-icons/react";
 import { StatusBar, SportIcon, type Route } from "../components";
 import { byId, mottos, goal as kavyaGoal, athlete, savedPlaces, type Place } from "../data";
 import { METRICS, fmtN, fmtHours, fmtTime, goalSentence, type Goal, type Metric, type DistUnit } from "../metrics";
@@ -35,7 +35,13 @@ const Label = ({ children, id }: { children: React.ReactNode; id?: string }) => 
 );
 
 /* newGoal: the same page for adding another goal; it has no motto and returns to Your goals */
-export default function EditGoal({ go, initial, onSave, newGoal }: { go: (r: Route) => void; initial: Profile; onSave: (p: Profile) => void; newGoal?: boolean }) {
+/* onDelete / onMakePrimary: given when the page is open on one of the other goals */
+export default function EditGoal({ go, initial, onSave, newGoal, back, onDelete, onMakePrimary }: {
+  go: (r: Route) => void; initial: Profile; onSave: (p: Profile) => void; newGoal?: boolean; back?: Route; onDelete?: () => void; onMakePrimary?: (p: Profile) => void;
+}) {
+  const backTo: Route = back ?? (newGoal ? "goals" : "home");
+  const other = !!onDelete;
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const today = startOfDay(new Date());
   const [activity, setActivity] = useState(initial.activity);
   const [goal, setGoal] = useState<Goal>(initial.goal);
@@ -77,10 +83,11 @@ export default function EditGoal({ go, initial, onSave, newGoal }: { go: (r: Rou
   const shown = (k: keyof typeof problems) => (tried ? problems[k] : undefined);
   const ok = Object.keys(problems).length === 0;
 
+  const current = (): Profile => ({ ...initial, activity, goal, target: goal.target, current: goal.current, unit: m === "duration" ? "h" : goal.unit, due: fmtDate(due), daysLeft: days, motto: motto.trim() });
   const save = () => {
     if (!ok) { setTried(true); return; }
-    onSave({ ...initial, activity, goal, target: goal.target, current: goal.current, unit: m === "duration" ? "h" : goal.unit, due: fmtDate(due), daysLeft: days, motto: motto.trim() });
-    go(newGoal ? "goals" : "home");
+    onSave(current());
+    go(backTo);
   };
 
   // quick finish lines from today; any other day comes from the calendar
@@ -105,7 +112,7 @@ export default function EditGoal({ go, initial, onSave, newGoal }: { go: (r: Rou
       <div style={{ position: "sticky", top: 0, zIndex: 5, background: "#fff" }}>
         <StatusBar />
         <header className="pad" style={{ paddingTop: 52, paddingBottom: 10, display: "grid", gridTemplateColumns: "44px 1fr 44px", alignItems: "center" }}>
-          <button className="icon-btn" aria-label="Back" onClick={() => go(newGoal ? "goals" : "home")} style={{ border: 0, marginLeft: -10 }}><ArrowLeft size={22} /></button>
+          <button className="icon-btn" aria-label="Back" onClick={() => go(backTo)} style={{ border: 0, marginLeft: -10 }}><ArrowLeft size={22} /></button>
           <h1 style={{ textAlign: "center", fontSize: 17, fontWeight: 600 }}>{newGoal ? "New goal" : "Edit goal"}</h1>
         </header>
       </div>
@@ -198,7 +205,7 @@ export default function EditGoal({ go, initial, onSave, newGoal }: { go: (r: Rou
           })}
         </div>
 
-        {!newGoal && <>
+        {!newGoal && !other && <>
         <Label>Motto</Label>
         <div className="field">
           <input id="eg-motto" className="input" value={motto} maxLength={60} onChange={(e) => setMotto(e.target.value)} placeholder="Type your motto" aria-label="Motto" />
@@ -215,6 +222,18 @@ export default function EditGoal({ go, initial, onSave, newGoal }: { go: (r: Rou
           })}
         </div>
         </>}
+        {other && (
+          <div style={{ marginTop: 30, paddingTop: 20, borderTop: "1px solid var(--line)", display: "grid", gap: 10 }}>
+            <button type="button" className="btn btn-soft" style={{ width: "100%", gap: 8 }} onClick={() => { if (ok) onMakePrimary?.(current()); else setTried(true); }}>
+              <Star size={18} weight="fill" color="var(--blue)" />Make primary goal
+            </button>
+            <p className="cap" style={{ textAlign: "center", lineHeight: 1.4 }}>It takes the main card on Home; your current primary goal moves to Other goals.</p>
+            <button type="button" onClick={() => (confirmDelete ? onDelete?.() : setConfirmDelete(true))} aria-live="polite"
+              style={{ height: 48, borderRadius: 999, fontSize: 15, fontWeight: 600, color: "#D92D20", background: confirmDelete ? "#FEF3F2" : "transparent", border: `1.5px solid ${confirmDelete ? "#FDA29B" : "transparent"}`, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+              <Trash size={18} />{confirmDelete ? "Tap again to delete this goal" : "Delete goal"}
+            </button>
+          </div>
+        )}
         <div style={{ height: 16 }} />
       </div>
 

@@ -18,10 +18,11 @@ import AddActivity from "./screens/AddActivity";
 import EditGoal, { currentGoal } from "./screens/EditGoal";
 import Schedule from "./screens/Schedule";
 import { GoalsPage, LocationsPage } from "./screens/Goals";
-import { addGoal } from "./goals";
-import { byId } from "./data";
+import { addGoal, updateGoal, removeGoal, getGoal, editingGoalId, useGoals } from "./goals";
+import { byId, type OtherGoal } from "./data";
 import { goalText, goalSentence } from "./metrics";
 import { defaultGoal, verbOf, goalPhoto } from "./screens/Onboarding";
+import PlansPage from "./screens/Plans";
 import { useHomeStyle } from "./homeStyle";
 
 const screens: { id: Route; name: string; note: string }[] = [
@@ -47,6 +48,17 @@ const screens: { id: Route; name: string; note: string }[] = [
 const withTabs: Route[] = ["home", "search", "timeline", "profile"];
 
 /* A fresh goal to start the New goal page from: a run over distance, three months out */
+/* a goal as the Edit goal page holds it, and back as one of the other goals */
+function profileOf(g: OtherGoal): ProfileData {
+  const due = new Date(g.due);
+  return { name: "", activity: g.activity, goal: { ...g.goal }, target: g.target, current: g.current, unit: g.unit, due: g.due, motto: "",
+    daysLeft: isNaN(due.getTime()) ? 30 : Math.max(1, Math.ceil((due.getTime() - Date.now()) / 864e5)) };
+}
+function otherOf(p: ProfileData, title?: string): Omit<OtherGoal, "id"> {
+  return { activity: p.activity, title: title ?? goalSentence(p.goal, verbOf(byId(p.activity))), current: p.current, target: p.target, unit: p.unit, due: p.due,
+    img: goalPhoto(p.activity).src, goal: { metric: p.goal.metric, target: p.goal.target, current: p.goal.current, unit: p.goal.unit } };
+}
+
 function newGoalDraft(): ProfileData {
   const due = new Date(); due.setMonth(due.getMonth() + 3);
   const goal = { ...defaultGoal(byId("run"), "distance"), current: 0 };
@@ -67,6 +79,9 @@ export default function App() {
   const [homeStyle, setHomeStyle] = useHomeStyle();
   // a goal changed on the Edit goal page; Home shows it in place of the one it started with
   const [edited, setEdited] = useState<ProfileData | null>(null);
+  useGoals(); // re-render when goals change
+  const primaryNow = edited ?? currentGoal(profile);
+  const otherEditing = getGoal(editingGoalId());
   const go = useCallback((r: Route) => { setRoute(r); history.replaceState(null, "", `#${r}`); }, []);
   const [handedOff, setHandedOff] = useState(false);
   const leaveSplash = useCallback((r: Route) => {
@@ -85,10 +100,17 @@ export default function App() {
     pro: <Pro go={go} />,
     home: <Home go={go} profile={profile} edited={edited} look={homeStyle} />,
     schedule: <Schedule go={go} />,
-    goals: <GoalsPage go={go} primary={(() => { const c = edited ?? currentGoal(profile); return { id: "primary", activity: c.activity, title: `${byId(c.activity).name} ${goalText(c.goal)}`, current: c.current, target: c.target, unit: c.unit, due: c.due, img: goalPhoto(c.activity).src }; })()} />,
+    goals: <GoalsPage go={go} primary={{ id: "primary", ...otherOf(primaryNow, `${byId(primaryNow.activity).name} ${goalText(primaryNow.goal)}`) }} />,
+    plans: <PlansPage go={go} />,
+    goaledit: otherEditing ? (
+      <EditGoal key={otherEditing.id} go={go} initial={profileOf(otherEditing)} back="home"
+        onSave={(p) => updateGoal(otherEditing.id, otherOf(p, p.goal.target === otherEditing.goal.target && p.goal.metric === otherEditing.goal.metric && p.activity === otherEditing.activity ? otherEditing.title : undefined))}
+        onDelete={() => { removeGoal(otherEditing.id); go("home"); }}
+        onMakePrimary={(p) => { addGoal(otherOf(primaryNow, `${byId(primaryNow.activity).name} ${goalText(primaryNow.goal)}`)); removeGoal(otherEditing.id); setEdited({ ...p, name: primaryNow.name, motto: primaryNow.motto }); go("home"); }} />
+    ) : <Home go={go} profile={profile} edited={edited} look={homeStyle} />,
     locations: <LocationsPage go={go} />,
     newgoal: <EditGoal key="new" go={go} newGoal initial={newGoalDraft()}
-      onSave={(p) => addGoal({ activity: p.activity, title: goalSentence(p.goal, verbOf(byId(p.activity))), current: p.current, target: p.target, unit: p.unit, due: p.due, img: goalPhoto(p.activity).src })} />,
+      onSave={(p) => addGoal(otherOf(p))} />,
     editgoal: <EditGoal go={go} initial={edited ?? currentGoal(profile)} onSave={setEdited} />,
     search: <Search go={go} />,
     record: <Record go={go} />,
