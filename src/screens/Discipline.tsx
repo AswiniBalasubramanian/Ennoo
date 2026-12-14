@@ -53,7 +53,7 @@ function monthRows(month: Date): Cell[][] {
   return rows;
 }
 
-const W = 360, PADX = 22, COL = 40, R = 15, TOP = 198, ROWH = 50, STREAK_X = PADX + COL * 7 + 30;
+const W = 360, PADX = 22, COL = 40, R = 17, TOP = 198, ROWH = 50, STREAK_X = PADX + COL * 7 + 30;
 const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 
 /* The month card. variant "sheet" sits flat on the sheet (the Share button is HTML above it);
@@ -117,13 +117,12 @@ function MonthArt({ today, month: shown = today, fresh, variant, x, y, width, on
             <g key={`${r}-${i}`}>
               {/* a day with activity is black; today carries a blue ring inside its circle */}
               <circle cx={xx} cy={yy} r={R} fill={INK} />
-              {isToday && <circle cx={xx} cy={yy} r={R - 1} fill="none" stroke={BLUE} strokeWidth="2" />}
-              <g transform={`translate(${xx - 8} ${yy - 8})`}><A.Icon size={16} color="#fff" /></g>
-              {log.length > 1 && <circle cx={xx + 11} cy={yy - 11} r="4.5" fill={BLUE} stroke="#fff" strokeWidth="2" />}
+              <g transform={`translate(${xx - 9} ${yy - 9})`}><A.Icon size={18} color="#fff" /></g>
+              {log.length > 1 && <circle cx={xx + 12.5} cy={yy - 12.5} r="4.5" fill={BLUE} stroke="#fff" strokeWidth="2" />}
             </g>
           );
         }
-        if (!c.inMonth) return <text key={`${r}-${i}`} x={xx} y={yy + 5} fontFamily={FONT} fontSize="13" textAnchor="middle" fill="#D0D5DD">{c.date.getDate()}</text>;
+        if (!c.inMonth) return <text key={`${r}-${i}`} x={xx} y={yy + 5} fontFamily={FONT} fontSize="14" textAnchor="middle" fill="#D0D5DD">{c.date.getDate()}</text>;
         const plan = future && onPlan && plannedFor(c.date, today, fresh) ? planFor(c.date, today, fresh) : undefined;
         return (
           <g key={`${r}-${i}`} fontFamily={FONT} {...(plan ? { role: "button", tabIndex: 0, "aria-label": `${plan.name} planned, ${c.date.toDateString()}. Open details`,
@@ -131,8 +130,8 @@ function MonthArt({ today, month: shown = today, fresh, variant, x, y, width, on
             {plan && <circle cx={xx} cy={yy} r={R + 4} fill="transparent" />}
             {future
               ? <circle cx={xx} cy={yy} r={R} fill="none" stroke={plannedFor(c.date, today, fresh) ? "#98A2B3" : "#E4E7EC"} strokeWidth="1.5" strokeDasharray={plannedFor(c.date, today, fresh) ? "3 3" : undefined} />
-              : <circle cx={xx} cy={yy} r={isToday ? R - 1 : R} fill="#F2F4F7" stroke={isToday ? BLUE : "none"} strokeWidth="2" />}
-            <text x={xx} y={yy + 5} fontSize="13" textAnchor="middle" fill="#344054">{c.date.getDate()}</text>
+              : <circle cx={xx} cy={yy} r={isToday ? R - 1 : R} fill="#F2F4F7" stroke={isToday ? INK : "none"} strokeWidth="2" />}
+            <text x={xx} y={yy + 5} fontSize="14" textAnchor="middle" fill="#344054">{c.date.getDate()}</text>
           </g>
         );
       }))}
