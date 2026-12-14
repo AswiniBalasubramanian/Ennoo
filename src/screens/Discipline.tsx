@@ -53,7 +53,8 @@ function monthRows(month: Date): Cell[][] {
   return rows;
 }
 
-const W = 360, PADX = 22, COL = 40, R = 17, TOP = 198, ROWH = 50, STREAK_X = PADX + COL * 7 + 30;
+// 34px days with 8px between them; the streak column stays inside the width
+const W = 360, PADX = 16, COL = 42, R = 17, TOP = 198, ROWH = 52, STREAK_X = PADX + COL * 7 + 30;
 const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 
 /* The month card. variant "sheet" sits flat on the sheet (the Share button is HTML above it);
