@@ -107,7 +107,7 @@ export default function Home({ go, profile, edited = null, look = "blue" }: { go
           week: `${fmtN(Math.round((Math.abs(pg.current - pg.target) / (g.daysLeft / 7)) * 10) / 10)} ${pg.unit}` }
       // no best yet: a zero in the goal's own time format, not a dash
       : { big: pg.best ? fmtTime(pg.best) : pg.timeFmt === "sec" ? "0:00.00" : "0:00", of: ` ${pg.best ? "best, " : ""}target ${fmtTime(pg.target)} over ${fmtN(pg.perfDist ?? 0)} ${pg.perfUnit}`,
-          chips: [[fmtTime(pg.target), "target time"], [String(g.daysLeft), "days left"]], week: "" };
+          chips: [[`${pg.best ? Math.min(100, Math.round((pg.target / pg.best) * 100)) : 0}%`, "complete"], [fmtTime(pg.target), "target"], [String(g.daysLeft), "days left"]], week: "" };
   const motto = src ? src.motto : "Consistency beats intensity.";
   const activity = byId(src ? src.activity : kavyaGoal.activity);
   const photo = goalPhoto(activity.id);
@@ -250,10 +250,10 @@ export default function Home({ go, profile, edited = null, look = "blue" }: { go
         <div className="sec"><h2 className="h2">Other goals</h2>
           {!fresh && <span style={{ display: "flex", alignItems: "center", gap: 22 }}><button className="link" onClick={() => go("newgoal")}><Plus size={14} weight="bold" />Add goal</button><button className="link" onClick={() => go("goals")}>View all</button></span>}
         </div>
-        {fresh ? (
-          <button className="card" onClick={() => go("newgoal")} style={{ width: "100%", padding: 16, display: "grid", placeItems: "center", alignContent: "center", gap: 8, borderStyle: "dashed", color: "var(--blue)" }}>
-            <Plus size={22} />
-            <span style={{ fontSize: 14, fontWeight: 560 }}>Add a second goal</span>
+        {fresh || goals.length === 0 ? (
+          <button className="card" onClick={() => go("newgoal")} style={{ width: "100%", padding: "22px 16px", display: "grid", placeItems: "center", alignContent: "center", gap: 8, borderStyle: "dashed", borderWidth: 1.5, borderColor: "#B9C6DA", color: "var(--blue)" }}>
+            <span aria-hidden style={{ width: 40, height: 40, borderRadius: "50%", background: "var(--blue-50)", display: "grid", placeItems: "center" }}><Plus size={20} weight="bold" /></span>
+            <span style={{ fontSize: 15, fontWeight: 600 }}>Add goal</span>
             <span className="cap">Track another sport alongside {activity.name.toLowerCase()}</span>
           </button>
         ) : (

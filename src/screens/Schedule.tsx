@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, CaretDown, CalendarBlank, MapPin, Check, Timer, Ruler } from "@phosphor-icons/react";
+import { ArrowLeft, CaretDown, CalendarBlank, MapPin, Check, Timer, Ruler, Plus, X } from "@phosphor-icons/react";
 import { StatusBar, SportIcon, type Route } from "../components";
 import { Sheet } from "../sheet";
 import { byId, savedPlaces, type Place } from "../data";
@@ -42,6 +42,8 @@ export default function Schedule({ go }: { go: (r: Route) => void }) {
   const [sheet, setSheet] = useState<null | "date" | "act" | "loc" | "newplace" | "amount">(null);
   const [tried, setTried] = useState(false);
   const [done, setDone] = useState<{ name: string; when: string } | null>(null);
+  // start a fresh plan on the same page
+  const scheduleNew = () => { setDone(null); setName(""); setPlace(null); setDate(today); setTried(false); };
 
   const autoName = `${act.name}${metric && amount.v > 0 ? ` · ${metric === "duration" ? fmtHours(amount.v) : `${fmtN(amount.v)} ${amount.u}`}` : ""}`;
   const pickMetric = (m: Metric) => {
@@ -60,7 +62,7 @@ export default function Schedule({ go }: { go: (r: Route) => void }) {
     addPlan({ date: dayKey(date), activity, name: name.trim() || autoName, place: place?.name, metric: metric ? METRICS[metric].label : undefined, amount: amountText });
     // a short success moment, then back to Home
     setDone({ name: name.trim() || autoName, when: dayName(date, today) });
-    setTimeout(() => go("home"), 1700);
+    // the person stays here: schedule another, see them all, or close
   };
 
   return (
@@ -138,11 +140,12 @@ export default function Schedule({ go }: { go: (r: Route) => void }) {
 
     <AnimatePresence>
       {done && (
-        <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => go("home")}
+        <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           style={{ position: "absolute", inset: 0, zIndex: 50, background: "rgba(11,18,32,0.42)", display: "grid", placeItems: "center", padding: 32 }}>
           <motion.div role="alertdialog" aria-live="assertive" aria-label={`Scheduled: ${done.name}, ${done.when}`}
             initial={{ scale: 0.86, opacity: 0, y: 12 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 420, damping: 26 }}
-            style={{ width: "100%", maxWidth: 290, background: "#fff", borderRadius: 24, padding: "26px 22px 24px", textAlign: "center", boxShadow: "0 24px 60px -24px rgba(11,18,32,0.55)" }}>
+            style={{ position: "relative", width: "100%", maxWidth: 300, background: "#fff", borderRadius: 24, padding: "26px 20px 20px", textAlign: "center", boxShadow: "0 24px 60px -24px rgba(11,18,32,0.55)" }}>
+            <button type="button" className="icon-btn" aria-label="Close" onClick={() => go("home")} style={{ position: "absolute", top: 8, right: 8, border: 0, width: 36, height: 36 }}><X size={18} weight="bold" /></button>
             {/* the check draws itself inside a ring that pops in */}
             <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden style={{ display: "block", margin: "0 auto" }}>
               <motion.circle cx="36" cy="36" r="30" fill="var(--blue-50)" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 380, damping: 18, delay: 0.05 }} style={{ transformOrigin: "36px 36px" }} />
@@ -152,6 +155,10 @@ export default function Schedule({ go }: { go: (r: Route) => void }) {
             </svg>
             <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }} style={{ fontSize: 19, fontWeight: 700, marginTop: 14 }}>Session scheduled</motion.p>
             <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55 }} className="meta" style={{ fontSize: 14.5, marginTop: 6, lineHeight: 1.4 }}>{done.name}<br />{done.when}</motion.p>
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.65 }} style={{ display: "grid", gap: 8, marginTop: 20 }}>
+              <button type="button" className="btn btn-blue" style={{ width: "100%", height: 46, gap: 6 }} onClick={scheduleNew}><Plus size={17} weight="bold" />Schedule new</button>
+              <button type="button" className="btn btn-soft" style={{ width: "100%", height: 46 }} onClick={() => go("plans")}>View all</button>
+            </motion.div>
           </motion.div>
         </motion.div>
       )}
