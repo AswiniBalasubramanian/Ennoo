@@ -849,7 +849,8 @@ export function DateSheet({ value, onSave, onClose, title = "Pick your deadline"
   );
 }
 
-export type Profile = { name: string; activity: string; goal: Goal; target: number; current: number; unit: string; due: string; daysLeft: number; motto: string };
+/* photo: the member's own picture for the goal card; without one the card uses the sport's photo */
+export type Profile = { name: string; activity: string; goal: Goal; target: number; current: number; unit: string; due: string; daysLeft: number; motto: string; photo?: string };
 
 const TODAY = new Date(2026, 9, 21); // prototype "today": Wed 21 Oct 2026
 const DAY = 86400000;

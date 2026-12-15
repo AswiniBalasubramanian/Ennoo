@@ -8,13 +8,14 @@ import { Sheet } from "../sheet";
 export type Media = { id: string; src: string };
 const GALLERY = ["/img/run-sq.jpg", "/img/w/run.webp", "/img/dawn.jpg", "/img/w/trail.webp", "/img/hike.jpg", "/img/w/race.webp", "/img/ride-sq.jpg", "/img/swim-sq.jpg", "/img/yoga.jpg", "/img/w/stairs.webp", "/img/w/hike.webp", "/img/stairs.jpg"];
 
-export function GallerySheet({ have, onAdd, onClose, max }: { have: string[]; onAdd: (srcs: string[]) => void; onClose: () => void; max?: number }) {
+/* title / sub: wording for a single picture, such as a goal photo */
+export function GallerySheet({ have, onAdd, onClose, max, title, sub }: { have: string[]; onAdd: (srcs: string[]) => void; onClose: () => void; max?: number; title?: string; sub?: string }) {
   const room = max ? Math.max(0, max - have.length) : Infinity; // photos that can still be added
   const [picked, setPicked] = useState<string[]>([]);
   const file = useRef<HTMLInputElement>(null);
   const toggle = (s: string) => setPicked((p) => (p.includes(s) ? p.filter((x) => x !== s) : p.length < room ? [...p, s] : p));
   return (
-    <Sheet id="gallery" title="Add photos or videos" sub={max ? `Pick up to ${max} photos, in the order you want them.${have.length ? ` ${room} more can be added.` : ""}` : "Pick from your recent photos, in the order you want them."} onClose={onClose}>
+    <Sheet id="gallery" title={title ?? "Add photos or videos"} sub={sub ?? (max ? `Pick up to ${max} photos, in the order you want them.${have.length ? ` ${room} more can be added.` : ""}` : "Pick from your recent photos, in the order you want them.")} onClose={onClose}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 4, marginTop: 14, borderRadius: 16, overflow: "hidden" }}>
         {GALLERY.map((s) => {
           const n = picked.indexOf(s), added = have.includes(s), full = n < 0 && picked.length >= room;
@@ -32,7 +33,7 @@ export function GallerySheet({ have, onAdd, onClose, max }: { have: string[]; on
         onChange={(e) => { const f = [...(e.target.files ?? [])].slice(0, room).map((x) => URL.createObjectURL(x)); if (f.length) { onAdd(f); onClose(); } }} />
       <button type="button" className="link" style={{ marginTop: 14 }} onClick={() => file.current?.click()}>Browse all files</button>
       <button type="button" className="btn btn-blue" disabled={!picked.length} style={{ width: "100%", marginTop: 14 }} onClick={() => { onAdd(picked); onClose(); }}>
-        {picked.length ? `Add ${picked.length} photo${picked.length > 1 ? "s" : ""}` : "Select photos"}
+        {max === 1 ? (picked.length ? "Use this photo" : "Select a photo") : picked.length ? `Add ${picked.length} photo${picked.length > 1 ? "s" : ""}` : "Select photos"}
       </button>
     </Sheet>
   );

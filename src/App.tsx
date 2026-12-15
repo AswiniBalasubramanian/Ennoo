@@ -51,12 +51,12 @@ const withTabs: Route[] = ["home", "search", "timeline", "profile"];
 /* a goal as the Edit goal page holds it, and back as one of the other goals */
 function profileOf(g: OtherGoal): ProfileData {
   const due = new Date(g.due);
-  return { name: "", activity: g.activity, goal: { ...g.goal }, target: g.target, current: g.current, unit: g.unit, due: g.due, motto: "",
+  return { name: "", activity: g.activity, goal: { ...g.goal }, target: g.target, current: g.current, unit: g.unit, due: g.due, motto: "", photo: g.img,
     daysLeft: isNaN(due.getTime()) ? 30 : Math.max(1, Math.ceil((due.getTime() - Date.now()) / 864e5)) };
 }
 function otherOf(p: ProfileData, title?: string): Omit<OtherGoal, "id"> {
   return { activity: p.activity, title: title ?? goalSentence(p.goal, verbOf(byId(p.activity))), current: p.current, target: p.target, unit: p.unit, due: p.due,
-    img: goalPhoto(p.activity).src, goal: { metric: p.goal.metric, target: p.goal.target, current: p.goal.current, unit: p.goal.unit } };
+    img: p.photo ?? goalPhoto(p.activity).src, goal: { metric: p.goal.metric, target: p.goal.target, current: p.goal.current, unit: p.goal.unit } };
 }
 
 function newGoalDraft(): ProfileData {

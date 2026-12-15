@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { AnimatePresence } from "motion/react";
-import { ArrowLeft, CaretDown, CalendarBlank, Timer, Ruler, Trophy, Scales, CheckCircle, Check, Star, Trash } from "@phosphor-icons/react";
+import { ArrowLeft, CaretDown, CalendarBlank, Timer, Ruler, Trophy, Scales, CheckCircle, Check, Star, Trash, ImageSquare } from "@phosphor-icons/react";
+import { GallerySheet } from "./photos";
 import { StatusBar, SportIcon, type Route } from "../components";
 import { byId, mottos, goal as kavyaGoal, athlete, savedPlaces, type Place } from "../data";
 import { METRICS, fmtN, fmtHours, fmtTime, goalSentence, type Goal, type Metric, type DistUnit } from "../metrics";
-import { SheetField, Seg, PlacePicker, AddPlaceSheet, LocationSheet, type LocState, DistanceSheet, DurationSheet, NumberSheet, TimeSheet, DateSheet, defaultGoal, verbOf, distIcon, type Profile } from "./Onboarding";
+import { goalPhoto, SheetField, Seg, PlacePicker, AddPlaceSheet, LocationSheet, type LocState, DistanceSheet, DurationSheet, NumberSheet, TimeSheet, DateSheet, defaultGoal, verbOf, distIcon, type Profile } from "./Onboarding";
 import { ActivitySheet } from "./AddActivity";
 
 /*
@@ -47,7 +48,9 @@ export default function EditGoal({ go, initial, onSave, newGoal, back, onDelete,
   const [goal, setGoal] = useState<Goal>(initial.goal);
   const [due, setDue] = useState(() => { const d = new Date(initial.due); return isNaN(d.getTime()) ? new Date(today.getTime() + initial.daysLeft * DAY) : startOfDay(d); });
   const [motto, setMotto] = useState(initial.motto);
-  const [sheet, setSheet] = useState<null | "act" | "date" | "dist" | "dur" | "dur-done" | "count" | "count-done" | "done-dist" | "ref" | "pdist" | "ptime" | "pbest" | "wt" | "wt-now">(null);
+  // the goal's picture: their own photo, or the sport's photo until they pick one
+  const [photo, setPhoto] = useState<string | undefined>(initial.photo);
+  const [sheet, setSheet] = useState<null | "photo" | "act" | "date" | "dist" | "dur" | "dur-done" | "count" | "count-done" | "done-dist" | "ref" | "pdist" | "ptime" | "pbest" | "wt" | "wt-now">(null);
   const [tried, setTried] = useState(false);
   // Reps and Laps count against a distance or a saved place, as in onboarding
   const [refTab, setRefTab] = useState<"dist" | "place">(initial.goal.ref?.kind === "place" ? "place" : "dist");
@@ -83,7 +86,7 @@ export default function EditGoal({ go, initial, onSave, newGoal, back, onDelete,
   const shown = (k: keyof typeof problems) => (tried ? problems[k] : undefined);
   const ok = Object.keys(problems).length === 0;
 
-  const current = (): Profile => ({ ...initial, activity, goal, target: goal.target, current: goal.current, unit: m === "duration" ? "h" : goal.unit, due: fmtDate(due), daysLeft: days, motto: motto.trim() });
+  const current = (): Profile => ({ ...initial, activity, goal, target: goal.target, current: goal.current, unit: m === "duration" ? "h" : goal.unit, due: fmtDate(due), daysLeft: days, motto: motto.trim(), photo });
   const save = () => {
     if (!ok) { setTried(true); return; }
     onSave(current());
@@ -129,6 +132,29 @@ export default function EditGoal({ go, initial, onSave, newGoal, back, onDelete,
           <span style={{ flex: 1, textAlign: "left", fontSize: 16, fontWeight: 600 }}>{act.name}</span>
           <CaretDown size={18} color="var(--gray)" aria-hidden />
         </button>
+
+        {/* photo for the goal card, picked the same way as on Add activity */}
+        <Label>Photo</Label>
+        {(() => {
+          const shown = photo ?? goalPhoto(activity).src, own = !!photo && photo !== goalPhoto(activity).src;
+          return (
+            <div style={{ position: "relative", height: 168, borderRadius: 18, overflow: "hidden", background: "var(--bg)" }}>
+              <button type="button" onClick={() => setSheet("photo")} aria-label={own ? "Goal photo. Change it" : "Add a photo for this goal"} style={{ position: "absolute", inset: 0, padding: 0 }}>
+                <img src={shown} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                <span aria-hidden style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(11,18,32,0) 45%, rgba(11,18,32,0.6) 100%)" }} />
+              </button>
+              <span style={{ position: "absolute", left: 12, right: 12, bottom: 12, display: "flex", alignItems: "center", gap: 8, pointerEvents: "none" }}>
+                <span style={{ flex: 1, color: "#fff", fontSize: 13, fontWeight: 500 }}>{own ? "Your photo" : `${act.name} photo. Add your own`}</span>
+                <span style={{ display: "flex", gap: 8, pointerEvents: "auto" }}>
+                  {own && <button type="button" onClick={() => setPhoto(undefined)} style={{ height: 34, padding: "0 12px", borderRadius: 999, background: "rgba(255,255,255,0.92)", color: "#D92D20", fontSize: 13.5, fontWeight: 600 }}>Remove</button>}
+                  <button type="button" onClick={() => setSheet("photo")} style={{ height: 34, padding: "0 12px", borderRadius: 999, background: "#fff", color: "var(--ink)", fontSize: 13.5, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <ImageSquare size={16} />{own ? "Change" : "Add photo"}
+                  </button>
+                </span>
+              </span>
+            </div>
+          );
+        })()}
 
         <Label id="eg-metric">What you track</Label>
         <div role="radiogroup" aria-labelledby="eg-metric" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -244,6 +270,7 @@ export default function EditGoal({ go, initial, onSave, newGoal, back, onDelete,
     </div>
 
     <AnimatePresence>
+      {sheet === "photo" && <GallerySheet have={[]} max={1} title="Goal photo" sub="Pick one photo for your goal card." onAdd={(srcs) => { if (srcs[0]) setPhoto(srcs[0]); }} onClose={() => setSheet(null)} />}
       {sheet === "act" && <ActivitySheet value={activity} onPick={pickActivity} onClose={() => setSheet(null)} />}
       {sheet === "date" && <DateSheet value={due} onSave={(d) => setDue(startOfDay(d))} onClose={() => setSheet(null)} />}
       {sheet === "dist" && <DistanceSheet value={goal.target} unit={goal.unit} onSave={(v, u) => set({ target: v, unit: u })} onClose={() => setSheet(null)} />}
