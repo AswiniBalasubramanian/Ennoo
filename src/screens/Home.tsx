@@ -110,7 +110,8 @@ export default function Home({ go, profile, edited = null, look = "blue" }: { go
           chips: [[`${pg.best ? Math.min(100, Math.round((pg.target / pg.best) * 100)) : 0}%`, "complete"], [fmtTime(pg.target), "target"], [String(g.daysLeft), "days left"]], week: "" };
   const motto = src ? src.motto : "Consistency beats intensity.";
   const activity = byId(src ? src.activity : kavyaGoal.activity);
-  const photo = src?.photo ? { src: src.photo, pos: "50% 50%" } : goalPhoto(activity.id);
+  // the goal card keeps its own backdrop; a goal photo shows on Edit goal and in the goal lists, not here
+  const photo = goalPhoto(activity.id);
   // the route's stops: what's done is where today starts, and the quarters split what is left (as on the onboarding card)
   const routeVals = [0, 1, 2, 3, 4].map((i) => {
     if (!pg) return tight(Math.round(g.current + ((g.target - g.current) * i) / 4), g.unit, isCount(g.unit) && g.target >= 10000);
