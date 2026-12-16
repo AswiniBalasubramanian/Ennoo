@@ -3,10 +3,11 @@ import { AnimatePresence } from "motion/react";
 import { MagnifyingGlass, X, ClockCounterClockwise, MapPin, CaretRight, Check, SlidersHorizontal } from "@phosphor-icons/react";
 import { StatusBar, SportIcon, type Route } from "../components";
 import { Sheet } from "../sheet";
-import { activities, entries, locations, byId, type Entry } from "../data";
+import { entries, locations, byId, type Entry } from "../data";
+import { CATS, itemsOf, openCategory, openItem, recentSearches, clearRecent, itemFor, catOf, type CatId } from "../browse";
+import { ItemVisual } from "./Browse";
 import { takeSearch } from "../searchIntent";
 
-const recent = ["Sea swim", "Adyar", "5K"];
 const TOP_TAGS = 6;
 
 const textHit = (e: Entry, t: string) => !t || e.title.toLowerCase().includes(t) || e.place.toLowerCase().includes(t) || byId(e.activity).name.toLowerCase().includes(t) || e.note.toLowerCase().includes(t);
@@ -90,46 +91,66 @@ export default function Search({ go }: { go: (r: Route) => void }) {
   // picked tags first, then the busiest
   const row = [...tags, ...allTags.filter((x) => !tags.includes(x) && counts[x] > 0).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b))].slice(0, Math.max(TOP_TAGS, tags.length));
   const toggle = (x: string) => setTags((s) => (s.includes(x) ? s.filter((y) => y !== x) : [...s, x]));
+  const [recent, setRecent] = useState(recentSearches);
+  // typed words also find gear, people, places, tags and goals by name
+  const items = useMemo(() => (t && !tags.length ? CATS.flatMap((c) => itemsOf(c.id).filter((x) => x.count && x.label.toLowerCase().includes(t)).map((x) => ({ cat: c.id, it: x }))).slice(0, 8) : []), [t, tags]);
+  const openIt = (cat: CatId, key: string) => { openItem(cat, key, "search"); go("browseitem"); };
 
   return (
     <>
     <div className="body">
       <StatusBar />
       <header className="pad top">
-        <h1 className="title">Search</h1>
+        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+          <div>
+            <h1 className="title">Search</h1>
+            <p className="meta" style={{ marginTop: 4 }}>Find your activities, places, gear and more</p>
+          </div>
+          <button type="button" className="icon-btn" onClick={() => setSheet(true)} aria-label={tags.length ? `Filter by tags, ${tags.length} selected` : "Filter by tags"}
+            style={{ width: 44, height: 44, color: "var(--blue)", position: "relative", flex: "none" }}>
+            <SlidersHorizontal size={21} />
+            {tags.length > 0 && <span className="num" style={{ position: "absolute", top: 4, right: 2, minWidth: 18, height: 18, borderRadius: 999, background: "var(--blue)", color: "#fff", fontSize: 11, fontWeight: 700, display: "grid", placeItems: "center", padding: "0 4px" }}>{tags.length}</span>}
+          </button>
+        </div>
         <div style={{ position: "relative", marginTop: 16 }}>
           <MagnifyingGlass size={18} color="var(--gray)" style={{ position: "absolute", left: 16, top: 18 }} />
-          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Activities, places, notes" aria-label="Search" style={{ paddingLeft: 44, paddingRight: 44 }} />
+          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Activities, places, gear, people" aria-label="Search" style={{ paddingLeft: 44, paddingRight: 44 }} />
           {q && <button aria-label="Clear search" onClick={() => setQ("")} style={{ position: "absolute", right: 8, top: 7, width: 40, height: 40, display: "grid", placeItems: "center", color: "var(--gray)" }}><X size={18} /></button>}
         </div>
       </header>
 
-      {/* tag filters: tap to narrow, the count says how many activities each would show */}
+      {/* tag filters while searching: tap to narrow, the count says how many activities each would show */}
+      {filtering && (
       <div role="group" aria-label="Filter by tag" style={{ display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none", padding: "12px 20px 2px" }}>
-        <button type="button" onClick={() => setSheet(true)} aria-label={tags.length ? `Tags, ${tags.length} selected. Change` : "All tags"}
-          style={{ flex: "none", height: 36, padding: "0 12px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 600, color: "var(--blue)", background: "var(--blue-50)", border: "1px solid transparent" }}>
-          <SlidersHorizontal size={15} weight="bold" aria-hidden />Tags{tags.length > 0 && <span className="num">({tags.length})</span>}
-        </button>
         {row.map((x) => <TagChip key={x} tag={x} count={counts[x]} on={tags.includes(x)} onClick={() => toggle(x)} />)}
       </div>
+      )}
 
       <div className="pad" style={{ paddingBottom: 120 }}>
         {!filtering ? (
           <>
-            <div className="sec"><h2 className="h2">Recent</h2><button className="link" style={{ color: "var(--gray)" }}>Clear</button></div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {recent.map((r) => <button key={r} className="chip" onClick={() => setQ(r)}><ClockCounterClockwise size={15} />{r}</button>)}
-            </div>
-            <div className="sec"><h2 className="h2">Browse by sport</h2></div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 8 }}>
-              {activities.slice(0, 12).map(({ id, name, Icon }) => (
-                <button key={id} onClick={() => setQ(name)} style={{ display: "grid", justifyItems: "center", gap: 8, padding: "14px 4px", borderRadius: 18, background: "#fff", border: "1px solid var(--line)", fontSize: 12 }}>
-                  <SportIcon Icon={Icon} size={26} />{name}
+            {recent.length > 0 && (
+              <>
+                <div className="sec"><h2 className="h2">Recent searches</h2><button type="button" className="link" style={{ color: "var(--gray)" }} onClick={() => { clearRecent(); setRecent([]); }}>Clear</button></div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  {recent.map((r) => {
+                    const it = itemFor(r.cat, r.key);
+                    return <button key={r.cat + r.key} type="button" className="chip" onClick={() => openIt(r.cat, r.key)} aria-label={`${it.label}, ${catOf(r.cat).one}`}><ClockCounterClockwise size={15} aria-hidden />{it.label}</button>;
+                  })}
+                </div>
+              </>
+            )}
+            <div className="sec"><h2 className="h2">Browse by</h2></div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8 }}>
+              {CATS.map(({ id, label, Icon, sport }) => (
+                <button key={id} type="button" onClick={() => { openCategory(id); go("browse"); }}
+                  style={{ display: "grid", justifyItems: "center", alignContent: "center", gap: 8, minHeight: 92, padding: "14px 4px", borderRadius: 18, background: "#fff", border: "1px solid var(--line)", fontSize: 13.5, fontWeight: 560 }}>
+                  {sport ? <SportIcon Icon={byId(sport).Icon} size={28} /> : <span style={{ color: "var(--blue)", display: "grid" }}><Icon size={28} weight="duotone" /></span>}{label}
                 </button>
               ))}
             </div>
           </>
-        ) : hits.acts.length + hits.places.length === 0 ? (
+        ) : hits.acts.length + hits.places.length + items.length === 0 ? (
           <div style={{ textAlign: "center", padding: "60px 12px" }}>
             <p className="h2">{t ? `No matches for "${q}"` : "No activities have all these tags"}</p>
             <p className="meta" style={{ marginTop: 6, lineHeight: 1.5 }}>{tags.length ? "Remove a tag to see more." : "Try a sport, a place, or a word from one of your notes."}</p>
@@ -137,6 +158,23 @@ export default function Search({ go }: { go: (r: Route) => void }) {
           </div>
         ) : (
           <>
+            {items.length > 0 && (
+              <>
+                <div className="sec"><h2 className="h2">Matches</h2></div>
+                <div className="card" style={{ padding: "4px 16px" }}>
+                  {items.map(({ cat, it }, i) => (
+                    <button key={cat + it.key} type="button" onClick={() => openIt(cat, it.key)} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "10px 0", borderTop: i ? "1px solid var(--line)" : "none" }}>
+                      <ItemVisual it={it} size={38} round={cat === "people"} />
+                      <span style={{ flex: 1, minWidth: 0 }}>
+                        <span style={{ display: "block", fontSize: 15, fontWeight: 560, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{it.label}</span>
+                        <span className="cap">{catOf(cat).one} · {it.count} {it.count === 1 ? "activity" : "activities"}</span>
+                      </span>
+                      <CaretRight size={16} color="var(--gray-2)" aria-hidden />
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
             {hits.acts.length > 0 && (
               <>
                 <div className="sec">

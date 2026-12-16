@@ -9,6 +9,7 @@ import Onboarding, { type Profile as ProfileData } from "./screens/Onboarding";
 import Hello from "./screens/Hello";
 import Home from "./screens/Home";
 import Pro from "./screens/Pro";
+import { BrowseList, BrowseItem } from "./screens/Browse";
 import Search from "./screens/Search";
 import Record from "./screens/Record";
 import Summary from "./screens/Summary";
@@ -39,6 +40,8 @@ const screens: { id: Route; name: string; note: string }[] = [
   { id: "goals", name: "Your goals", note: "Every goal" },
   { id: "locations", name: "Your locations", note: "Every place" },
   { id: "search", name: "Search", note: "Find anything" },
+  { id: "browse", name: "Browse list", note: "A category" },
+  { id: "browseitem", name: "Browse item", note: "Overview, records" },
   { id: "record", name: "Record", note: "Live tracking" },
   { id: "manual", name: "Add activity", note: "Log one by hand" },
   { id: "summary", name: "Activity", note: "After a session" },
@@ -113,6 +116,8 @@ export default function App() {
       onSave={(p) => addGoal(otherOf(p))} />,
     editgoal: <EditGoal go={go} initial={edited ?? currentGoal(profile)} onSave={setEdited} />,
     search: <Search go={go} />,
+    browse: <BrowseList go={go} />,
+    browseitem: <BrowseItem go={go} />,
     record: <Record go={go} />,
     manual: <AddActivity go={go} />,
     summary: <Summary go={go} />,
