@@ -14,6 +14,7 @@ export type Rec = {
   km?: number; min: number; elev: number; place: string;
   gear: string[]; people: string[]; tags: string[]; feel: 1 | 2 | 3 | 4 | 5; marks: string[]; goal?: string;
   photos: string[]; videos: number;
+  steps?: number; skips?: number; kg?: number;
 };
 
 /* small seeded random, so every visit sees the same history */
@@ -22,11 +23,11 @@ function rng(seed: number) {
 }
 const pickW = <T,>(r: () => number, items: [T, number][]) => { let x = r() * items.reduce((s, [, w]) => s + w, 0); for (const [v, w] of items) { if ((x -= w) <= 0) return v; } return items[0][0]; };
 
-const SPORTS: [string, number][] = [["run", 30], ["hillrun", 8], ["trail", 8], ["hike", 10], ["walk", 10], ["cycle", 12], ["swim", 8], ["yoga", 7], ["weights", 5], ["stairs", 2]];
+const SPORTS: [string, number][] = [["run", 30], ["hillrun", 8], ["trail", 8], ["hike", 10], ["walk", 10], ["cycle", 12], ["swim", 8], ["yoga", 7], ["weights", 5], ["stairs", 2], ["skipping", 7], ["weightmgmt", 9]];
 const PLACES: Record<string, string[]> = {
   run: ["Adyar river loop", "Salem Steel Plant Track", "Elliot's Beach"], hillrun: ["Chithra Kovil Hill"], trail: ["Guindy National Park", "Chithra Kovil Hill"],
   hike: ["Chithra Kovil Hill", "Guindy National Park"], walk: ["Guindy National Park", "Adyar river loop", "Elliot's Beach"], cycle: ["East Coast Road"],
-  swim: ["Elliot's Beach"], yoga: ["Home"], weights: ["Home"], stairs: ["Tidel Park"],
+  swim: ["Elliot's Beach"], yoga: ["Home"], weights: ["Home"], stairs: ["Tidel Park"], skipping: ["Home"], weightmgmt: ["Home"],
 };
 const KM: Record<string, [number, number, number]> = { // min km, max km, minutes per km
   run: [4, 14, 5.6], hillrun: [5, 12, 7.2], trail: [6, 18, 6.8], hike: [4, 17, 14], walk: [2, 7, 11], cycle: [20, 60, 2.2], swim: [0.8, 2.5, 22],
@@ -34,14 +35,14 @@ const KM: Record<string, [number, number, number]> = { // min km, max km, minute
 const TITLES: Record<string, string[]> = {
   run: ["Easy run", "Tempo run", "Long run", "Intervals"], hillrun: ["Hill repeats", "Hill run"], trail: ["Trail run", "Forest trail"], hike: ["Hill hike", "Sunrise hike"],
   walk: ["Evening walk", "Recovery walk"], cycle: ["ECR ride", "Coffee ride", "Long ride"], swim: ["Sea swim", "Open water"], yoga: ["Morning flow", "Evening flow"],
-  weights: ["Strength", "Upper body"], stairs: ["Office stairs"],
+  weights: ["Strength", "Upper body"], stairs: ["Office stairs"], skipping: ["Rope session", "Skipping"], weightmgmt: ["Weigh-in"],
 };
 const PHOTO_POOL: Record<string, string[]> = {
   run: ["/img/w/run.webp", "/img/dawn.jpg", "/img/run-sq.jpg", "/img/places/loop.jpg", "/img/w/race.webp"],
   hillrun: ["/img/places/hill2.jpg", "/img/places/hill.jpg", "/img/w/trail.webp"], trail: ["/img/w/trail.webp", "/img/places/park.jpg", "/img/hike.jpg"],
   hike: ["/img/hike.jpg", "/img/w/hike.webp", "/img/places/hill.jpg", "/img/places/hill2.jpg"], walk: ["/img/places/park.jpg", "/img/places/road.jpg"],
   cycle: ["/img/ride.jpg", "/img/ride-sq.jpg", "/img/w/ride.webp"], swim: ["/img/swim.jpg", "/img/swim-sq.jpg"], yoga: ["/img/yoga.jpg", "/img/w/yoga.webp"],
-  weights: ["/img/lift.jpg", "/img/w/barbell.webp"], stairs: ["/img/stairs.jpg", "/img/w/stairs.webp"],
+  weights: ["/img/lift.jpg", "/img/w/barbell.webp"], stairs: ["/img/stairs.jpg", "/img/w/stairs.webp"], skipping: ["/img/w/jumprope.webp"], weightmgmt: [],
 };
 const GOAL_OF: Record<string, string> = { run: primaryGoal.title, hillrun: primaryGoal.title, trail: primaryGoal.title, swim: "1500 m freestyle", stairs: "Climb 110 floors", yoga: "40 yoga sessions", cycle: "Ride 600 km", hike: "12 hill hikes" };
 export const WATCH = { id: "g-garmin", name: "Garmin Forerunner 265" };
@@ -56,30 +57,36 @@ function build(): Rec[] {
     for (let k = 0; k < n; k++) {
       const activity = pickW(r, SPORTS);
       const date = new Date(now.getTime() - d * 864e5);
-      const hour = pickW(r, [[6, 60], [13, 8], [18, 25], [21, 7]] as [number, number][]);
+      const weigh = activity === "weightmgmt";
+      const hour = weigh ? 6 : pickW(r, [[6, 60], [13, 8], [18, 25], [21, 7]] as [number, number][]);
       date.setHours(hour, Math.floor(r() * 50), 0, 0);
       const km0 = KM[activity];
       const km = km0 ? Math.round((km0[0] + r() * (km0[1] - km0[0])) * 10) / 10 : undefined;
-      const min = km0 && km ? Math.round(km * km0[2] * (0.88 + r() * 0.24)) : Math.round(25 + r() * 50);
+      const min = km0 && km ? Math.round(km * km0[2] * (0.88 + r() * 0.24)) : weigh ? 2 : activity === "skipping" ? Math.round(10 + r() * 20) : Math.round(25 + r() * 50);
+      // what else the sport counts: steps on foot and stairs, skips with a rope, body weight at a weigh-in
+      const has = byId(activity).metrics as string[];
+      const steps = has.includes("steps") ? Math.round(km ? km * (activity === "hike" ? 1500 : 1350) * (0.95 + r() * 0.1) : min * (80 + r() * 20)) : undefined;
+      const skips = has.includes("count") ? Math.round(min * (90 + r() * 30)) : undefined;
+      const kg = weigh ? Math.round((74.5 - ((365 - d) / 365) * 3.6 + (r() - 0.5) * 0.9) * 10) / 10 : undefined;
       const hilly = ["hillrun", "trail", "hike"].includes(activity);
       const elev = hilly ? Math.round(200 + r() * 1600) : activity === "cycle" ? Math.round(100 + r() * 500) : activity === "run" ? Math.round(10 + r() * 70) : 0;
       const shoes = ["run", "hillrun", "trail", "walk", "hike"].includes(activity);
       const gear = [
         ...(shoes ? [pickW(r, [["g-pegasus", 5], ["g-nitro", 3], ["g-speedcross", activity === "run" ? 1 : 5]] as [string, number][])] : []),
         ...(activity === "cycle" ? [r() < 0.75 ? "g-domane" : "g-hybrid"] : []),
-        ...(activity !== "yoga" && r() < 0.7 ? [WATCH.id] : []),
+        ...(activity !== "yoga" && !weigh && r() < 0.7 ? [WATCH.id] : []),
       ];
-      const people = r() < 0.4 ? [pickW(r, PEOPLE.map((p) => [p.id, p.count] as [string, number]))] : [];
+      const people = !weigh && r() < 0.4 ? [pickW(r, PEOPLE.map((p) => [p.id, p.count] as [string, number]))] : [];
       if (people.length && r() < 0.25) { const p2 = pickW(r, PEOPLE.map((p) => [p.id, p.count] as [string, number])); if (!people.includes(p2)) people.push(p2); }
       const pool = tagsFor(activity);
-      const tags = [...new Set(Array.from({ length: 1 + Math.floor(r() * 3) }, () => pool[Math.floor(r() * pool.length)]))];
+      const tags = weigh ? [] : [...new Set(Array.from({ length: 1 + Math.floor(r() * 3) }, () => pool[Math.floor(r() * pool.length)]))];
       const feel = pickW(r, [[1, 2], [2, 4], [3, 10], [4, 34], [5, 30]] as [1 | 2 | 3 | 4 | 5, number][]);
       const marks = [r() < 0.1 ? "Favorite" : "", r() < 0.04 ? "Personal best" : "", r() < 0.02 ? "Injury" : "", feel <= 2 && r() < 0.5 ? "Bad day" : ""].filter(Boolean);
       const imgs = PHOTO_POOL[activity];
-      const photos = Array.from({ length: r() < 0.45 ? 0 : 1 + Math.floor(r() * 3) }, () => imgs[Math.floor(r() * imgs.length)]);
+      const photos = imgs.length ? Array.from({ length: r() < 0.45 ? 0 : 1 + Math.floor(r() * 3) }, () => imgs[Math.floor(r() * imgs.length)]) : [];
       const titles = TITLES[activity];
       out.push({ id: `r${out.length}`, date, activity, title: titles[Math.floor(r() * titles.length)], km, min, elev, place: PLACES[activity][Math.floor(r() * PLACES[activity].length)],
-        gear, people, tags, feel, marks, goal: GOAL_OF[activity], photos, videos: r() < 0.12 ? 1 : 0 });
+        gear, people, tags, feel, marks, goal: GOAL_OF[activity], photos, videos: imgs.length && r() < 0.12 ? 1 : 0, steps, skips, kg });
     }
   }
   return out.reverse(); // newest first
@@ -101,16 +108,17 @@ const gearName = (id: string) => (id === WATCH.id ? WATCH.name : GEAR.find((g) =
 const gearImg = (id: string) => (id === WATCH.id ? undefined : GEAR.find((g) => g.id === id)?.img);
 const person = (id: string) => PEOPLE.find((p) => p.id === id);
 
+// the order every list follows: Search's grid, Explore, the filter and an item's Overview
 export const CATS: { id: CatId; label: string; one: string; Icon: typeof Tag; sport?: string }[] = [
   { id: "activities", label: "Activities", one: "Activity", Icon: Sneaker, sport: "run" },
+  { id: "time", label: "Time of day", one: "Time of day", Icon: SunHorizon },
   { id: "locations", label: "Locations", one: "Location", Icon: MapPin },
+  { id: "feel", label: "How you felt", one: "Mood", Icon: Smiley },
+  { id: "marks", label: "Marked days", one: "Marked day", Icon: Star },
   { id: "tags", label: "Tags", one: "Tag", Icon: Tag },
   { id: "gear", label: "Gear", one: "Gear", Icon: Watch },
-  { id: "people", label: "People", one: "Person", Icon: Users },
-  { id: "goals", label: "Goals", one: "Goal", Icon: Target },
-  { id: "marks", label: "Marked days", one: "Marked day", Icon: Star },
-  { id: "feel", label: "How you felt", one: "Mood", Icon: Smiley },
-  { id: "time", label: "Time of day", one: "Time of day", Icon: SunHorizon },
+  { id: "people", label: "With whom", one: "Person", Icon: Users },
+  { id: "goals", label: "Linked goals", one: "Goal", Icon: Target },
 ];
 export const catOf = (id: CatId) => CATS.find((c) => c.id === id)!;
 
@@ -177,3 +185,31 @@ let recent: { cat: CatId; key: string }[] = [{ cat: "locations", key: "Chithra K
 export const recentSearches = () => recent;
 export function rememberSearch(cat: CatId, key: string) { recent = [{ cat, key }, ...recent.filter((x) => !(x.cat === cat && x.key === key))].slice(0, 6); }
 export const clearRecent = () => { recent = []; };
+
+/* ---------- the outside filter: any of the picks within a category, every category at once ---------- */
+export type Picks = Partial<Record<CatId, string[]>>;
+export const pickCount = (f: Picks) => Object.values(f).reduce((n, v) => n + (v?.length ?? 0), 0);
+export const fitsPicks = (r: Rec, f: Picks, skip?: CatId) =>
+  (Object.entries(f) as [CatId, string[]][]).every(([c, keys]) => c === skip || !keys.length || keys.some((k) => matches(r, c, k)));
+
+/* ---------- the six analytics metrics, and which sports count each (the activity list's own metrics) ---------- */
+export type AMetric = "distance" | "duration" | "sessions" | "steps" | "skips" | "weight";
+export const AMETRICS: { id: AMetric; label: string; unit: string; of: string; avg?: boolean }[] = [
+  { id: "distance", label: "Distance", unit: "km", of: "distance" },
+  { id: "duration", label: "Duration", unit: "h", of: "duration" },
+  { id: "sessions", label: "Sessions", unit: "", of: "sessions" },
+  { id: "steps", label: "Steps", unit: "steps", of: "steps" },
+  { id: "skips", label: "Skips", unit: "skips", of: "count" },
+  { id: "weight", label: "Body weight", unit: "kg", of: "weight", avg: true },
+];
+export const counts = (activity: string, m: AMetric) => (byId(activity).metrics as string[]).includes(AMETRICS.find((x) => x.id === m)!.of);
+export function valueOf(r: Rec, m: AMetric) {
+  switch (m) {
+    case "distance": return r.km ?? 0;
+    case "duration": return r.min / 60;
+    case "sessions": return 1;
+    case "steps": return r.steps ?? 0;
+    case "skips": return r.skips ?? 0;
+    case "weight": return r.kg ?? 0;
+  }
+}
