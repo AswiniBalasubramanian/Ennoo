@@ -6,7 +6,7 @@ import { Sheet } from "../sheet";
 import { byId } from "../data";
 import { takeSearch } from "../searchIntent";
 import { RECORDS, CATS, itemsOf, openCategory, openItem, recentSearches, clearRecent, itemFor, catOf, matches, fitsPicks, pickCount, type CatId, type Picks, type Item } from "../browse";
-import { ItemVisual, RecordRow } from "./Browse";
+import { ItemVisual, RecordList, UNITS_OF } from "./Browse";
 
 /*
   Three ways in:
@@ -80,6 +80,7 @@ export default function Search({ go }: { go: (r: Route) => void }) {
   const [sheet, setSheet] = useState(false);
   const [recent, setRecent] = useState(recentSearches);
   const [more, setMore] = useState(SHOW);
+  const sizes = useMemo(() => Object.fromEntries(CATS.map((c) => [c.id, UNITS_OF(c.id, itemsOf(c.id).filter((x) => x.count > 0).length)])) as Record<CatId, string>, []);
   const t = q.trim().toLowerCase();
   const nPicks = pickCount(picks);
   const filtered = nPicks > 0;
@@ -145,9 +146,15 @@ export default function Search({ go }: { go: (r: Route) => void }) {
             <div className="sec"><h2 className="h2">Browse by</h2></div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8 }}>
               {CATS.map(({ id, label, Icon, sport }) => (
-                <button key={id} type="button" onClick={() => { openCategory(id); go("browse"); }}
-                  style={{ display: "grid", justifyItems: "center", alignContent: "center", gap: 8, minHeight: 92, padding: "14px 4px", borderRadius: 18, background: "#fff", border: "1px solid var(--line)", fontSize: 13.5, fontWeight: 560 }}>
-                  {sport ? <SportIcon Icon={byId(sport).Icon} size={28} /> : <span style={{ color: "var(--blue)", display: "grid" }}><Icon size={28} weight="duotone" /></span>}{label}
+                <button key={id} type="button" onClick={() => { openCategory(id); go("browse"); }} aria-label={`${label}, ${sizes[id]}`}
+                  style={{ display: "grid", alignContent: "space-between", justifyItems: "start", gap: 12, minHeight: 100, padding: "12px 9px 11px 11px", borderRadius: 18, background: "#fff", border: "1px solid var(--line)", textAlign: "left" }}>
+                  <span style={{ width: 38, height: 38, borderRadius: 12, background: "var(--blue-50)", color: "var(--blue)", display: "grid", placeItems: "center" }}>
+                    {sport ? <SportIcon Icon={byId(sport).Icon} size={22} /> : <Icon size={22} weight="duotone" />}
+                  </span>
+                  <span>
+                    <span style={{ display: "block", fontSize: 13.5, fontWeight: 620, lineHeight: 1.2, whiteSpace: "nowrap", letterSpacing: "-0.01em" }}>{label}</span>
+                    <span className="cap num" style={{ display: "block", marginTop: 2, letterSpacing: 0 }}>{sizes[id]}</span>
+                  </span>
                 </button>
               ))}
             </div>
@@ -162,7 +169,7 @@ export default function Search({ go }: { go: (r: Route) => void }) {
           <>
             {explore.length > 0 && (
               <>
-                <div className="sec"><h2 className="h2">Explore</h2></div>
+                <div className="sec"><h2 className="h2">Explore</h2><span className="cap">Open for overview, analytics and records</span></div>
                 <div className="card" style={{ padding: "4px 16px" }}>
                   {explore.map(({ cat, it }, i) => (
                     <button key={cat + it.key} type="button" onClick={() => openIt(cat, it.key)} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left", padding: "10px 0", borderTop: i ? "1px solid var(--line)" : "none" }}>
@@ -179,11 +186,9 @@ export default function Search({ go }: { go: (r: Route) => void }) {
             )}
             {recs.length > 0 && (
               <>
-                <div className="sec"><h2 className="h2">Records</h2><span className="cap num">{recs.length.toLocaleString("en-IN")}</span></div>
-                <div style={{ display: "grid", gap: 10 }}>
-                  {recs.slice(0, more).map((r) => <RecordRow key={r.id} r={r} onOpen={() => go("summary")} />)}
-                  {recs.length > more && <button type="button" className="btn btn-soft" style={{ width: "100%" }} onClick={() => setMore(more + SHOW)}>Show more ({recs.length - more} left)</button>}
-                </div>
+                <div className="sec" style={{ marginBottom: -4 }}><h2 className="h2">Records</h2><span className="cap num">{filtered ? `${plural(recs.length, "record")} match` : plural(recs.length, "record")}</span></div>
+                <RecordList recs={recs.slice(0, more)} onOpen={() => go("summary")} />
+                {recs.length > more && <button type="button" className="btn btn-soft" style={{ width: "100%", marginTop: 12 }} onClick={() => setMore(more + SHOW)}>Show {Math.min(SHOW, recs.length - more)} more</button>}
               </>
             )}
           </>

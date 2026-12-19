@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, MagnifyingGlass, CaretRight, CaretDown, CaretUp, MapPin, CalendarBlank, Images, VideoCamera, ListBullets, ImageSquare, Clock, Mountains, ArrowsDownUp, Play, X, DownloadSimple, ShareNetwork, ArrowUpRight, Footprints, Scales, ChartBar } from "@phosphor-icons/react";
+import { ArrowLeft, MagnifyingGlass, CaretRight, CaretDown, CaretUp, MapPin, CalendarBlank, Images, VideoCamera, ListBullets, ImageSquare, Clock, Mountains, ArrowsDownUp, Play, X, DownloadSimple, ShareNetwork, ArrowUpRight, Footprints, Scales } from "@phosphor-icons/react";
 import { StatusBar, SportIcon, type Route } from "../components";
 import { byId } from "../data";
 import { goalPhoto } from "./Onboarding";
@@ -14,6 +14,7 @@ const records = (n: number) => plural(n, "record");
 const tile = { border: "1px solid var(--line)", borderRadius: 16, background: "#fff" } as const;
 
 /* an item's picture: a photo, a sport icon, a person's initial, a mood face or an icon */
+export const UNITS_OF = (c: CatId, n: number) => `${n} ${UNITS[c][n === 1 ? 0 : 1]}`;
 export function ItemVisual({ it, size = 44, round }: { it: Item; size?: number; round?: boolean }) {
   const box = { width: size, height: size, flex: "none", borderRadius: round ? "50%" : Math.round(size * 0.28), display: "grid", placeItems: "center", overflow: "hidden" } as const;
   if (it.img) return <span style={{ ...box, background: "var(--bg)" }}><img src={it.img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /></span>;
@@ -45,47 +46,75 @@ function Picker<T extends string>({ value, options, onChange, label, Icon, wide 
       {Icon && <Icon size={wide ? 18 : 15} style={{ position: "absolute", left: wide ? 14 : 12, pointerEvents: "none" }} aria-hidden />}
       <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}
         style={{ appearance: "none", WebkitAppearance: "none", border: 0, background: "transparent", color: "inherit", font: "inherit", fontSize: wide ? 15 : 13, fontWeight: 600,
-          height: "100%", width: "100%", padding: `0 ${wide ? 38 : 30}px 0 ${Icon ? (wide ? 42 : 32) : 14}px`, cursor: "pointer" }}>
+          height: "100%", width: "100%", padding: `0 ${wide ? 38 : 26}px 0 ${Icon ? (wide ? 42 : 30) : 12}px`, cursor: "pointer" }}>
         {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
-      <CaretDown size={14} weight="bold" style={{ position: "absolute", right: wide ? 15 : 11, pointerEvents: "none" }} aria-hidden />
+      <CaretDown size={wide ? 14 : 12} weight="bold" style={{ position: "absolute", right: wide ? 15 : 10, pointerEvents: "none" }} aria-hidden />
     </label>
   );
 }
 
 /* ---------- a record's numbers, in the sport's own terms ---------- */
-function mainValue(r: Rec) {
-  if (r.kg) return `${fmtN(r.kg)} kg`;
-  if (r.km) return `${fmtN(r.km)} km`;
-  if (r.skips) return `${fmtN(r.skips)} skips`;
-  return `${r.min} min`;
+function mainParts(r: Rec): [string, string] {
+  if (r.kg) return [fmtN(r.kg), "kg"];
+  if (r.km) return [fmtN(r.km), "km"];
+  if (r.skips) return [fmtN(r.skips), "skips"];
+  return [String(r.min), "min"];
 }
-const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-export function RecordRow({ r, onOpen }: { r: Rec; onOpen: () => void }) {
+const when = (d: Date) => `${d.toLocaleDateString("en-GB", { weekday: "short" })} ${d.getDate()} ${d.toLocaleDateString("en-GB", { month: "short" }).slice(0, 3)} · ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+export function RecordRow({ r, onOpen, first }: { r: Rec; onOpen: () => void; first?: boolean }) {
   const A = byId(r.activity);
   const thumb = r.photos[0] ?? (r.kg ? undefined : goalPhoto(r.activity).src);
+  const [v, u] = mainParts(r);
+  const bits = [
+    !r.kg && (r.km || r.skips) ? <><Clock size={12} aria-hidden />{r.min} min</> : null,
+    r.elev > 0 ? <><Mountains size={12} aria-hidden />{fmtN(r.elev)} m</> : null,
+    r.steps ? <><Footprints size={12} aria-hidden />{fmtN(r.steps)}</> : null,
+    r.kg ? <><Scales size={12} aria-hidden />Weigh-in</> : null,
+  ].filter(Boolean).slice(0, 2);
   return (
-    <button type="button" onClick={onOpen} aria-label={`${r.title}, ${A.name}, ${r.date.toDateString()}, ${mainValue(r)}`}
-      style={{ ...tile, display: "flex", alignItems: "center", gap: 12, padding: 12, textAlign: "left", width: "100%" }}>
-      <span style={{ width: 80, flex: "none", paddingRight: 10, borderRight: "1px solid var(--line)" }}>
-        <b style={{ display: "block", fontSize: 13.5, whiteSpace: "nowrap" }}>{r.date.getDate()} {MON[r.date.getMonth()]} {String(r.date.getFullYear()).slice(2)}</b>
-        <span className="cap" style={{ display: "block" }}>{r.date.toLocaleDateString("en-GB", { weekday: "long" })}</span>
-        <span className="cap num" style={{ display: "block", letterSpacing: 0 }}>{r.date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
+    <button type="button" onClick={onOpen} aria-label={`${r.title}, ${A.name}, ${r.date.toDateString()}, ${v} ${u}`}
+      style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", textAlign: "left", width: "100%", borderTop: first ? "none" : "1px solid var(--line)" }}>
+      <span style={{ position: "relative", width: 54, height: 54, flex: "none" }}>
+        {thumb ? <img src={thumb} alt="" style={{ width: 54, height: 54, borderRadius: 14, objectFit: "cover", display: "block" }} />
+          : <span style={{ width: 54, height: 54, borderRadius: 14, background: "var(--blue-50)", display: "grid", placeItems: "center" }}><SportIcon Icon={A.Icon} size={26} /></span>}
+        {thumb && <span aria-hidden style={{ position: "absolute", right: -5, bottom: -5, width: 24, height: 24, borderRadius: "50%", background: "#fff", boxShadow: "0 0 0 2px #fff, 0 1px 4px rgba(11,18,32,0.18)", display: "grid", placeItems: "center" }}><SportIcon Icon={A.Icon} size={14} /></span>}
       </span>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden" }}><SportIcon Icon={A.Icon} size={16} /><span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{r.title}</span></span>
-        <b className="num" style={{ display: "block", fontSize: 20, letterSpacing: 0, marginTop: 2 }}>{mainValue(r)}</b>
-        <span className="cap num" style={{ display: "flex", flexWrap: "wrap", columnGap: 10, letterSpacing: 0 }}>
-          {!r.kg && (r.km || r.skips) && <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}><Clock size={12} aria-hidden />{r.min} min</span>}
-          {r.elev > 0 && <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}><Mountains size={12} aria-hidden />{fmtN(r.elev)} m</span>}
-          {r.steps && <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}><Footprints size={12} aria-hidden />{fmtN(r.steps)}</span>}
-          {r.kg && <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}><Scales size={12} aria-hidden />Weigh-in</span>}
-        </span>
+        <span style={{ display: "block", fontSize: 15, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.title}</span>
+        <span className="cap num" style={{ display: "block", letterSpacing: 0, marginTop: 1 }}>{when(r.date)}</span>
+        {bits.length > 0 && <span className="cap num" style={{ display: "flex", columnGap: 10, letterSpacing: 0, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden" }}>
+          {bits.map((b, i) => <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>{b}</span>)}
+        </span>}
       </span>
-      {thumb ? <img src={thumb} alt="" style={{ width: 58, height: 58, borderRadius: 12, objectFit: "cover", flex: "none" }} />
-        : <span style={{ width: 58, height: 58, borderRadius: 12, flex: "none", background: "var(--blue-50)", display: "grid", placeItems: "center" }}><SportIcon Icon={A.Icon} size={26} /></span>}
-      <CaretRight size={16} color="var(--gray-2)" aria-hidden />
+      <span style={{ textAlign: "right", flex: "none" }}>
+        <b className="num" style={{ display: "block", fontSize: 19, letterSpacing: 0, lineHeight: 1.1 }}>{v}</b>
+        <span className="cap">{u}</span>
+      </span>
+      <CaretRight size={15} color="var(--gray-2)" aria-hidden />
     </button>
+  );
+}
+/* records as one list: by month when they run in date order */
+export function RecordList({ recs, onOpen, byMonth = true }: { recs: Rec[]; onOpen: (r: Rec) => void; byMonth?: boolean }) {
+  const groups = byMonth
+    ? recs.reduce<{ key: string; label: string; items: Rec[] }[]>((acc, r) => {
+        const key = `${r.date.getFullYear()}-${r.date.getMonth()}`, last = acc[acc.length - 1];
+        if (last && last.key === key) last.items.push(r); else acc.push({ key, label: r.date.toLocaleDateString("en-GB", { month: "long", year: "numeric" }), items: [r] });
+        return acc;
+      }, [])
+    : [{ key: "all", label: "", items: recs }];
+  return (
+    <>
+      {groups.map((g) => (
+        <section key={g.key} style={{ marginTop: 14 }} aria-label={g.label || "Records"}>
+          {g.label && <h3 style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: 14, fontWeight: 650, color: "var(--gray)", margin: "0 2px 6px" }}>{g.label}<span className="num" style={{ fontWeight: 500 }}>{records(g.items.length)}</span></h3>}
+          <div style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 18, padding: "0 14px" }}>
+            {g.items.map((r, i) => <RecordRow key={r.id} r={r} first={i === 0} onOpen={() => onOpen(r)} />)}
+          </div>
+        </section>
+      ))}
+    </>
   );
 }
 
@@ -141,7 +170,8 @@ export function BrowseList({ go }: { go: (r: Route) => void }) {
 
 /* ---------- dates: 7 days, 1, 3, 6 months, a year, all time or your own dates ---------- */
 type Span = "7d" | "1m" | "3m" | "6m" | "1y" | "all" | "custom";
-const SPANS: [Span, string][] = [["7d", "Last 7 days"], ["1m", "Last month"], ["3m", "Last 3 months"], ["6m", "Last 6 months"], ["1y", "Last year"], ["all", "All time"], ["custom", "Custom dates"]];
+const SPANS: [Span, string][] = [["7d", "7 days"], ["1m", "1 month"], ["3m", "3 months"], ["6m", "6 months"], ["1y", "1 year"], ["all", "All time"], ["custom", "Custom"]];
+const SPAN_TEXT: Record<Span, string> = { "7d": "last 7 days", "1m": "last month", "3m": "last 3 months", "6m": "last 6 months", "1y": "last year", all: "all time", custom: "these dates" };
 type Dates = { span: Span; from: string; to: string };
 const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -156,9 +186,9 @@ function bounds({ span, from, to }: Dates, recs: Rec[]) {
 function DatePick({ value, onChange }: { value: Dates; onChange: (d: Dates) => void }) {
   return (
     <>
-      <Picker wide label="Dates" value={value.span} onChange={(span) => onChange({ ...value, span })} options={SPANS} Icon={CalendarBlank} />
+      <Picker label="Dates" value={value.span} onChange={(span) => onChange({ ...value, span })} options={SPANS} Icon={CalendarBlank} />
       {value.span === "custom" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10, flexBasis: "100%" }}>
           {(["from", "to"] as const).map((k) => (
             <label key={k} style={{ display: "grid", gap: 4 }}>
               <span className="cap">{k === "from" ? "From" : "To"}</span>
@@ -268,8 +298,8 @@ function Overview({ it, cat, recs, onOpen, onMemories }: { it: Item; cat: CatId;
     if (c === "tags") return (
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         {list.map((x) => (
-          <button key={x.key} type="button" onClick={() => go(x.key)} style={{ height: 36, padding: "0 13px", borderRadius: 999, border: "1px solid var(--line)", background: "#fff", display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13.5, fontWeight: 500 }}>
-            {x.label} · <span className="num" style={{ letterSpacing: 0 }}>{x.count}</span>
+          <button key={x.key} type="button" onClick={() => go(x.key)} style={{ height: 36, padding: "0 6px 0 13px", borderRadius: 999, background: "#F4F6FA", display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13.5, fontWeight: 550 }}>
+            {x.label}<span className="num" style={{ letterSpacing: 0, minWidth: 24, height: 24, padding: "0 7px", borderRadius: 999, background: "#fff", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 650, color: "var(--gray)" }}>{x.count}</span>
           </button>
         ))}
       </div>
@@ -277,7 +307,7 @@ function Overview({ it, cat, recs, onOpen, onMemories }: { it: Item; cat: CatId;
     if (c === "people" && list.length > 2) return (
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
         {list.map((x) => (
-          <button key={x.key} type="button" onClick={() => go(x.key)} style={{ ...tile, padding: "12px 6px", display: "grid", justifyItems: "center", gap: 4 }} aria-label={`${x.label}, ${records(x.count)}`}>
+          <button key={x.key} type="button" onClick={() => go(x.key)} style={{ ...soft, padding: "12px 6px", display: "grid", justifyItems: "center", gap: 4 }} aria-label={`${x.label}, ${records(x.count)}`}>
             <ItemVisual it={x} size={38} round /><span style={{ fontSize: 14, fontWeight: 600 }}>{x.label}</span><span className="num cap" style={{ letterSpacing: 0 }}>{x.count}</span>
           </button>
         ))}
@@ -326,8 +356,8 @@ function Overview({ it, cat, recs, onOpen, onMemories }: { it: Item; cat: CatId;
         <Section title="Memories">
           <div style={{ display: "grid", gridTemplateColumns: `repeat(${mem.length}, 1fr)`, gap: 8 }}>
             {mem.map(([I, n, l]) => (
-              <button key={l} type="button" onClick={onMemories} style={{ ...tile, padding: "14px 16px", display: "flex", alignItems: "center", gap: 12, textAlign: "left" }} aria-label={`${plural(n, l.toLowerCase())}, open the gallery`}>
-                <span style={{ width: 44, height: 44, borderRadius: 12, background: "var(--blue-50)", color: BLUE, display: "grid", placeItems: "center" }}><I size={22} /></span>
+              <button key={l} type="button" onClick={onMemories} style={{ ...soft, padding: "14px 16px", display: "flex", alignItems: "center", gap: 12, textAlign: "left" }} aria-label={`${plural(n, l.toLowerCase())}, open the gallery`}>
+                <span style={{ width: 44, height: 44, borderRadius: 12, background: "#fff", color: BLUE, display: "grid", placeItems: "center" }}><I size={22} /></span>
                 <span style={{ flex: 1 }}><b className="num" style={{ display: "block", fontSize: 19, letterSpacing: 0 }}>{n}</b><span className="cap">{n === 1 ? l : `${l}s`}</span></span>
                 <CaretRight size={15} color="var(--gray-2)" aria-hidden />
               </button>
@@ -344,7 +374,7 @@ function Rows({ items, onOpen, round }: { items: Item[]; onOpen: (key: string) =
   return (
     <div style={{ display: "grid", gap: 8 }}>
       {items.map((x) => (
-        <button key={x.key} type="button" onClick={() => onOpen(x.key)} style={{ ...tile, display: "flex", alignItems: "center", gap: 12, padding: "8px 14px 8px 8px", textAlign: "left" }}>
+        <button key={x.key} type="button" onClick={() => onOpen(x.key)} style={{ ...soft, display: "flex", alignItems: "center", gap: 12, padding: "8px 14px 8px 8px", textAlign: "left" }}>
           <ItemVisual it={x} size={40} round={round} />
           <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{x.label}</span>
           <span className="cap" style={{ fontSize: 13.5 }}>{records(x.count)}</span>
@@ -354,19 +384,25 @@ function Rows({ items, onOpen, round }: { items: Item[]; onOpen: (key: string) =
   );
 }
 
-/* tiles that fit what is there: one or two lie wide, with the count at the end; more share a row */
+/* tiles that fit what is there: one or two lie wide, more share a row; a thin bar compares them */
+const soft = { background: "#F4F6FA", borderRadius: 16 } as const;
+function Share({ n, max }: { n: number; max: number }) {
+  return <span aria-hidden style={{ display: "block", height: 4, borderRadius: 4, background: "#E3E8F0", overflow: "hidden", width: "100%" }}><span style={{ display: "block", height: "100%", width: `${Math.max(6, (n / max) * 100)}%`, background: BLUE, borderRadius: 4 }} /></span>;
+}
 function Tiles({ items, onOpen, sport }: { items: Item[]; onOpen: (key: string) => void; sport?: boolean }) {
+  const max = Math.max(...items.map((x) => x.count), 1);
   const icon = (x: Item, s: number) => sport ? <SportIcon Icon={byId(x.key).Icon} size={s} /> : x.feelImg ? <img src={x.feelImg} alt="" style={{ width: s + 4, height: s + 4 }} /> : x.Icon ? <x.Icon size={s} color={BLUE} /> : null;
   if (items.length <= 2) return (
     <div style={{ display: "grid", gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`, gap: 8 }}>
       {items.map((x) => (
         <button key={x.key} type="button" onClick={() => onOpen(x.key)} aria-label={`${x.label}, ${records(x.count)}`}
-          style={{ ...tile, padding: "12px 14px", display: "flex", alignItems: "center", gap: 10, textAlign: "left" }}>
-          <span style={{ width: 40, height: 40, borderRadius: 12, background: "var(--blue-50)", display: "grid", placeItems: "center", flex: "none" }}>{icon(x, 22)}</span>
+          style={{ ...soft, padding: "12px 14px", display: "flex", alignItems: "center", gap: 12, textAlign: "left" }}>
+          <span style={{ width: 40, height: 40, borderRadius: 12, background: "#fff", display: "grid", placeItems: "center", flex: "none" }}>{icon(x, 22)}</span>
           <span style={{ flex: 1, minWidth: 0 }}>
             <span style={{ display: "block", fontSize: 14.5, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{x.label}</span>
             <span className="cap num" style={{ letterSpacing: 0 }}>{records(x.count)}</span>
           </span>
+          <CaretRight size={15} color="var(--gray-2)" aria-hidden />
         </button>
       ))}
     </div>
@@ -376,10 +412,11 @@ function Tiles({ items, onOpen, sport }: { items: Item[]; onOpen: (key: string) 
     <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 6 }}>
       {items.map((x) => (
         <button key={x.key} type="button" onClick={() => onOpen(x.key)} aria-label={`${x.label}, ${records(x.count)}`}
-          style={{ ...tile, padding: "11px 2px", display: "grid", justifyItems: "center", gap: 3 }}>
+          style={{ ...soft, padding: "12px 8px 10px", display: "grid", justifyItems: "center", gap: 3 }}>
           {icon(x, 24)}
-          <b className="num" style={{ fontSize: 17, letterSpacing: 0, marginTop: 2 }}>{x.count}</b>
-          <span className="cap" style={{ fontSize: cols > 4 ? 11 : 11.5, textAlign: "center", lineHeight: 1.2, maxWidth: "100%", padding: "0 2px", overflowWrap: "anywhere" }}>{x.label}</span>
+          <b className="num" style={{ fontSize: 18, letterSpacing: 0, marginTop: 3 }}>{x.count}</b>
+          <span className="cap" style={{ fontSize: cols > 4 ? 11 : 11.5, textAlign: "center", lineHeight: 1.2, maxWidth: "100%", overflowWrap: "anywhere", minHeight: 14 }}>{x.label}</span>
+          <span style={{ width: "100%", marginTop: 5 }}><Share n={x.count} max={max} /></span>
         </button>
       ))}
     </div>
@@ -398,7 +435,7 @@ function bucketsOf(start: Date, end: Date): Bucket[] {
     // weeks start on Monday
     let d = dayStart(start); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
     for (; d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7))
-      out.push({ from: d, to: new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7), label: d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) });
+      out.push({ from: d, to: new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7), label: `${d.getDate()} ${d.toLocaleDateString("en-GB", { month: "short" }).slice(0, 3)}` });
   } else {
     const years = start.getFullYear() !== end.getFullYear();
     for (let d = new Date(start.getFullYear(), start.getMonth(), 1); d <= end; d = new Date(d.getFullYear(), d.getMonth() + 1, 1))
@@ -436,36 +473,37 @@ function Analytics({ cat, recs, dates, setDates }: { cat: CatId; recs: Rec[]; da
     return { ...b, n: rs.length, v: m.avg ? (rs.length ? sum / rs.length : NaN) : sum };
   });
   const total = inR.reduce((n, r) => n + valueOf(r, m.id), 0);
-  const stats: [string, string][] = m.avg
-    ? inR.length ? [["Latest", fmtM(m.id, inR[0].kg ?? 0)], ["Change", `${(inR[0].kg ?? 0) - (inR[inR.length - 1].kg ?? 0) > 0 ? "+" : ""}${fmtM(m.id, (inR[0].kg ?? 0) - (inR[inR.length - 1].kg ?? 0))}`], ["Weigh-ins", fmtN(inR.length)]] : []
-    : m.id === "sessions" ? [["Sessions", fmtN(inR.length)], ["Per week", fmtN(Math.round((inR.length / Math.max(1, (end.getTime() - start.getTime()) / (7 * 864e5))) * 10) / 10)], ["Active days", fmtN(new Set(inR.map((r) => r.date.toDateString())).size)]]
-    : [["Total", `${fmtM(m.id, total)}${m.unit === "steps" || m.unit === "skips" ? ` ${m.unit}` : ""}`], ["Per session", inR.length ? fmtM(m.id, total / inR.length) : "–"], ["Sessions", fmtN(inR.length)]];
+  const weeks = Math.max(1, (end.getTime() - start.getTime()) / (7 * 864e5));
+  const kg0 = inR[inR.length - 1]?.kg ?? 0, kg1 = inR[0]?.kg ?? 0;
+  const unitWord = m.id === "duration" ? "hours" : m.id === "sessions" ? (inR.length === 1 ? "session" : "sessions") : m.unit;
+  // one number carries the card; two quiet facts sit under it
+  const head: { label: string; value: string; unit: string; facts: [string, string][] } = m.avg
+    ? { label: "Latest weigh-in", value: fmtN(kg1), unit: "kg", facts: [[`${kg1 - kg0 > 0 ? "+" : ""}${fmtN(Math.round((kg1 - kg0) * 10) / 10)} kg`, "since the first"], [fmtN(inR.length), inR.length === 1 ? "weigh-in" : "weigh-ins"]] }
+    : m.id === "sessions" ? { label: "Sessions", value: fmtN(inR.length), unit: unitWord, facts: [[fmtN(Math.round((inR.length / weeks) * 10) / 10), "a week"], [fmtN(new Set(inR.map((r) => r.date.toDateString())).size), "active days"]] }
+    : { label: `Total ${m.label.toLowerCase()}`, value: fmtM(m.id, total, true), unit: unitWord, facts: [[inR.length ? `${fmtM(m.id, total / inR.length, true)} ${m.id === "duration" ? "h" : m.unit}` : "–", "per session"], [fmtN(inR.length), inR.length === 1 ? "session" : "sessions"]] };
+  const range = SPAN_TEXT[dates.span];
   return (
     <>
-      <div role="radiogroup" aria-label="Metric" style={{ display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none", margin: "0 -20px 12px", padding: "0 20px" }}>
-        {avail.map((x) => (
-          <button key={x.id} type="button" role="radio" aria-checked={x.id === m.id} onClick={() => { setMetric(x.id); setSel([]); }}
-            style={{ flex: "none", height: 38, padding: "0 15px", borderRadius: 999, fontSize: 14, fontWeight: x.id === m.id ? 650 : 500, background: x.id === m.id ? "var(--ink)" : "#fff", color: x.id === m.id ? "#fff" : "var(--ink)", border: `1px solid ${x.id === m.id ? "var(--ink)" : "var(--line)"}` }}>{x.label}</button>
-        ))}
+      <div role="radiogroup" aria-label="Metric" style={{ display: "flex", gap: 6, overflowX: "auto", scrollbarWidth: "none", margin: "0 -20px", padding: "0 20px" }}>
+        {avail.map((x) => {
+          const on = x.id === m.id;
+          return <button key={x.id} type="button" role="radio" aria-checked={on} onClick={() => { setMetric(x.id); setSel([]); }}
+            style={{ flex: "none", height: 36, padding: "0 14px", borderRadius: 999, fontSize: 14, fontWeight: on ? 650 : 500, background: on ? BLUE : "#fff", color: on ? "#fff" : "var(--ink)", border: `1px solid ${on ? BLUE : "var(--line)"}` }}>{x.label}</button>;
+        })}
       </div>
-      <DatePick value={dates} onChange={setDates} />
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 12 }}>
+        <DatePick value={dates} onChange={setDates} />
+      </div>
       {cat !== "activities" && options.length > 1 && <ActFilter options={options} sel={pick} onChange={setSel} countOf={(a) => recs.filter((r) => r.activity === a && r.date >= start && r.date <= end).length} />}
-      <div style={{ ...tile, marginTop: 14, padding: 16 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ width: 36, height: 36, borderRadius: 10, background: "var(--blue-50)", color: BLUE, display: "grid", placeItems: "center" }}><ChartBar size={20} /></span>
-          <span style={{ flex: 1 }}>
-            <h2 style={{ fontSize: 17, fontWeight: 700 }}>{m.label}</h2>
-            <span className="cap">{acts.length === 1 ? byId(acts[0]).name : `${acts.length} activities`} · {SPANS.find((s) => s[0] === dates.span)![1]}</span>
-          </span>
-        </div>
-        {!inR.length ? <p className="meta" style={{ textAlign: "center", padding: "36px 0 20px" }}>No records in these dates.</p> : (<>
-          <div style={{ display: "grid", gridTemplateColumns: `repeat(${stats.length}, 1fr)`, gap: 8, marginTop: 14 }}>
-            {stats.map(([l, v]) => (
-              <div key={l} style={{ background: "#F7F9FC", borderRadius: 12, padding: "10px 12px" }}>
-                <span className="cap" style={{ display: "block" }}>{l}</span>
-                <b className="num" style={{ fontSize: 16.5, letterSpacing: 0 }}>{v}</b>
-              </div>
-            ))}
+      <div style={{ ...tile, borderRadius: 20, marginTop: 14, padding: "18px 16px 14px" }}>
+        {!inR.length ? <p className="meta" style={{ textAlign: "center", padding: "36px 0 26px" }}>No {m.label.toLowerCase()} logged {dates.span === "all" ? "yet" : dates.span === "custom" ? "between these dates" : `in the ${range}`}. Pick wider dates to see more.</p> : (<>
+          <p className="cap" style={{ fontSize: 13.5 }}>{head.label}, {range}{acts.length === 1 && options.length > 1 ? `, ${byId(acts[0]).name.toLowerCase()}` : ""}</p>
+          <p style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 2 }}>
+            <b className="num" style={{ fontSize: 40, lineHeight: 1.1, letterSpacing: "-0.02em" }}>{head.value}</b>
+            <span style={{ fontSize: 16, fontWeight: 600, color: "var(--gray)" }}>{head.unit}</span>
+          </p>
+          <div style={{ display: "flex", gap: 18, marginTop: 6 }}>
+            {head.facts.map(([v, l]) => <span key={l} className="cap" style={{ fontSize: 13.5 }}><b className="num" style={{ color: "var(--ink)", letterSpacing: 0 }}>{v}</b> {l}</span>)}
           </div>
           {m.avg ? <LineChart pts={bks.filter((b) => !isNaN(b.v)).map((b) => ({ x: b.label, y: b.v }))} fmt={(v) => fmtM(m.id, v, true)} key={`${m.id}-${dates.span}`} />
             : <BarChart bars={bks.map((b) => ({ label: b.label, v: b.v }))} fmt={(v) => fmtM(m.id, v, true)} key={`${m.id}-${dates.span}-${acts.join()}`} />}
@@ -547,16 +585,16 @@ function Records({ cat, recs, dates, setDates, view, setView, go, onMedia }: { c
     if (last && last.key === key) last.items.push(m); else acc.push({ key, label: m.r.date.toLocaleDateString("en-GB", { month: "long", year: "numeric" }), items: [m] });
     return acc;
   }, []);
-  const sorts: [RSort, string][] = [["new", "Newest first"], ["old", "Oldest first"], ...(shown.some((r) => r.km) ? [["dist", "Longest distance"] as [RSort, string]] : []), ["time", "Longest time"]];
+  const sorts: [RSort, string][] = [["new", "Newest"], ["old", "Oldest"], ...(shown.some((r) => r.km) ? [["dist", "Farthest"] as [RSort, string]] : []), ["time", "Longest"]];
   return (
     <>
-      <DatePick value={dates} onChange={setDates} />
-      <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-        <Picker wide label="Sort" value={sort} onChange={setSort} options={sorts} Icon={ArrowsDownUp} />
-        <div role="radiogroup" aria-label="View" style={{ display: "flex", border: "1px solid var(--line)", borderRadius: 14, overflow: "hidden", flex: "none" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+        <DatePick value={dates} onChange={setDates} />
+        {view === "list" && <Picker label="Sort" value={sort} onChange={setSort} options={sorts} Icon={ArrowsDownUp} />}
+        <div role="radiogroup" aria-label="View" style={{ display: "flex", gap: 2, padding: 2, borderRadius: 999, background: "#EEF1F6", marginLeft: "auto", order: 2 }}>
           {([["list", ListBullets, "List"], ["gallery", ImageSquare, "Gallery"]] as const).map(([v, I, l]) => (
             <button key={v} type="button" role="radio" aria-checked={view === v} aria-label={l} onClick={() => setView(v)}
-              style={{ width: 52, height: 44, display: "grid", placeItems: "center", background: view === v ? BLUE : "#fff", color: view === v ? "#fff" : "var(--ink)" }}><I size={21} /></button>
+              style={{ width: 36, height: 32, borderRadius: 999, display: "grid", placeItems: "center", background: view === v ? "#fff" : "transparent", color: view === v ? BLUE : "var(--gray)", boxShadow: view === v ? "0 1px 3px rgba(11,18,32,0.12)" : "none" }}><I size={19} weight={view === v ? "bold" : "regular"} /></button>
           ))}
         </div>
       </div>
@@ -564,9 +602,9 @@ function Records({ cat, recs, dates, setDates, view, setView, go, onMedia }: { c
       {!shown.length && <p className="meta" style={{ textAlign: "center", padding: "40px 0" }}>No records in these dates.</p>}
 
       {view === "list" ? (
-        <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
-          {sorted.slice(0, more).map((r) => <RecordRow key={r.id} r={r} onOpen={() => go("summary")} />)}
-          {sorted.length > more && <button type="button" className="btn btn-soft" style={{ width: "100%" }} onClick={() => setMore(more + 20)}>Show more ({sorted.length - more} left)</button>}
+        <div style={{ marginTop: 2 }}>
+          <RecordList recs={sorted.slice(0, more)} onOpen={() => go("summary")} byMonth={sort === "new" || sort === "old"} />
+          {sorted.length > more && <button type="button" className="btn btn-soft" style={{ width: "100%", marginTop: 12 }} onClick={() => setMore(more + 20)}>Show {Math.min(20, sorted.length - more)} more</button>}
         </div>
       ) : shown.length > 0 && (
         <>
