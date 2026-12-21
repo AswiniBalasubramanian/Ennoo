@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, MagnifyingGlass, CaretRight, CaretDown, CaretUp, MapPin, CalendarBlank, Images, VideoCamera, ListBullets, ImageSquare, Clock, Mountains, ArrowsDownUp, Play, X, DownloadSimple, ShareNetwork, ArrowUpRight, Footprints, Scales } from "@phosphor-icons/react";
+import { ArrowLeft, MagnifyingGlass, CaretRight, CaretDown, CaretUp, MapPin, CalendarBlank, Images, VideoCamera, ListBullets, ImageSquare, Clock, Mountains, ArrowsDownUp, Play, X, DownloadSimple, ShareNetwork, ArrowUpRight, Footprints, Scales, ChartLine, Sneaker, Check } from "@phosphor-icons/react";
 import { StatusBar, SportIcon, type Route } from "../components";
 import { byId } from "../data";
 import { goalPhoto } from "./Onboarding";
@@ -41,7 +41,7 @@ function TopBar({ title, sub, onBack }: { title: React.ReactNode; sub?: React.Re
 /* a native select dressed as a pill, so it works with keyboards and screen readers */
 function Picker<T extends string>({ value, options, onChange, label, Icon, wide }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string; Icon?: typeof CaretDown; wide?: boolean }) {
   return (
-    <label style={{ position: "relative", display: "flex", alignItems: "center", height: wide ? 46 : 36, flex: wide ? 1 : "none", minWidth: 0,
+    <label className="pick" style={{ position: "relative", display: "flex", alignItems: "center", height: wide ? 46 : 36, flex: wide ? 1 : "none", minWidth: 0,
       borderRadius: wide ? 14 : 999, border: "1px solid var(--line)", background: wide ? "#F7F9FC" : "var(--blue-50)", color: wide ? "var(--ink)" : BLUE }}>
       {Icon && <Icon size={wide ? 18 : 15} style={{ position: "absolute", left: wide ? 14 : 12, pointerEvents: "none" }} aria-hidden />}
       <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}
@@ -64,7 +64,7 @@ function mainParts(r: Rec): [string, string] {
 const when = (d: Date) => `${d.toLocaleDateString("en-GB", { weekday: "short" })} ${d.getDate()} ${d.toLocaleDateString("en-GB", { month: "short" }).slice(0, 3)} · ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
 export function RecordRow({ r, onOpen, first }: { r: Rec; onOpen: () => void; first?: boolean }) {
   const A = byId(r.activity);
-  const thumb = r.photos[0] ?? (r.kg ? undefined : goalPhoto(r.activity).src);
+  const thumb = r.photos[0] ?? goalPhoto(r.activity).src;
   const [v, u] = mainParts(r);
   const bits = [
     !r.kg && (r.km || r.skips) ? <><Clock size={12} aria-hidden />{r.min} min</> : null,
@@ -201,23 +201,46 @@ function DatePick({ value, onChange }: { value: Dates; onChange: (d: Dates) => v
   );
 }
 
-/* ---------- activity filter: All, or any one or more of the sports here ---------- */
-function ActFilter({ options, sel, onChange, countOf }: { options: string[]; sel: string[]; onChange: (s: string[]) => void; countOf: (a: string) => number }) {
+/* ---------- activity filter: a dropdown with All, or any one or more of the sports here ---------- */
+function ActDrop({ options, sel, onChange, countOf }: { options: string[]; sel: string[]; onChange: (s: string[]) => void; countOf: (a: string) => number }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", off); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", off); document.removeEventListener("keydown", esc); };
+  }, [open]);
   const all = sel.length === 0;
   const toggle = (a: string) => { const n = sel.includes(a) ? sel.filter((x) => x !== a) : [...sel, a]; onChange(n.length === options.length ? [] : n); };
-  const chip = (on: boolean) => ({ flex: "none", height: 36, padding: "0 12px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13.5, fontWeight: on ? 650 : 500,
-    background: on ? BLUE : "#fff", color: on ? "#fff" : "var(--ink)", border: `1px solid ${on ? BLUE : "var(--line)"}` } as const);
+  const label = all ? "All activities" : sel.length === 1 ? byId(sel[0]).name : `${sel.length} activities`;
+  const box = (on: boolean) => <span aria-hidden style={{ width: 20, height: 20, borderRadius: 6, flex: "none", display: "grid", placeItems: "center", border: on ? "none" : "1.5px solid #C3C9D4", background: on ? BLUE : "#fff", color: "#fff" }}>{on && <Check size={12} weight="bold" />}</span>;
   return (
-    <div role="group" aria-label="Activities" style={{ display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none", margin: "10px -20px 0", padding: "0 20px" }}>
-      <button type="button" aria-pressed={all} onClick={() => onChange([])} style={chip(all)}>All activities</button>
-      {options.map((a) => {
-        const on = !all && sel.includes(a), A = byId(a);
-        return (
-          <button key={a} type="button" aria-pressed={on} onClick={() => toggle(a)} style={chip(on)}>
-            <SportIcon Icon={A.Icon} size={16} selected={on} />{A.name}<span className="num" style={{ opacity: 0.75, fontWeight: 500 }}>{countOf(a)}</span>
-          </button>
-        );
-      })}
+    <div ref={ref} style={{ position: "relative" }}>
+      <button type="button" className="drop-btn" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+        style={{ height: 36, padding: "0 10px 0 12px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, background: open ? "var(--blue-100)" : "var(--blue-50)", color: BLUE, border: "1px solid var(--line)" }}>
+        {all ? <Sneaker size={15} aria-hidden /> : <SportIcon Icon={byId(sel[0]).Icon} size={15} />}{label}<CaretDown size={12} weight="bold" aria-hidden style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div role="group" aria-label="Activities" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.16 }}
+            style={{ position: "absolute", top: 42, left: 0, zIndex: 20, minWidth: 236, padding: 6, borderRadius: 16, background: "#fff", boxShadow: "0 12px 32px -8px rgba(11,18,32,0.28), 0 0 0 1px rgba(11,18,32,0.06)" }}>
+            <button type="button" role="checkbox" aria-checked={all} onClick={() => onChange([])} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", height: 44, padding: "0 10px", borderRadius: 10, fontSize: 14.5, fontWeight: all ? 650 : 500, textAlign: "left" }}>
+              {box(all)}<span style={{ flex: 1 }}>All activities</span>
+            </button>
+            <span aria-hidden style={{ display: "block", height: 1, background: "var(--line)", margin: "2px 8px" }} />
+            {options.map((a) => {
+              const on = !all && sel.includes(a), A = byId(a);
+              return (
+                <button key={a} type="button" role="checkbox" aria-checked={on} onClick={() => toggle(a)} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", height: 44, padding: "0 10px", borderRadius: 10, fontSize: 14.5, fontWeight: on ? 650 : 500, textAlign: "left" }}>
+                  {box(on)}<SportIcon Icon={A.Icon} size={18} /><span style={{ flex: 1 }}>{A.name}</span><span className="cap num">{countOf(a)}</span>
+                </button>
+              );
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -339,12 +362,12 @@ function Overview({ it, cat, recs, onOpen, onMemories }: { it: Item; cat: CatId;
         <span aria-hidden style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(11,18,32,0.05) 20%, rgba(11,18,32,0.74) 100%)" }} />
         <div style={{ position: "absolute", left: 16, right: 16, bottom: 14, color: "#fff" }}>
           <div style={{ display: "flex", gap: 6, marginBottom: 10 }} aria-label={`Activities: ${sports.map((s) => s.label).join(", ")}`}>
-            {sports.slice(0, 5).map((s) => (
+            {sports.slice(0, 3).map((s) => (
               <span key={s.key} title={s.label} style={{ width: 34, height: 34, borderRadius: "50%", background: "#fff", display: "grid", placeItems: "center", boxShadow: "0 2px 8px rgba(0,0,0,0.18)" }}>
                 <SportIcon Icon={byId(s.key).Icon} size={19} />
               </span>
             ))}
-            {sports.length > 5 && <span className="num" style={{ height: 34, padding: "0 10px", borderRadius: 999, background: "rgba(255,255,255,0.22)", display: "grid", placeItems: "center", fontSize: 13, fontWeight: 650 }}>+{sports.length - 5}</span>}
+            {sports.length > 3 && <span className="num" style={{ height: 34, minWidth: 34, padding: "0 9px", borderRadius: 999, background: "rgba(255,255,255,0.9)", color: "var(--ink)", display: "grid", placeItems: "center", fontSize: 13, fontWeight: 700 }}>+{sports.length - 3}</span>}
           </div>
           <span style={{ display: "block", fontSize: 22, fontWeight: 700 }}>{records(recs.length)}</span>
           <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13.5, opacity: 0.92 }}><CalendarBlank size={14} aria-hidden />{monthYear(first) === monthYear(last) ? monthYear(last) : `${monthYear(first)} – ${monthYear(last)}`}</span>
@@ -384,13 +407,9 @@ function Rows({ items, onOpen, round }: { items: Item[]; onOpen: (key: string) =
   );
 }
 
-/* tiles that fit what is there: one or two lie wide, more share a row; a thin bar compares them */
+/* tiles that fit what is there: one or two lie wide, more share a row */
 const soft = { background: "#F4F6FA", borderRadius: 16 } as const;
-function Share({ n, max }: { n: number; max: number }) {
-  return <span aria-hidden style={{ display: "block", height: 4, borderRadius: 4, background: "#E3E8F0", overflow: "hidden", width: "100%" }}><span style={{ display: "block", height: "100%", width: `${Math.max(6, (n / max) * 100)}%`, background: BLUE, borderRadius: 4 }} /></span>;
-}
 function Tiles({ items, onOpen, sport }: { items: Item[]; onOpen: (key: string) => void; sport?: boolean }) {
-  const max = Math.max(...items.map((x) => x.count), 1);
   const icon = (x: Item, s: number) => sport ? <SportIcon Icon={byId(x.key).Icon} size={s} /> : x.feelImg ? <img src={x.feelImg} alt="" style={{ width: s + 4, height: s + 4 }} /> : x.Icon ? <x.Icon size={s} color={BLUE} /> : null;
   if (items.length <= 2) return (
     <div style={{ display: "grid", gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`, gap: 8 }}>
@@ -412,11 +431,10 @@ function Tiles({ items, onOpen, sport }: { items: Item[]; onOpen: (key: string) 
     <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: 6 }}>
       {items.map((x) => (
         <button key={x.key} type="button" onClick={() => onOpen(x.key)} aria-label={`${x.label}, ${records(x.count)}`}
-          style={{ ...soft, padding: "12px 8px 10px", display: "grid", justifyItems: "center", gap: 3 }}>
+          style={{ ...soft, padding: "12px 6px", display: "grid", justifyItems: "center", alignContent: "start", gap: 3 }}>
           {icon(x, 24)}
           <b className="num" style={{ fontSize: 18, letterSpacing: 0, marginTop: 3 }}>{x.count}</b>
-          <span className="cap" style={{ fontSize: cols > 4 ? 11 : 11.5, textAlign: "center", lineHeight: 1.2, maxWidth: "100%", overflowWrap: "anywhere", minHeight: 14 }}>{x.label}</span>
-          <span style={{ width: "100%", marginTop: 5 }}><Share n={x.count} max={max} /></span>
+          <span className="cap" lang="en" style={{ fontSize: cols > 4 ? 11 : 11.5, textAlign: "center", lineHeight: 1.2, maxWidth: "100%", hyphens: "auto", WebkitHyphens: "auto" }}>{x.label}</span>
         </button>
       ))}
     </div>
@@ -444,7 +462,7 @@ function bucketsOf(start: Date, end: Date): Bucket[] {
   return out;
 }
 function fmtM(m: AMetric, v: number, short = false) {
-  const k = (n: number) => (n >= 10000 ? `${fmtN(Math.round(n / 100) / 10)}k` : fmtN(Math.round(n)));
+  const k = (n: number) => (n >= 1000 ? `${fmtN(Math.round(n / 100) / 10)}k` : fmtN(Math.round(n)));
   switch (m) {
     case "distance": return `${fmtN(v >= 100 || short ? Math.round(v) : Math.round(v * 10) / 10)}${short ? "" : " km"}`;
     case "duration": return `${fmtN(Math.round(v * 10) / 10)}${short ? "" : " h"}`;
@@ -484,17 +502,12 @@ function Analytics({ cat, recs, dates, setDates }: { cat: CatId; recs: Rec[]; da
   const range = SPAN_TEXT[dates.span];
   return (
     <>
-      <div role="radiogroup" aria-label="Metric" style={{ display: "flex", gap: 6, overflowX: "auto", scrollbarWidth: "none", margin: "0 -20px", padding: "0 20px" }}>
-        {avail.map((x) => {
-          const on = x.id === m.id;
-          return <button key={x.id} type="button" role="radio" aria-checked={on} onClick={() => { setMetric(x.id); setSel([]); }}
-            style={{ flex: "none", height: 36, padding: "0 14px", borderRadius: 999, fontSize: 14, fontWeight: on ? 650 : 500, background: on ? BLUE : "#fff", color: on ? "#fff" : "var(--ink)", border: `1px solid ${on ? BLUE : "var(--line)"}` }}>{x.label}</button>;
-        })}
-      </div>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 12 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+        {avail.length > 1 ? <Picker label="Metric" value={m.id} onChange={(v) => { setMetric(v); setSel([]); }} options={avail.map((x) => [x.id, x.label] as [AMetric, string])} Icon={ChartLine} />
+          : <span style={{ height: 36, padding: "0 14px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, background: "var(--blue-50)", color: BLUE }}><ChartLine size={15} aria-hidden />{m.label}</span>}
         <DatePick value={dates} onChange={setDates} />
+        {cat !== "activities" && options.length > 1 && <ActDrop options={options} sel={pick} onChange={setSel} countOf={(a) => recs.filter((r) => r.activity === a && r.date >= start && r.date <= end).length} />}
       </div>
-      {cat !== "activities" && options.length > 1 && <ActFilter options={options} sel={pick} onChange={setSel} countOf={(a) => recs.filter((r) => r.activity === a && r.date >= start && r.date <= end).length} />}
       <div style={{ ...tile, borderRadius: 20, marginTop: 14, padding: "18px 16px 14px" }}>
         {!inR.length ? <p className="meta" style={{ textAlign: "center", padding: "36px 0 26px" }}>No {m.label.toLowerCase()} logged {dates.span === "all" ? "yet" : dates.span === "custom" ? "between these dates" : `in the ${range}`}. Pick wider dates to see more.</p> : (<>
           <p className="cap" style={{ fontSize: 13.5 }}>{head.label}, {range}{acts.length === 1 && options.length > 1 ? `, ${byId(acts[0]).name.toLowerCase()}` : ""}</p>
@@ -505,60 +518,50 @@ function Analytics({ cat, recs, dates, setDates }: { cat: CatId; recs: Rec[]; da
           <div style={{ display: "flex", gap: 18, marginTop: 6 }}>
             {head.facts.map(([v, l]) => <span key={l} className="cap" style={{ fontSize: 13.5 }}><b className="num" style={{ color: "var(--ink)", letterSpacing: 0 }}>{v}</b> {l}</span>)}
           </div>
-          {m.avg ? <LineChart pts={bks.filter((b) => !isNaN(b.v)).map((b) => ({ x: b.label, y: b.v }))} fmt={(v) => fmtM(m.id, v, true)} key={`${m.id}-${dates.span}`} />
-            : <BarChart bars={bks.map((b) => ({ label: b.label, v: b.v }))} fmt={(v) => fmtM(m.id, v, true)} key={`${m.id}-${dates.span}-${acts.join()}`} />}
+          <LineChart pts={(m.avg ? bks.filter((b) => !isNaN(b.v)) : bks).map((b) => ({ x: b.label, y: b.v }))} fmt={(v) => fmtM(m.id, v, true)} fromZero={!m.avg} key={`${m.id}-${dates.span}-${acts.join()}`} />
         </>)}
       </div>
     </>
   );
 }
 
-function BarChart({ bars, fmt }: { bars: { label: string; v: number }[]; fmt: (n: number) => string }) {
-  const W = 300, H = 180, T = 22, B = 24;
-  const max = Math.max(...bars.map((b) => b.v), 0) || 1, slot = W / bars.length, bw = Math.min(36, slot * 0.64);
-  const every = Math.ceil(bars.length / 7), labelAll = bars.length <= 8;
-  const top = bars.findIndex((b) => b.v === max);
+/* one line through the buckets; sums start from zero, body weight hugs its range */
+function LineChart({ pts, fmt, fromZero }: { pts: { x: string; y: number }[]; fmt: (n: number) => string; fromZero?: boolean }) {
+  const W = 300, H = 184, L = 38, T = 26, B = 24;
+  if (pts.length < 2) return <p className="meta" style={{ padding: "26px 0", textAlign: "center" }}>One more record will draw a trend.</p>;
+  const ys = pts.map((p) => p.y), lo = Math.min(...ys), hi = Math.max(...ys);
+  const y0 = fromZero ? 0 : lo - Math.max((hi - lo) * 0.2, 0.5), y1 = fromZero ? (hi || 1) * 1.15 : hi + Math.max((hi - lo) * 0.2, 0.5);
+  const X = (i: number) => L + 8 + ((W - L - 20) * i) / (pts.length - 1);
+  const Y = (v: number) => T + (H - T - B) * (1 - (v - y0) / (y1 - y0));
+  // a smooth curve through every point (Catmull-Rom), kept from dipping below the axis
+  const P = pts.map((p, i) => [X(i), Y(p.y)] as const), floor = H - B;
+  const line = P.map(([x, y], i) => {
+    if (!i) return `M${x.toFixed(1)} ${y.toFixed(1)}`;
+    const [x0, y0p] = P[i - 2] ?? P[i - 1], [x1, y1p] = P[i - 1], [x3, y3] = P[i + 1] ?? [x, y];
+    const c1x = x1 + (x - x0) / 6, c1y = Math.min(floor, y1p + (y - y0p) / 6), c2x = x - (x3 - x1) / 6, c2y = Math.min(floor, y - (y3 - y1p) / 6);
+    return `C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+  }).join(" ");
+  const every = Math.ceil(pts.length / 6), labelAll = pts.length <= 8;
+  const top = ys.indexOf(hi);
+  const nice = (v: number) => { const e = 10 ** Math.floor(Math.log10(Math.max(v, 1e-6))); return Math.round(v / e * 2) / 2 * e; };
+  const ticks = fromZero ? [nice(hi / 2), nice(hi)].filter((v, i, a) => v > 0 && a.indexOf(v) === i) : [0, 1, 2].map((k) => y0 + ((y1 - y0) * (k + 0.5)) / 3);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={bars.map((b) => `${b.label} ${fmt(b.v)}`).join(", ")} style={{ display: "block", marginTop: 14, overflow: "visible" }}>
-      <defs><linearGradient id="bc-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0054FB" /><stop offset="1" stopColor="#6C9BFF" /></linearGradient></defs>
-      {[0.5, 1].map((f) => <line key={f} x1="0" x2={W} y1={H - B - (H - T - B) * f} y2={H - B - (H - T - B) * f} stroke="#EEF1F5" strokeDasharray="3 4" />)}
-      <line x1="0" x2={W} y1={H - B} y2={H - B} stroke="#E4E7EC" />
-      {bars.map((b, i) => {
-        const h = ((H - T - B) * b.v) / max, x = slot * i + (slot - bw) / 2, y = H - B - h;
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={pts.map((p) => `${p.x} ${fmt(p.y)}`).join(", ")} style={{ display: "block", marginTop: 16, overflow: "visible" }}>
+      <defs><linearGradient id="lc-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0054FB" stopOpacity="0.18" /><stop offset="1" stopColor="#0054FB" stopOpacity="0" /></linearGradient></defs>
+      {ticks.map((v, k) => <g key={k}><line x1={L} x2={W} y1={Y(v)} y2={Y(v)} stroke="#EEF1F5" strokeDasharray="3 4" /><text x={L - 6} y={Y(v) + 4} fontSize="10" textAnchor="end" fill="#667085">{fmt(v)}</text></g>)}
+      <line x1={L} x2={W} y1={H - B} y2={H - B} stroke="#E4E7EC" />
+      <path d={`${line} L${X(pts.length - 1)} ${H - B} L${X(0)} ${H - B} Z`} fill="url(#lc-fill)" />
+      <motion.path d={line} fill="none" stroke="#0054FB" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7, ease: "easeOut" }} />
+      {pts.map((p, i) => {
+        const tag = labelAll ? p.y > 0 || !fromZero : i === top || i === pts.length - 1;
         return (
           <g key={i}>
-            <motion.rect x={x} width={bw} rx={Math.min(7, bw / 3)} fill={b.v ? "url(#bc-fill)" : "#E4E7EC"} initial={{ y: H - B, height: 0 }} animate={{ y: b.v ? y : H - B - 2, height: b.v ? Math.max(h, 2) : 2 }} transition={{ duration: 0.45, delay: Math.min(i * 0.03, 0.3), ease: "easeOut" }} />
-            {b.v > 0 && (labelAll || i === top) && <text x={x + bw / 2} y={y - 6} fontSize="11" fontWeight="700" textAnchor="middle" fill="#0B1220">{fmt(b.v)}</text>}
-            {i % every === 0 && <text x={x + bw / 2} y={H - 6} fontSize="10.5" textAnchor="middle" fill="#667085">{b.label}</text>}
+            {(labelAll || i === top || i === pts.length - 1) && <circle cx={X(i)} cy={Y(p.y)} r={i === top ? 4.5 : 3.5} fill={i === top ? "#0054FB" : "#fff"} stroke="#0054FB" strokeWidth="2" />}
+            {tag && <text x={X(i)} y={Y(p.y) - 10} fontSize="11" fontWeight="700" textAnchor="middle" fill="#0B1220">{fmt(p.y)}</text>}
+            {i % every === 0 && <text x={X(i)} y={H - 6} fontSize="10.5" textAnchor="middle" fill="#667085">{p.x}</text>}
           </g>
         );
       })}
-    </svg>
-  );
-}
-
-function LineChart({ pts, fmt }: { pts: { x: string; y: number }[]; fmt: (n: number) => string }) {
-  const W = 300, H = 180, L = 40, T = 24, B = 24;
-  if (pts.length < 2) return <p className="meta" style={{ padding: "26px 0", textAlign: "center" }}>One more weigh-in will draw a trend.</p>;
-  const ys = pts.map((p) => p.y), lo = Math.min(...ys), hi = Math.max(...ys), pad = Math.max((hi - lo) * 0.2, 0.5);
-  const y0 = lo - pad, y1 = hi + pad;
-  const X = (i: number) => L + 8 + ((W - L - 20) * i) / (pts.length - 1);
-  const Y = (v: number) => T + (H - T - B) * (1 - (v - y0) / (y1 - y0));
-  const line = pts.map((p, i) => `${i ? "L" : "M"}${X(i)} ${Y(p.y)}`).join(" ");
-  const every = Math.ceil(pts.length / 7), labelAll = pts.length <= 8;
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={pts.map((p) => `${p.x} ${fmt(p.y)}`).join(", ")} style={{ display: "block", marginTop: 14, overflow: "visible" }}>
-      <defs><linearGradient id="lc-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0054FB" stopOpacity="0.16" /><stop offset="1" stopColor="#0054FB" stopOpacity="0" /></linearGradient></defs>
-      {[0, 1, 2].map((k) => { const v = y0 + ((y1 - y0) * (k + 0.5)) / 3; return <g key={k}><line x1={L} x2={W} y1={Y(v)} y2={Y(v)} stroke="#EEF1F5" /><text x={L - 6} y={Y(v) + 4} fontSize="10" textAnchor="end" fill="#667085">{fmt(v)}</text></g>; })}
-      <path d={`${line} L${X(pts.length - 1)} ${H - B} L${X(0)} ${H - B} Z`} fill="url(#lc-fill)" />
-      <motion.path d={line} fill="none" stroke="#0054FB" strokeWidth="2.5" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7, ease: "easeOut" }} />
-      {pts.map((p, i) => (
-        <g key={i}>
-          <circle cx={X(i)} cy={Y(p.y)} r="4" fill="#0054FB" stroke="#fff" strokeWidth="2" />
-          {(labelAll || i === 0 || i === pts.length - 1) && <text x={X(i)} y={Y(p.y) - 9} fontSize="11" fontWeight="700" textAnchor="middle" fill="#0B1220">{fmt(p.y)}</text>}
-          {i % every === 0 && <text x={X(i)} y={H - 6} fontSize="10.5" textAnchor="middle" fill="#667085">{p.x}</text>}
-        </g>
-      ))}
     </svg>
   );
 }
@@ -590,6 +593,7 @@ function Records({ cat, recs, dates, setDates, view, setView, go, onMedia }: { c
     <>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
         <DatePick value={dates} onChange={setDates} />
+        {cat !== "activities" && options.length > 1 && <ActDrop options={options} sel={pick} onChange={setSel} countOf={(a) => inDates.filter((r) => r.activity === a).length} />}
         {view === "list" && <Picker label="Sort" value={sort} onChange={setSort} options={sorts} Icon={ArrowsDownUp} />}
         <div role="radiogroup" aria-label="View" style={{ display: "flex", gap: 2, padding: 2, borderRadius: 999, background: "#EEF1F6", marginLeft: "auto", order: 2 }}>
           {([["list", ListBullets, "List"], ["gallery", ImageSquare, "Gallery"]] as const).map(([v, I, l]) => (
@@ -598,7 +602,7 @@ function Records({ cat, recs, dates, setDates, view, setView, go, onMedia }: { c
           ))}
         </div>
       </div>
-      {cat !== "activities" && options.length > 1 && <ActFilter options={options} sel={pick} onChange={setSel} countOf={(a) => inDates.filter((r) => r.activity === a).length} />}
+      
       {!shown.length && <p className="meta" style={{ textAlign: "center", padding: "40px 0" }}>No records in these dates.</p>}
 
       {view === "list" ? (
