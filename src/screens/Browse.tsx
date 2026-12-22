@@ -4,6 +4,7 @@ import { ArrowLeft, MagnifyingGlass, CaretRight, CaretDown, CaretUp, MapPin, Cal
 import { StatusBar, SportIcon, type Route } from "../components";
 import { byId } from "../data";
 import { goalPhoto } from "./Onboarding";
+import { Sheet } from "../sheet";
 import { RECORDS, CATS, catOf, itemsOf, itemFor, matches, openItem, browseAt, AMETRICS, counts, valueOf, type AMetric, type CatId, type Item, type Rec } from "../browse";
 
 /* ---------- shared bits ---------- */
@@ -11,7 +12,6 @@ const BLUE = "var(--blue)";
 const fmtN = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 1 });
 const plural = (n: number, one: string, many = `${one}s`) => `${fmtN(n)} ${n === 1 ? one : many}`;
 const records = (n: number) => plural(n, "record");
-const tile = { border: "1px solid var(--line)", borderRadius: 16, background: "#fff" } as const;
 
 /* an item's picture: a photo, a sport icon, a person's initial, a mood face or an icon */
 export const UNITS_OF = (c: CatId, n: number) => `${n} ${UNITS[c][n === 1 ? 0 : 1]}`;
@@ -168,9 +168,9 @@ export function BrowseList({ go }: { go: (r: Route) => void }) {
 }
 
 /* ---------- dates: 7 days, 1, 3, 6 months, a year, all time or your own dates ---------- */
-type Span = "7d" | "1m" | "3m" | "6m" | "1y" | "all" | "custom";
-const SPANS: [Span, string][] = [["7d", "7 days"], ["1m", "1 month"], ["3m", "3 months"], ["6m", "6 months"], ["1y", "1 year"], ["all", "All time"], ["custom", "Custom"]];
-const SPAN_TEXT: Record<Span, string> = { "7d": "last 7 days", "1m": "last month", "3m": "last 3 months", "6m": "last 6 months", "1y": "last year", all: "all time", custom: "these dates" };
+type Span = "7d" | "1m" | "3m" | "6m" | "ytd" | "1y" | "all" | "custom";
+const SPANS: [Span, string][] = [["7d", "7 days"], ["1m", "1 month"], ["3m", "3 months"], ["6m", "6 months"], ["ytd", "This year"], ["1y", "1 year"], ["all", "All time"], ["custom", "Custom"]];
+const SPAN_TEXT: Record<Span, string> = { "7d": "last 7 days", "1m": "last month", "3m": "last 3 months", "6m": "last 6 months", ytd: "this year so far", "1y": "last year", all: "all time", custom: "these dates" };
 type Dates = { span: Span; from: string; to: string };
 const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -180,6 +180,7 @@ function bounds({ span, from, to }: Dates, recs: Rec[]) {
   if (span === "custom") { const f = new Date(`${from}T00:00`), t = new Date(`${to}T23:59:59`); return f <= t ? { start: f, end: t } : { start: dayStart(t), end: new Date(f.getTime() + 864e5 - 1) }; }
   if (span === "all") return { start: dayStart(recs[recs.length - 1]?.date ?? today), end };
   if (span === "7d") return { start: new Date(today.getTime() - 6 * 864e5), end };
+  if (span === "ytd") return { start: new Date(today.getFullYear(), 0, 1), end };
   return { start: back({ "1m": 1, "3m": 3, "6m": 6, "1y": 12 }[span]), end };
 }
 function DatePick({ value, onChange }: { value: Dates; onChange: (d: Dates) => void }) {
@@ -262,6 +263,7 @@ export function BrowseItem({ go }: { go: (r: Route) => void }) {
   const sub = cur.cat === "locations" ? <><MapPin size={13} weight="fill" aria-hidden />{it.sub ? `${it.sub} · ` : ""}Location</> : cat.one;
   const tabs: [Tab, string][] = [["overview", "Overview"], ["analytics", "Analytics"], ["records", `Records (${mine.length})`]];
   const [media, setMedia] = useState<Media | null>(null);
+  const [period, setPeriod] = useState<Period | null>(null);
   return (
     <>
     <div className="body" style={{ background: "#fff" }}>
@@ -277,11 +279,12 @@ export function BrowseItem({ go }: { go: (r: Route) => void }) {
       </div>
       <div className="pad" style={{ paddingTop: 14, paddingBottom: 48 }} key={`${cur.cat}-${cur.key}`}>
         {tab === "overview" && <Overview it={it} cat={cur.cat} recs={mine} onOpen={open} onMemories={() => { setTab("records"); setView("gallery"); }} />}
-        {tab === "analytics" && <Analytics cat={cur.cat} recs={mine} dates={dates} setDates={setDates} />}
+        {tab === "analytics" && <Analytics cat={cur.cat} recs={mine} dates={dates} setDates={setDates} onPeriod={setPeriod} />}
         {tab === "records" && <Records cat={cur.cat} recs={mine} dates={dates} setDates={setDates} view={view} setView={setView} go={go} onMedia={setMedia} />}
       </div>
     </div>
     <AnimatePresence>{media && <MediaViewer key="viewer" m={media} onClose={() => setMedia(null)} go={go} />}</AnimatePresence>
+    <AnimatePresence>{period && <PeriodSheet key="period" p={period} onClose={() => setPeriod(null)} go={go} />}</AnimatePresence>
     </>
   );
 }
@@ -441,29 +444,33 @@ function Tiles({ items, onOpen, sport }: { items: Item[]; onOpen: (key: string) 
 }
 
 /* ---------- Analytics: six metrics, each for the sports that count it ---------- */
-type Bucket = { from: Date; to: Date; label: string };
+type Bucket = { from: Date; to: Date; tip: string; axis: string };
+const dShort = (d: Date) => `${d.getDate()} ${d.toLocaleDateString("en-GB", { month: "short" }).slice(0, 3)}`;
+const dLong = (d: Date) => `${dShort(d)} ${d.getFullYear()}`;
 function bucketsOf(start: Date, end: Date): Bucket[] {
   const days = (end.getTime() - start.getTime()) / 864e5;
   const out: Bucket[] = [];
+  const next = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
   if (days <= 14) {
-    for (let d = dayStart(start); d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1))
-      out.push({ from: d, to: new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), label: days <= 7 ? d.toLocaleDateString("en-GB", { weekday: "short" }) : String(d.getDate()) });
-  } else if (days <= 100) {
-    // weeks start on Monday
-    let d = dayStart(start); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
-    for (; d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7))
-      out.push({ from: d, to: new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7), label: `${d.getDate()} ${d.toLocaleDateString("en-GB", { month: "short" }).slice(0, 3)}` });
+    for (let d = dayStart(start); d <= end; d = next(d, 1))
+      out.push({ from: d, to: next(d, 1), tip: `${d.toLocaleDateString("en-GB", { weekday: "short" })}, ${dLong(d)}`, axis: days <= 7 ? d.toLocaleDateString("en-GB", { weekday: "narrow" }) : String(d.getDate()) });
+  } else if (days <= 200) {
+    // weeks start on Monday; the axis names each month where it begins
+    let d = dayStart(start); d = next(d, -((d.getDay() + 6) % 7));
+    for (; d <= end; d = next(d, 7)) {
+      const e = next(d, 6), turns = d.getDate() === 1 || e.getMonth() !== d.getMonth();
+      out.push({ from: d, to: next(d, 7), tip: d.getMonth() === e.getMonth() ? `${d.getDate()} – ${dLong(e)}` : `${dShort(d)} – ${dLong(e)}`, axis: turns ? e.toLocaleDateString("en-GB", { month: "short" }).slice(0, 3).toUpperCase() : "" });
+    }
   } else {
-    const years = start.getFullYear() !== end.getFullYear();
     for (let d = new Date(start.getFullYear(), start.getMonth(), 1); d <= end; d = new Date(d.getFullYear(), d.getMonth() + 1, 1))
-      out.push({ from: d, to: new Date(d.getFullYear(), d.getMonth() + 1, 1), label: d.toLocaleDateString("en-GB", { month: "short" }) + (years && d.getMonth() === 0 ? ` ’${String(d.getFullYear()).slice(2)}` : "") });
+      out.push({ from: d, to: new Date(d.getFullYear(), d.getMonth() + 1, 1), tip: d.toLocaleDateString("en-GB", { month: "long", year: "numeric" }), axis: d.toLocaleDateString("en-GB", { month: "short" }).slice(0, 3).toUpperCase() });
   }
   return out;
 }
 function fmtM(m: AMetric, v: number, short = false) {
   const k = (n: number) => (n >= 1000 ? `${fmtN(Math.round(n / 100) / 10)}k` : fmtN(Math.round(n)));
   switch (m) {
-    case "distance": return `${fmtN(v >= 100 || short ? Math.round(v) : Math.round(v * 10) / 10)}${short ? "" : " km"}`;
+    case "distance": return `${fmtN(v >= 100 || (short && v >= 10) ? Math.round(v) : Math.round(v * 10) / 10)}${short ? "" : " km"}`;
     case "duration": return `${fmtN(Math.round(v * 10) / 10)}${short ? "" : " h"}`;
     case "sessions": return fmtN(v);
     case "steps": case "skips": return short ? k(v) : fmtN(Math.round(v));
@@ -471,97 +478,176 @@ function fmtM(m: AMetric, v: number, short = false) {
   }
 }
 
-function Analytics({ cat, recs, dates, setDates }: { cat: CatId; recs: Rec[]; dates: Dates; setDates: (d: Dates) => void }) {
+type Period = { title: string; recs: Rec[] };
+const RANGE_CHIPS: [Span, string][] = [["7d", "7D"], ["1m", "1M"], ["3m", "3M"], ["6m", "6M"], ["ytd", "YTD"], ["1y", "1Y"], ["all", "All"]];
+const PRIOR: Partial<Record<Span, string>> = { "7d": "the 7 days before", "1m": "the month before", "3m": "the three months before", "6m": "the six months before", ytd: "the same stretch last year", "1y": "the year before" };
+const THING: Record<AMetric, string> = { distance: "distance", duration: "time", sessions: "sessions", steps: "steps", skips: "skips", weight: "weigh-ins" };
+
+function Analytics({ cat, recs, dates, setDates, onPeriod }: { cat: CatId; recs: Rec[]; dates: Dates; setDates: (d: Dates) => void; onPeriod: (p: Period) => void }) {
   const sports = sportsIn(recs);
   const avail = AMETRICS.filter((m) => sports.some((a) => counts(a, m.id)));
   const [metric, setMetric] = useState<AMetric>(avail[0]?.id ?? "sessions");
   const m = avail.find((x) => x.id === metric) ?? avail[0];
   const [sel, setSel] = useState<string[]>([]);
+  const [at, setAt] = useState<number | null>(null);
   if (!m) return <p className="meta" style={{ textAlign: "center", padding: "40px 0" }}>Nothing to chart yet.</p>;
   // the sports that count this metric; picking a metric starts again from all of them
   const options = sports.filter((a) => counts(a, m.id));
   const pick = sel.filter((a) => options.includes(a));
   const acts = pick.length ? pick : options;
+  const mineM = recs.filter((r) => acts.includes(r.activity));
   const { start, end } = bounds(dates, recs);
-  const inR = recs.filter((r) => acts.includes(r.activity) && r.date >= start && r.date <= end);
+  const inR = mineM.filter((r) => r.date >= start && r.date <= end);
+  const sum = (rs: Rec[]) => rs.reduce((n, r) => n + valueOf(r, m.id), 0);
   const bks = bucketsOf(start, end).map((b) => {
     const rs = inR.filter((r) => r.date >= b.from && r.date < b.to);
-    const sum = rs.reduce((n, r) => n + valueOf(r, m.id), 0);
-    return { ...b, n: rs.length, v: m.avg ? (rs.length ? sum / rs.length : NaN) : sum };
-  });
-  const total = inR.reduce((n, r) => n + valueOf(r, m.id), 0);
-  const weeks = Math.max(1, (end.getTime() - start.getTime()) / (7 * 864e5));
-  const kg0 = inR[inR.length - 1]?.kg ?? 0, kg1 = inR[0]?.kg ?? 0;
-  const unitWord = m.id === "duration" ? "hours" : m.id === "sessions" ? (inR.length === 1 ? "session" : "sessions") : m.unit;
-  // one number carries the card; two quiet facts sit under it
-  const head: { label: string; value: string; unit: string; facts: [string, string][] } = m.avg
-    ? { label: "Latest weigh-in", value: fmtN(kg1), unit: "kg", facts: [[`${kg1 - kg0 > 0 ? "+" : ""}${fmtN(Math.round((kg1 - kg0) * 10) / 10)} kg`, "since the first"], [fmtN(inR.length), inR.length === 1 ? "weigh-in" : "weigh-ins"]] }
-    : m.id === "sessions" ? { label: "Sessions", value: fmtN(inR.length), unit: unitWord, facts: [[fmtN(Math.round((inR.length / weeks) * 10) / 10), "a week"], [fmtN(new Set(inR.map((r) => r.date.toDateString())).size), "active days"]] }
-    : { label: `Total ${m.label.toLowerCase()}`, value: fmtM(m.id, total, true), unit: unitWord, facts: [[inR.length ? `${fmtM(m.id, total / inR.length, true)} ${m.id === "duration" ? "h" : m.unit}` : "–", "per session"], [fmtN(inR.length), inR.length === 1 ? "session" : "sessions"]] };
+    return { ...b, rs, v: m.avg ? (rs.length ? sum(rs) / rs.length : NaN) : sum(rs) };
+  }).filter((b) => !m.avg || !isNaN(b.v));
+  const total = sum(inR);
+  const unit = m.id === "duration" ? "h" : m.id === "sessions" ? "" : m.unit;
+  const show = (v: number) => `${fmtM(m.id, v, true)}${unit ? ` ${unit}` : ""}`;
+  const isToday = end.toDateString() === new Date().toDateString();
+  const span = `${dLong(start)} – ${isToday ? "Today" : dLong(end)}`;
+  const choose = (i: number | null) => setAt(i);
+  const picked = at !== null && bks[at] ? bks[at] : null;
+
+  // the period before, the same length, for the summary
+  const len = end.getTime() - start.getTime();
+  const prior = dates.span === "ytd"
+    ? mineM.filter((r) => r.date >= new Date(start.getFullYear() - 1, 0, 1) && r.date <= new Date(end.getFullYear() - 1, end.getMonth(), end.getDate(), 23, 59))
+    : mineM.filter((r) => r.date >= new Date(start.getTime() - len) && r.date < start);
   const range = SPAN_TEXT[dates.span];
+  const theRange = dates.span === "ytd" ? "this year so far" : `the ${range}`, TheRange = dates.span === "ytd" ? "So far this year" : `In the ${range}`;
+  const kgFirst = inR[inR.length - 1]?.kg, kgLast = inR[0]?.kg;
+  const glance = !inR.length ? `You haven't logged any ${THING[m.id]} in ${theRange}.`
+    : m.avg ? `Over ${theRange} your weight went from ${fmtN(kgFirst ?? 0)} kg to ${fmtN(kgLast ?? 0)} kg across ${plural(inR.length, "weigh-in")}.`
+    : (() => {
+        const now = m.id === "sessions" ? plural(inR.length, "session") : show(total);
+        const before = m.id === "sessions" ? prior.length : sum(prior);
+        if (dates.span === "all" || dates.span === "custom" || !PRIOR[dates.span]) return `In ${dates.span === "all" ? "all" : "these dates"} you logged ${now} across ${plural(inR.length, "session")}.`;
+        if (!before) return `${TheRange} you logged ${now}. Nothing was logged in ${PRIOR[dates.span]}.`;
+        const pct = Math.round(((m.id === "sessions" ? inR.length : total) - before) / before * 100);
+        const then = m.id === "sessions" ? plural(before, "session") : show(before);
+        return pct === 0 ? `${TheRange} you logged ${now}, the same as ${PRIOR[dates.span]}.`
+          : `${TheRange} you logged ${now}, ${pct > 0 ? "up" : "down"} ${Math.abs(pct)}% from ${then} in ${PRIOR[dates.span]}.`;
+      })();
+  const headLabel = m.avg ? "Latest weigh-in" : m.id === "sessions" ? "Sessions" : `Total ${m.label.toLowerCase()}`;
+  const headValue = m.avg ? (kgLast ?? 0) : m.id === "sessions" ? inR.length : total;
+  const chip = (on: boolean) => ({ flex: "none", height: 36, padding: "0 15px", borderRadius: 999, fontSize: 14, fontWeight: on ? 650 : 500, background: on ? "var(--blue-50)" : "#fff", color: on ? BLUE : "var(--ink)", border: `1.5px solid ${on ? BLUE : "var(--line)"}` } as const);
+
   return (
     <>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-        {avail.length > 1 ? <Picker label="Metric" value={m.id} onChange={(v) => { setMetric(v); setSel([]); }} options={avail.map((x) => [x.id, x.label] as [AMetric, string])} Icon={ChartLine} />
-          : <span style={{ height: 36, padding: "0 14px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, background: "var(--blue-50)", color: BLUE }}><ChartLine size={15} aria-hidden />{m.label}</span>}
-        <DatePick value={dates} onChange={setDates} />
-        {cat !== "activities" && options.length > 1 && <ActDrop options={options} sel={pick} onChange={setSel} countOf={(a) => recs.filter((r) => r.activity === a && r.date >= start && r.date <= end).length} />}
+      {/* activity, then the metric */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        {cat !== "activities" && options.length > 1 && <div style={{ flex: "none" }}><ActDrop options={options} sel={pick} onChange={(v) => { setSel(v); choose(null); }} countOf={(a) => recs.filter((r) => r.activity === a && r.date >= start && r.date <= end).length} /></div>}
+        <div role="radiogroup" aria-label="Metric" style={{ display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none", flex: 1, marginRight: -20, paddingRight: 20 }}>
+          {avail.map((x) => <button key={x.id} type="button" role="radio" aria-checked={x.id === m.id} onClick={() => { setMetric(x.id); setSel([]); choose(null); }} style={chip(x.id === m.id)}>{x.label}</button>)}
+        </div>
       </div>
-      <div style={{ ...tile, borderRadius: 20, marginTop: 14, padding: "18px 16px 14px" }}>
-        {!inR.length ? <p className="meta" style={{ textAlign: "center", padding: "36px 0 26px" }}>No {m.label.toLowerCase()} logged {dates.span === "all" ? "yet" : dates.span === "custom" ? "between these dates" : `in the ${range}`}. Pick wider dates to see more.</p> : (<>
-          <p className="cap" style={{ fontSize: 13.5 }}>{head.label}, {range}{acts.length === 1 && options.length > 1 ? `, ${byId(acts[0]).name.toLowerCase()}` : ""}</p>
-          <p style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 2 }}>
-            <b className="num" style={{ fontSize: 40, lineHeight: 1.1, letterSpacing: "-0.02em" }}>{head.value}</b>
-            <span style={{ fontSize: 16, fontWeight: 600, color: "var(--gray)" }}>{head.unit}</span>
-          </p>
-          <div style={{ display: "flex", gap: 18, marginTop: 6 }}>
-            {head.facts.map(([v, l]) => <span key={l} className="cap" style={{ fontSize: 13.5 }}><b className="num" style={{ color: "var(--ink)", letterSpacing: 0 }}>{v}</b> {l}</span>)}
-          </div>
-          <LineChart pts={(m.avg ? bks.filter((b) => !isNaN(b.v)) : bks).map((b) => ({ x: b.label, y: b.v }))} fmt={(v) => fmtM(m.id, v, true)} fromZero={!m.avg} key={`${m.id}-${dates.span}-${acts.join()}`} />
-        </>)}
+
+      {/* the total, or the point being read */}
+      <div style={{ minHeight: 92, marginTop: 18 }}>
+        {picked ? (
+          <button type="button" onClick={() => picked.rs.length && onPeriod({ title: picked.tip, recs: picked.rs })} aria-label={`${show(picked.v)}, ${picked.tip}${picked.rs.length ? ", open records" : ""}`}
+            style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "12px 14px", borderRadius: 16, background: "#F4F6FA", textAlign: "left" }}>
+            <span style={{ flex: 1 }}>
+              <b className="num" style={{ display: "block", fontSize: 28, lineHeight: 1.15, letterSpacing: "-0.01em" }}>{m.id === "sessions" ? plural(picked.rs.length, "session") : show(picked.v)}</b>
+              <span className="cap" style={{ fontSize: 13.5 }}>{picked.tip}{picked.rs.length ? ` · ${plural(picked.rs.length, "record")}` : ""}</span>
+            </span>
+            {picked.rs.length > 0 && <CaretRight size={20} color="var(--ink)" aria-hidden />}
+          </button>
+        ) : (
+          <>
+            <p style={{ fontSize: 15, fontWeight: 650 }}>{headLabel}</p>
+            <p style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
+              <b className="num" style={{ fontSize: 40, lineHeight: 1.15, letterSpacing: "-0.02em" }}>{m.id === "sessions" ? fmtN(headValue) : fmtM(m.id, headValue, true)}</b>
+              {unit && <span style={{ fontSize: 22, fontWeight: 700 }}>{unit}</span>}
+            </p>
+            <p className="cap" style={{ fontSize: 13.5 }}>{span}</p>
+          </>
+        )}
+      </div>
+
+      <ProgressChart key={`${m.id}-${dates.span}-${acts.join()}`} bks={bks} at={at} onAt={choose} fmt={(v) => `${fmtM(m.id, v, true)}${unit && unit !== "steps" && unit !== "skips" ? ` ${unit}` : ""}`} fromZero={!m.avg} />
+
+      {/* the dates, under the chart */}
+      <div role="radiogroup" aria-label="Dates" style={{ display: "flex", justifyContent: "space-between", gap: 2, marginTop: 12 }}>
+        {RANGE_CHIPS.map(([v, l]) => {
+          const on = dates.span === v;
+          return <button key={v} type="button" role="radio" aria-checked={on} aria-label={SPANS.find((x) => x[0] === v)![1]} onClick={() => { setDates({ ...dates, span: v }); choose(null); }}
+            style={{ height: 34, minWidth: 40, padding: "0 10px", borderRadius: 999, fontSize: 13.5, fontWeight: 700, background: on ? BLUE : "transparent", color: on ? "#fff" : BLUE }}>{l}</button>;
+        })}
+      </div>
+
+      <div style={{ marginTop: 18, padding: "16px 16px 18px", borderRadius: 18, background: "#F4F6FA" }}>
+        <p style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14.5, fontWeight: 600 }}>
+          {acts.length === 1 ? <SportIcon Icon={byId(acts[0]).Icon} size={18} /> : <ChartLine size={18} color={BLUE} aria-hidden />}Your progress at a glance
+        </p>
+        <p style={{ fontSize: 15.5, lineHeight: 1.45, marginTop: 8 }}>{glance}</p>
       </div>
     </>
   );
 }
 
-/* one line through the buckets; sums start from zero, body weight hugs its range */
-function LineChart({ pts, fmt, fromZero }: { pts: { x: string; y: number }[]; fmt: (n: number) => string; fromZero?: boolean }) {
-  const W = 300, H = 184, L = 38, T = 26, B = 24;
-  if (pts.length < 2) return <p className="meta" style={{ padding: "26px 0", textAlign: "center" }}>One more record will draw a trend.</p>;
-  const ys = pts.map((p) => p.y), lo = Math.min(...ys), hi = Math.max(...ys);
-  const y0 = fromZero ? 0 : lo - Math.max((hi - lo) * 0.2, 0.5), y1 = fromZero ? (hi || 1) * 1.15 : hi + Math.max((hi - lo) * 0.2, 0.5);
-  const X = (i: number) => L + 8 + ((W - L - 20) * i) / (pts.length - 1);
+/* a line through every bucket; touch or drag to read one */
+function ProgressChart({ bks, at, onAt, fmt, fromZero }: { bks: { v: number; axis: string }[]; at: number | null; onAt: (i: number | null) => void; fmt: (n: number) => string; fromZero?: boolean }) {
+  const W = 320, H = 200, L = 8, R = 46, T = 10, B = 26;
+  const ref = useRef<SVGSVGElement>(null);
+  if (bks.length < 2) return <p className="meta" style={{ padding: "40px 0", textAlign: "center" }}>One more record will draw a line.</p>;
+  const ys = bks.map((b) => b.v), hi = Math.max(...ys, 0), lo = Math.min(...ys);
+  const niceStep = (v: number) => { const e = 10 ** Math.floor(Math.log10(Math.max(v, 1e-6))); const f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; };
+  // nothing logged: a plain 0, 2, 4, 6 scale, so the flat line still reads as zero
+  const step = fromZero ? (hi > 0 ? niceStep(hi / 3) : 2) : niceStep(Math.max((hi - lo) / 3, 0.2));
+  const y0 = fromZero ? 0 : Math.floor(lo / step) * step, y1 = fromZero ? step * 3 : Math.max(y0 + step * 3, Math.ceil(hi / step) * step);
+  const ticks = Array.from({ length: Math.round((y1 - y0) / step) + 1 }, (_, k) => y0 + k * step);
+  const X = (i: number) => L + 6 + ((W - L - R - 12) * i) / (bks.length - 1);
   const Y = (v: number) => T + (H - T - B) * (1 - (v - y0) / (y1 - y0));
-  // a smooth curve through every point (Catmull-Rom), kept from dipping below the axis
-  const P = pts.map((p, i) => [X(i), Y(p.y)] as const), floor = H - B;
-  const line = P.map(([x, y], i) => {
-    if (!i) return `M${x.toFixed(1)} ${y.toFixed(1)}`;
-    const [x0, y0p] = P[i - 2] ?? P[i - 1], [x1, y1p] = P[i - 1], [x3, y3] = P[i + 1] ?? [x, y];
-    const c1x = x1 + (x - x0) / 6, c1y = Math.min(floor, y1p + (y - y0p) / 6), c2x = x - (x3 - x1) / 6, c2y = Math.min(floor, y - (y3 - y1p) / 6);
-    return `C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
-  }).join(" ");
-  const every = Math.ceil(pts.length / 6), labelAll = pts.length <= 8;
-  const top = ys.indexOf(hi);
-  const nice = (v: number) => { const e = 10 ** Math.floor(Math.log10(Math.max(v, 1e-6))); return Math.round(v / e * 2) / 2 * e; };
-  const ticks = fromZero ? [nice(hi / 2), nice(hi)].filter((v, i, a) => v > 0 && a.indexOf(v) === i) : [0, 1, 2].map((k) => y0 + ((y1 - y0) * (k + 0.5)) / 3);
+  const line = bks.map((b, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(b.v).toFixed(1)}`).join(" ");
+  const dots = bks.length <= 16;
+  const every = Math.max(1, Math.ceil(bks.filter((b) => b.axis).length / 7));
+  let shown = 0;
+  const read = (e: React.PointerEvent) => {
+    const r = ref.current!.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W;
+    onAt(Math.max(0, Math.min(bks.length - 1, Math.round(((x - L - 6) / (W - L - R - 12)) * (bks.length - 1)))));
+  };
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={pts.map((p) => `${p.x} ${fmt(p.y)}`).join(", ")} style={{ display: "block", marginTop: 16, overflow: "visible" }}>
-      <defs><linearGradient id="lc-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0054FB" stopOpacity="0.18" /><stop offset="1" stopColor="#0054FB" stopOpacity="0" /></linearGradient></defs>
-      {ticks.map((v, k) => <g key={k}><line x1={L} x2={W} y1={Y(v)} y2={Y(v)} stroke="#EEF1F5" strokeDasharray="3 4" /><text x={L - 6} y={Y(v) + 4} fontSize="10" textAnchor="end" fill="#667085">{fmt(v)}</text></g>)}
-      <line x1={L} x2={W} y1={H - B} y2={H - B} stroke="#E4E7EC" />
-      <path d={`${line} L${X(pts.length - 1)} ${H - B} L${X(0)} ${H - B} Z`} fill="url(#lc-fill)" />
-      <motion.path d={line} fill="none" stroke="#0054FB" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.7, ease: "easeOut" }} />
-      {pts.map((p, i) => {
-        const tag = labelAll ? p.y > 0 || !fromZero : i === top || i === pts.length - 1;
+    <svg ref={ref} viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`Chart: ${bks.map((b) => fmt(b.v)).join(", ")}. Touch the chart to read a point.`}
+      onPointerDown={(e) => { (e.target as Element).setPointerCapture?.(e.pointerId); read(e); }} onPointerMove={(e) => { if (e.buttons) read(e); }}
+      style={{ display: "block", marginTop: 6, overflow: "visible", touchAction: "pan-y", cursor: "pointer" }}>
+      <defs><linearGradient id="pc-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0054FB" stopOpacity="0.22" /><stop offset="1" stopColor="#0054FB" stopOpacity="0.02" /></linearGradient></defs>
+      {ticks.map((v) => <g key={v}><line x1={L} x2={W - R + 4} y1={Y(v)} y2={Y(v)} stroke="#E8ECF2" /><text x={W - R + 10} y={Y(v) + 4} fontSize="11" fill="#475467">{fmt(v)}</text></g>)}
+      <path d={`${line} L${X(bks.length - 1)} ${Y(y0)} L${X(0)} ${Y(y0)} Z`} fill="url(#pc-fill)" />
+      <motion.path d={line} fill="none" stroke="#0054FB" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6, ease: "easeOut" }} />
+      {at !== null && bks[at] && <line x1={X(at)} x2={X(at)} y1={-8} y2={Y(bks[at].v)} stroke="#0B1220" strokeWidth="1.5" />}
+      {bks.map((b, i) => {
+        const on = i === at, lab = b.axis && (shown++ % every === 0);
         return (
           <g key={i}>
-            {(labelAll || i === top || i === pts.length - 1) && <circle cx={X(i)} cy={Y(p.y)} r={i === top ? 4.5 : 3.5} fill={i === top ? "#0054FB" : "#fff"} stroke="#0054FB" strokeWidth="2" />}
-            {tag && <text x={X(i)} y={Y(p.y) - 10} fontSize="11" fontWeight="700" textAnchor="middle" fill="#0B1220">{fmt(p.y)}</text>}
-            {i % every === 0 && <text x={X(i)} y={H - 6} fontSize="10.5" textAnchor="middle" fill="#667085">{p.x}</text>}
+            {on && <circle cx={X(i)} cy={Y(b.v)} r="11" fill="#0054FB" opacity="0.16" />}
+            {(dots || on) && <circle cx={X(i)} cy={Y(b.v)} r={on ? 5 : 3.6} fill={on ? "#0054FB" : "#fff"} stroke="#0054FB" strokeWidth="2" />}
+            {lab && <text x={X(i)} y={H - 6} fontSize="11" textAnchor="middle" fill="#475467">{b.axis}</text>}
           </g>
         );
       })}
     </svg>
+  );
+}
+
+/* one stretch of the chart: its totals and its records */
+const hm = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h ${min % 60}m` : `${min}m`);
+function PeriodSheet({ p, onClose, go }: { p: Period; onClose: () => void; go: (r: Route) => void }) {
+  const km = p.recs.reduce((n, r) => n + (r.km ?? 0), 0), min = p.recs.reduce((n, r) => n + r.min, 0), elev = p.recs.reduce((n, r) => n + r.elev, 0);
+  const kg = p.recs.filter((r) => r.kg);
+  const stats: [string, string][] = kg.length === p.recs.length
+    ? [["Average", `${fmtN(Math.round((kg.reduce((n, r) => n + (r.kg ?? 0), 0) / kg.length) * 10) / 10)} kg`], ["Weigh-ins", fmtN(kg.length)]]
+    : [...(km ? [["Distance", `${fmtN(Math.round(km * 100) / 100)} km`] as [string, string]] : [["Sessions", fmtN(p.recs.length)] as [string, string]]), ["Time", hm(min)], ...(elev ? [["Elev gain", `${fmtN(elev)} m`] as [string, string]] : [])];
+  return (
+    <Sheet id="period" title={p.title} onClose={onClose} expandable>
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${stats.length}, auto)`, justifyContent: "start", columnGap: 26, margin: "6px -20px 0", padding: "16px 20px", background: "#F4F6FA" }}>
+        {stats.map(([l, v]) => <span key={l}><span className="cap" style={{ display: "block" }}>{l}</span><b className="num" style={{ fontSize: 19, letterSpacing: 0 }}>{v}</b></span>)}
+      </div>
+      <RecordList recs={p.recs} onOpen={() => go("summary")} byMonth={false} />
+    </Sheet>
   );
 }
 
