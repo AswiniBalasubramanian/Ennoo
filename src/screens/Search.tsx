@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { MagnifyingGlass, X, ClockCounterClockwise, CaretRight, CaretDown, SlidersHorizontal, CalendarBlank, Check } from "@phosphor-icons/react";
+import { MagnifyingGlass, X, ClockCounterClockwise, CaretRight, CaretDown, SlidersHorizontal, CalendarBlank } from "@phosphor-icons/react";
 import { StatusBar, SportIcon, type Route } from "../components";
 import { Sheet } from "../sheet";
 import { byId } from "../data";
@@ -53,7 +53,7 @@ function NotFound({ title, body, action }: { title: string; body: string; action
 }
 
 /* one group of the filter: tap to open its choices */
-function Row({ Icon, title, picked, isOpen, onToggle, children }: { Icon: React.ReactNode; title: string; picked: string[]; isOpen: boolean; onToggle: () => void; children: React.ReactNode }) {
+function Row({ Icon, title, picked, summary, isOpen, onToggle, children }: { Icon: React.ReactNode; title: string; picked: string[]; summary?: string; isOpen: boolean; onToggle: () => void; children: React.ReactNode }) {
   return (
     <div style={{ borderTop: "1px solid var(--line)" }}>
       <button type="button" aria-expanded={isOpen} onClick={onToggle}
@@ -61,11 +61,9 @@ function Row({ Icon, title, picked, isOpen, onToggle, children }: { Icon: React.
         <span style={{ width: 38, height: 38, borderRadius: 12, flex: "none", background: picked.length ? "var(--blue)" : "var(--blue-50)", color: picked.length ? "#fff" : "var(--blue)", display: "grid", placeItems: "center", transition: "background .2s" }}>{Icon}</span>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: "block", fontSize: 15.5, fontWeight: 650 }}>{title}</span>
-          {picked.length ? (
-            <span style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 5 }}>
-              {picked.map((l) => <span key={l} style={{ height: 24, padding: "0 9px", borderRadius: 999, background: "var(--blue)", color: "#fff", fontSize: 12.5, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 4 }}>{l}<Check size={11} weight="bold" aria-hidden /></span>)}
-            </span>
-          ) : <span className="cap" style={{ display: "block", marginTop: 1 }}>Any</span>}
+          {/* just how many are picked: the picks themselves show in the chips below */}
+          {picked.length ? <span className="num" style={{ display: "block", marginTop: 1, fontSize: 13, fontWeight: 600, color: "var(--blue)" }}>{summary ?? `${picked.length} selected`}</span>
+            : <span className="cap" style={{ display: "block", marginTop: 1 }}>Any</span>}
         </span>
         <CaretDown size={16} weight="bold" color="var(--gray)" aria-hidden style={{ transform: isOpen ? "rotate(180deg)" : "rotate(-90deg)", transition: "transform .22s var(--ease)" }} />
       </button>
@@ -102,7 +100,7 @@ function FilterSheet({ value, onApply, onClose }: { value: Filter; onApply: (f: 
         </div>
       ) : undefined}>
       <div style={{ marginTop: 6, borderBottom: "1px solid var(--line)" }}>
-        <Row isOpen={open === "dates"} onToggle={() => setOpen(open === "dates" ? null : "dates")} Icon={<CalendarBlank size={20} />} title="Date range" picked={sel.span === "all" ? [] : [SPANS.find((x) => x[0] === sel.span)![1]]}>
+        <Row isOpen={open === "dates"} onToggle={() => setOpen(open === "dates" ? null : "dates")} Icon={<CalendarBlank size={20} />} title="Date range" picked={sel.span === "all" ? [] : [SPANS.find((x) => x[0] === sel.span)![1]]} summary={SPANS.find((x) => x[0] === sel.span)![1]}>
           <div role="radiogroup" aria-label="Date range" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {SPANS.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={sel.span === v} onClick={() => setSel((s) => ({ ...s, span: v }))} style={chip(sel.span === v)}>{l}</button>)}
           </div>
