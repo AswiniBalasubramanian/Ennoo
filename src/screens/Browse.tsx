@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, MagnifyingGlass, CaretRight, CaretDown, CaretUp, MapPin, CalendarBlank, Images, VideoCamera, ListBullets, ImageSquare, Clock, Mountains, ArrowsDownUp, Play, X, DownloadSimple, ShareNetwork, ArrowUpRight, Footprints, Scales, ChartLine, Sneaker, Check } from "@phosphor-icons/react";
+import { ArrowLeft, MagnifyingGlass, CaretRight, CaretDown, CaretUp, MapPin, CalendarBlank, Images, VideoCamera, ListBullets, ImageSquare, Clock, Mountains, ArrowsDownUp, Play, X, DownloadSimple, ShareNetwork, ArrowUpRight, Footprints, ChartLine, Sneaker, Check } from "@phosphor-icons/react";
 import { StatusBar, SportIcon, type Route } from "../components";
 import { byId } from "../data";
 import { goalPhoto } from "./Onboarding";
@@ -70,7 +70,6 @@ export function RecordRow({ r, onOpen, first }: { r: Rec; onOpen: () => void; fi
     !r.kg && (r.km || r.skips) ? <><Clock size={12} aria-hidden />{r.min} min</> : null,
     r.elev > 0 ? <><Mountains size={12} aria-hidden />{fmtN(r.elev)} m</> : null,
     r.steps ? <><Footprints size={12} aria-hidden />{fmtN(r.steps)}</> : null,
-    r.kg ? <><Scales size={12} aria-hidden />Weigh-in</> : null,
   ].filter(Boolean).slice(0, 2);
   return (
     <button type="button" onClick={onOpen} aria-label={`${r.title}, ${A.name}, ${r.date.toDateString()}, ${v} ${u}`}

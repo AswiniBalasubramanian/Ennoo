@@ -58,7 +58,7 @@ function Row({ Icon, title, picked, summary, isOpen, onToggle, children }: { Ico
     <div style={{ borderTop: "1px solid var(--line)" }}>
       <button type="button" aria-expanded={isOpen} onClick={onToggle}
         style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", minHeight: 62, padding: "10px 2px", textAlign: "left" }}>
-        <span style={{ width: 38, height: 38, borderRadius: 12, flex: "none", background: picked.length ? "var(--blue)" : "var(--blue-50)", color: picked.length ? "#fff" : "var(--blue)", display: "grid", placeItems: "center", transition: "background .2s" }}>{Icon}</span>
+        <span style={{ width: 38, height: 38, borderRadius: 12, flex: "none", background: "var(--blue-50)", color: "var(--blue)", display: "grid", placeItems: "center" }}>{Icon}</span>
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: "block", fontSize: 15.5, fontWeight: 650 }}>{title}</span>
           {/* just how many are picked: the picks themselves show in the chips below */}
@@ -113,7 +113,7 @@ function FilterSheet({ value, onApply, onClose }: { value: Filter; onApply: (f: 
           const lim = 10, full = all[c.id] || list.length <= lim + 2;
           return (
             <Row key={c.id} isOpen={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)} title={c.label} picked={picked.map((k) => itemFor(c.id, k).label)}
-              Icon={c.sport ? <SportIcon Icon={byId(c.sport).Icon} size={20} selected={picked.length > 0} /> : <c.Icon size={20} weight="duotone" />}>
+              Icon={c.sport ? <SportIcon Icon={byId(c.sport).Icon} size={20} /> : <c.Icon size={20} weight="duotone" />}>
               {!list.length ? <p className="cap">Nothing here with the other picks.</p> : (
                 <>
                   <div role="group" aria-label={c.label} style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
