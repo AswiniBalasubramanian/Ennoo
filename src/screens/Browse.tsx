@@ -539,7 +539,14 @@ function Analytics({ cat, recs, dates, setDates, onPeriod }: { cat: CatId; recs:
     <>
       {/* activity, then the metric */}
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        {cat !== "activities" && options.length > 1 && <div style={{ flex: "none" }}><ActDrop options={options} sel={pick} onChange={(v) => { setSel(v); choose(null); }} countOf={(a) => recs.filter((r) => r.activity === a && r.date >= start && r.date <= end).length} /></div>}
+        {/* always say which activity the chart is for: a dropdown when there is a choice, a plain pill when there is one */}
+        <div style={{ flex: "none" }}>
+          {cat !== "activities" && options.length > 1
+            ? <ActDrop options={options} sel={pick} onChange={(v) => { setSel(v); choose(null); }} countOf={(a) => recs.filter((r) => r.activity === a && r.date >= start && r.date <= end).length} />
+            : <span aria-label={`Activity: ${byId(options[0]).name}`} style={{ height: 36, padding: "0 13px 0 11px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, background: "var(--blue-50)", color: BLUE, border: "1px solid var(--line)", whiteSpace: "nowrap" }}>
+                <SportIcon Icon={byId(options[0]).Icon} size={15} />{byId(options[0]).name}
+              </span>}
+        </div>
         <div role="radiogroup" aria-label="Metric" style={{ display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none", flex: 1, marginRight: -20, paddingRight: 20 }}>
           {avail.map((x) => <button key={x.id} type="button" role="radio" aria-checked={x.id === m.id} onClick={() => { setMetric(x.id); setSel([]); choose(null); }} style={chip(x.id === m.id)}>{x.label}</button>)}
         </div>
