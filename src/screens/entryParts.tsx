@@ -17,7 +17,7 @@ export function Page({ title, onBack, right, footer, children }: { title: string
       <StatusBar />
       <header className="pad" style={{ position: "sticky", top: 0, zIndex: 3, background: "#fff", paddingTop: 52, paddingBottom: 10, display: "grid", gridTemplateColumns: "64px 1fr 64px", alignItems: "center", borderBottom: "1px solid var(--line)" }}>
         <button type="button" className="icon-btn" aria-label="Back" onClick={onBack} style={{ border: 0, marginLeft: -10 }}><ArrowLeft size={22} /></button>
-        <h2 style={{ textAlign: "center", fontSize: 17, fontWeight: 600 }}>{title}</h2>
+        <h2 style={{ textAlign: "center", fontSize: 17, fontWeight: 650, letterSpacing: "-0.01em" }}>{title}</h2>
         <span style={{ justifySelf: "end" }}>{right}</span>
       </header>
       <div style={{ flex: 1 }}>{children}</div>

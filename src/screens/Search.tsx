@@ -7,6 +7,7 @@ import { byId } from "../data";
 import { takeSearch } from "../searchIntent";
 import { RECORDS, CATS, itemsOf, openCategory, openItem, recentSearches, clearRecent, itemFor, catOf, matches, fitsPicks, pickCount, type CatId, type Picks, type Item, type Rec } from "../browse";
 import { ItemVisual, RecordList, UNITS_OF } from "./Browse";
+import { NotFound } from "./Empty";
 
 /*
   Three ways in:
@@ -31,26 +32,6 @@ function inSpan(r: Rec, span: Span) {
 type Filter = { picks: Picks; span: Span };
 const fits = (r: Rec, f: Filter, skip?: CatId) => inSpan(r, f.span) && fitsPicks(r, f.picks, skip);
 const filterCount = (f: Filter) => pickCount(f.picks) + (f.span === "all" ? 0 : 1);
-
-/* nothing found: a magnifier over an empty route */
-function NotFound({ title, body, action }: { title: string; body: string; action?: React.ReactNode }) {
-  return (
-    <div style={{ display: "grid", justifyItems: "center", textAlign: "center", padding: "44px 16px 20px" }}>
-      <svg width="168" height="128" viewBox="0 0 168 128" aria-hidden>
-        <ellipse cx="84" cy="70" rx="76" ry="52" fill="#EEF3FF" />
-        <path d="M22 96 C 44 70, 60 104, 82 78 S 120 52, 146 70" fill="none" stroke="#B9CCFF" strokeWidth="3" strokeLinecap="round" strokeDasharray="2 9" />
-        <circle cx="22" cy="96" r="5" fill="#fff" stroke="#B9CCFF" strokeWidth="3" />
-        <path d="M146 58 c-6 0 -10 4.4 -10 9.6 c0 7 10 15.4 10 15.4 s10 -8.4 10 -15.4 c0 -5.2 -4 -9.6 -10 -9.6z" fill="#fff" stroke="#B9CCFF" strokeWidth="3" />
-        <rect x="96" y="80" width="12" height="34" rx="6" transform="rotate(-42 102 97)" fill="#0040C1" />
-        <circle cx="76" cy="56" r="30" fill="#fff" stroke="#0054FB" strokeWidth="7" />
-        <path d="M66 46 l20 20 M86 46 l-20 20" stroke="#9DB6F5" strokeWidth="5" strokeLinecap="round" />
-      </svg>
-      <p className="h2" style={{ marginTop: 18 }}>{title}</p>
-      <p className="meta" style={{ marginTop: 6, lineHeight: 1.5, maxWidth: 270 }}>{body}</p>
-      {action}
-    </div>
-  );
-}
 
 /* one group of the filter: tap to open its choices */
 function Row({ Icon, title, picked, summary, isOpen, onToggle, children }: { Icon: React.ReactNode; title: string; picked: string[]; summary?: string; isOpen: boolean; onToggle: () => void; children: React.ReactNode }) {
@@ -231,7 +212,7 @@ export default function Search({ go }: { go: (r: Route) => void }) {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8 }}>
               {CATS.map(({ id, label, Icon, sport }) => (
                 <button key={id} type="button" onClick={() => { openCategory(id); go("browse"); }} aria-label={`${label}, ${sizes[id]}`}
-                  style={{ display: "grid", justifyItems: "center", alignContent: "center", gap: 10, minHeight: 104, padding: "14px 6px 12px", borderRadius: 18, background: "#fff", border: "1px solid var(--line)", textAlign: "center" }}>
+                  style={{ display: "grid", justifyItems: "center", alignContent: "center", gap: 10, minHeight: 104, padding: "14px 6px 12px", borderRadius: "var(--r-card)", background: "#fff", border: "1px solid var(--line)", textAlign: "center" }}>
                   <span style={{ width: 40, height: 40, borderRadius: 13, background: "var(--blue-50)", color: "var(--blue)", display: "grid", placeItems: "center" }}>
                     {sport ? <SportIcon Icon={byId(sport).Icon} size={22} /> : <Icon size={22} weight="duotone" />}
                   </span>

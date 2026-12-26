@@ -5,6 +5,7 @@ import { StatusBar, SportIcon, type Route } from "../components";
 import { byId } from "../data";
 import { goalPhoto } from "./Onboarding";
 import { Sheet } from "../sheet";
+import { NotFound } from "./Empty";
 import { RECORDS, CATS, catOf, itemsOf, itemFor, matches, openItem, browseAt, AMETRICS, counts, valueOf, type AMetric, type CatId, type Item, type Rec } from "../browse";
 
 /* ---------- shared bits ---------- */
@@ -28,9 +29,9 @@ export function ItemVisual({ it, size = 44, round }: { it: Item; size?: number; 
 function TopBar({ title, sub, onBack }: { title: React.ReactNode; sub?: React.ReactNode; onBack: () => void }) {
   return (
     <header className="pad" style={{ paddingTop: 52, paddingBottom: 6, display: "grid", gridTemplateColumns: "44px 1fr 44px", alignItems: "center", gap: 8 }}>
-      <button className="icon-btn" aria-label="Back" onClick={onBack} style={{ width: 44, height: 44 }}><ArrowLeft size={20} /></button>
+      <button className="icon-btn" aria-label="Back" onClick={onBack} style={{ width: 44, height: 44, border: 0, background: "transparent", marginLeft: -10 }}><ArrowLeft size={22} /></button>
       <div style={{ textAlign: "center", minWidth: 0 }}>
-        <h1 style={{ fontSize: 19, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{title}</h1>
+        <h1 style={{ fontSize: 17, fontWeight: 650, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{title}</h1>
         {sub && <p className="cap" style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 4, marginTop: 1 }}>{sub}</p>}
       </div>
       <span />
@@ -108,7 +109,7 @@ export function RecordList({ recs, onOpen, byMonth = true }: { recs: Rec[]; onOp
       {groups.map((g) => (
         <section key={g.key} style={{ marginTop: 14 }} aria-label={g.label || "Records"}>
           {g.label && <h3 style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: 14, fontWeight: 650, color: "var(--gray)", margin: "0 2px 6px" }}>{g.label}<span className="num" style={{ fontWeight: 500 }}>{records(g.items.length)}</span></h3>}
-          <div style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: 18, padding: "0 14px" }}>
+          <div style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: "var(--r-card)", padding: "0 14px" }}>
             {g.items.map((r, i) => <RecordRow key={r.id} r={r} first={i === 0} onOpen={() => onOpen(r)} />)}
           </div>
         </section>
@@ -225,7 +226,7 @@ export function ActDrop({ options, sel, onChange, countOf, align = "left" }: { o
       <AnimatePresence>
         {open && (
           <motion.div role="group" aria-label="Activities" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.16 }}
-            style={{ position: "absolute", top: 42, ...(align === "right" ? { right: 0 } : { left: 0 }), zIndex: 20, minWidth: 236, padding: 6, borderRadius: 16, background: "#fff", boxShadow: "0 12px 32px -8px rgba(11,18,32,0.28), 0 0 0 1px rgba(11,18,32,0.06)" }}>
+            style={{ position: "absolute", top: 42, ...(align === "right" ? { right: 0 } : { left: 0 }), zIndex: 20, minWidth: 236, padding: 6, borderRadius: "var(--r-tile)", background: "#fff", boxShadow: "0 12px 32px -8px rgba(11,18,32,0.28), 0 0 0 1px rgba(11,18,32,0.06)" }}>
             <button type="button" role="checkbox" aria-checked={all} onClick={() => onChange([])} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", height: 44, padding: "0 10px", borderRadius: 10, fontSize: 14.5, fontWeight: all ? 650 : 500, textAlign: "left" }}>
               {box(all)}<span style={{ flex: 1 }}>All activities</span>
             </button>
@@ -294,7 +295,7 @@ function Section({ title, count, unit, more, open, onToggle, children }: { title
   return (
     <section style={{ marginTop: 22 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10 }}>
-        <h2 style={{ fontSize: 17, fontWeight: 700 }}>{title}{count !== undefined && <span style={{ fontWeight: 400, fontSize: 14.5, color: "var(--gray)" }}> ({count} {unit})</span>}</h2>
+        <h2 className="h2">{title}{count !== undefined && <span style={{ fontWeight: 400, fontSize: 14.5, color: "var(--gray)" }}> ({count} {unit})</span>}</h2>
         {more && <button type="button" className="link" aria-expanded={open} onClick={onToggle} style={{ fontSize: 14 }}>{open ? "Show less" : "See all"}{open ? <CaretUp size={13} weight="bold" /> : <CaretDown size={13} weight="bold" />}</button>}
       </div>
       {children}
@@ -310,7 +311,7 @@ const LIMIT: Record<CatId, number> = { activities: 4, time: 4, locations: 3, fee
 
 function Overview({ it, cat, recs, onOpen, onMemories }: { it: Item; cat: CatId; recs: Rec[]; onOpen: (c: CatId, key: string) => void; onMemories: () => void }) {
   const [openSec, setOpenSec] = useState<Partial<Record<CatId, boolean>>>({});
-  if (!recs.length) return <p className="meta" style={{ textAlign: "center", padding: "40px 0" }}>No records yet.</p>;
+  if (!recs.length) return <NotFound title="No records yet" body="Log an activity and it shows up here." />;
   const first = recs[recs.length - 1].date, last = recs[0].date;
   const sports = itemsOf("activities", recs);
   const hero = it.img ?? goalPhoto(it.sport ?? sports[0].key).src;
@@ -359,7 +360,7 @@ function Overview({ it, cat, recs, onOpen, onMemories }: { it: Item; cat: CatId;
   return (
     <>
       {/* hero: the picture of the item, its sports, how many records and since when */}
-      <div style={{ position: "relative", height: 164, borderRadius: 20, overflow: "hidden", background: "linear-gradient(135deg, #1747E6, #061657)" }}>
+      <div style={{ position: "relative", height: 164, borderRadius: "var(--r-card)", overflow: "hidden", background: "linear-gradient(135deg, #1747E6, #061657)" }}>
         <img src={hero} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
         <span aria-hidden style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(11,18,32,0.05) 20%, rgba(11,18,32,0.74) 100%)" }} />
         <div style={{ position: "absolute", left: 16, right: 16, bottom: 14, color: "#fff" }}>
@@ -410,7 +411,7 @@ function Rows({ items, onOpen, round }: { items: Item[]; onOpen: (key: string) =
 }
 
 /* tiles that fit what is there: one or two lie wide, more share a row */
-const soft = { background: "#F4F6FA", borderRadius: 16 } as const;
+const soft = { background: "#F4F6FA", borderRadius: "var(--r-tile)" } as const;
 function Tiles({ items, onOpen, sport }: { items: Item[]; onOpen: (key: string) => void; sport?: boolean }) {
   const icon = (x: Item, s: number) => sport ? <SportIcon Icon={byId(x.key).Icon} size={s} /> : x.feelImg ? <img src={x.feelImg} alt="" style={{ width: s + 4, height: s + 4 }} /> : x.Icon ? <x.Icon size={s} color={BLUE} /> : null;
   if (items.length <= 2) return (
@@ -533,7 +534,7 @@ function Analytics({ cat, recs, dates, setDates, onPeriod }: { cat: CatId; recs:
       })();
   const headLabel = m.avg ? "Latest weigh-in" : m.id === "sessions" ? "Sessions" : `Total ${m.label.toLowerCase()}`;
   const headValue = m.avg ? (kgLast ?? 0) : m.id === "sessions" ? inR.length : total;
-  const chip = (on: boolean) => ({ flex: "none", height: 36, padding: "0 15px", borderRadius: 999, fontSize: 14, fontWeight: on ? 650 : 500, background: on ? "var(--blue-50)" : "#fff", color: on ? BLUE : "var(--ink)", border: `1.5px solid ${on ? BLUE : "var(--line)"}` } as const);
+  const chip = (on: boolean) => ({ flex: "none", height: 36, padding: "0 15px", borderRadius: 999, fontSize: 14, fontWeight: on ? 650 : 500, background: on ? BLUE : "#fff", color: on ? "#fff" : "var(--ink)", border: `1px solid ${on ? BLUE : "var(--line)"}` } as const);
 
   return (
     <>
@@ -556,7 +557,7 @@ function Analytics({ cat, recs, dates, setDates, onPeriod }: { cat: CatId; recs:
       <div style={{ minHeight: 92, marginTop: 18 }}>
         {picked ? (
           <button type="button" onClick={() => picked.rs.length && onPeriod({ title: picked.tip, recs: picked.rs })} aria-label={`${show(picked.v)}, ${picked.tip}${picked.rs.length ? ", open records" : ""}`}
-            style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "12px 14px", borderRadius: 16, background: "#F4F6FA", textAlign: "left" }}>
+            style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "12px 14px", borderRadius: "var(--r-tile)", background: "#F4F6FA", textAlign: "left" }}>
             <span style={{ flex: 1 }}>
               <b className="num" style={{ display: "block", fontSize: 28, lineHeight: 1.15, letterSpacing: "-0.01em" }}>{m.id === "sessions" ? plural(picked.rs.length, "session") : show(picked.v)}</b>
               <span className="cap" style={{ fontSize: 13.5 }}>{picked.tip}{picked.rs.length ? ` · ${plural(picked.rs.length, "record")}` : ""}</span>
@@ -586,7 +587,7 @@ function Analytics({ cat, recs, dates, setDates, onPeriod }: { cat: CatId; recs:
         })}
       </div>
 
-      <div style={{ marginTop: 18, padding: "16px 16px 18px", borderRadius: 18, background: "#F4F6FA" }}>
+      <div style={{ marginTop: 18, padding: "16px 16px 18px", borderRadius: "var(--r-card)", background: "#F4F6FA" }}>
         <p style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14.5, fontWeight: 600 }}>
           {acts.length === 1 ? <SportIcon Icon={byId(acts[0]).Icon} size={18} /> : <ChartLine size={18} color={BLUE} aria-hidden />}Your progress at a glance
         </p>
@@ -695,7 +696,7 @@ function Records({ cat, recs, dates, setDates, view, setView, go, onMedia }: { c
         </div>
       </div>
       
-      {!shown.length && <p className="meta" style={{ textAlign: "center", padding: "40px 0" }}>No records in these dates.</p>}
+      {!shown.length && <NotFound compact title="No records in these dates" body="Pick wider dates to see more." />}
 
       {view === "list" ? (
         <div style={{ marginTop: 2 }}>

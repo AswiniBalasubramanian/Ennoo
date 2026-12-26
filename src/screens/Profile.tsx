@@ -112,7 +112,7 @@ export default function Profile({ go, homeStyle = "blue", onHomeStyle }: { go: (
     { I: ShieldCheck, l: "Privacy", v: "Followers only" },
     { I: Bell, l: "Reminders", v: "Mon, Wed, Fri, Sat" },
   ];
-  const card = { background: "#fff", borderRadius: 18, border: "1px solid var(--line)" } as const;
+  const card = { background: "#fff", borderRadius: "var(--r-card)", border: "1px solid var(--line)" } as const;
   const invite = async () => {
     const text = "Join me on Ennoo, a simple way to track every activity.";
     try { if (navigator.share) { await navigator.share({ title: "Ennoo", text, url: location.origin }); return; } await navigator.clipboard.writeText(`${text} ${location.origin}`); tell("Invite link copied."); } catch { /* closed */ }
@@ -146,7 +146,7 @@ export default function Profile({ go, homeStyle = "blue", onHomeStyle }: { go: (
         {me.bio && <p style={{ marginTop: 14, fontSize: 15, fontStyle: "italic", paddingLeft: 12, borderLeft: "3px solid var(--blue)" }}>{me.bio}</p>}
 
         {/* membership */}
-        <button type="button" onClick={() => go("pro")} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", marginTop: 18, padding: "14px 14px 14px 16px", borderRadius: 18, background: "linear-gradient(120deg, #0B4BFF 0%, #0040C1 100%)", color: "#fff", textAlign: "left", boxShadow: "0 10px 24px -14px rgba(0,64,193,0.7)" }}>
+        <button type="button" onClick={() => go("pro")} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", marginTop: 18, padding: "14px 14px 14px 16px", borderRadius: "var(--r-card)", background: "linear-gradient(120deg, #0B4BFF 0%, #0040C1 100%)", color: "#fff", textAlign: "left", boxShadow: "0 10px 24px -14px rgba(0,64,193,0.7)" }}>
           <span style={{ width: 44, height: 44, borderRadius: "50%", background: "#fff", color: "var(--blue)", display: "grid", placeItems: "center", flex: "none" }}><Crown size={23} weight="fill" /></span>
           <span style={{ flex: 1 }}><b style={{ display: "block", fontSize: 16.5 }}>Ennoo Membership</b><span style={{ fontSize: 13.5, opacity: 0.85 }}>Annual plan · Active</span></span>
           <span style={{ width: 32, height: 32, borderRadius: "50%", background: "rgba(255,255,255,0.18)", display: "grid", placeItems: "center" }}><CaretRight size={16} weight="bold" /></span>
@@ -205,7 +205,7 @@ export default function Profile({ go, homeStyle = "blue", onHomeStyle }: { go: (
         <p role="status" style={{ minHeight: 18, marginTop: 8, textAlign: "center", fontSize: 13, fontWeight: 600, color: "var(--blue)" }}>{note}</p>
 
         {/* invite */}
-        <button type="button" onClick={invite} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", marginTop: 4, padding: "14px 12px 14px 14px", borderRadius: 18, background: "linear-gradient(120deg, #EEF3FF, #E3ECFF)", textAlign: "left" }}>
+        <button type="button" onClick={invite} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", marginTop: 4, padding: "14px 12px 14px 14px", borderRadius: "var(--r-card)", background: "linear-gradient(120deg, #EEF3FF, #E3ECFF)", textAlign: "left" }}>
           <UsersThree size={30} color="var(--blue)" aria-hidden style={{ flex: "none" }} />
           <span style={{ flex: 1, minWidth: 0, paddingLeft: 12, borderLeft: "1px solid #C7D6FB" }}>
             <b style={{ display: "block", fontSize: 15.5 }}>Share the journey</b>

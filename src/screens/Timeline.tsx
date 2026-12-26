@@ -8,6 +8,7 @@ import { planFor } from "../plans";
 import { goalPhoto } from "./Onboarding";
 import { ActDrop, DatePick, Picker, MediaViewer, bounds, iso, type Dates, type Media } from "./Browse";
 import { ShareSheet, clock, whenLong } from "./ShareActivity";
+import { NotFound } from "./Empty";
 
 /*
   Timeline: every record, day by day. Filter by activity at the top, then read it as
@@ -65,7 +66,7 @@ function RecordCard({ r, go, onShare, last }: { r: Rec; go: (r: Route) => void; 
   return (
     <div style={{ display: "grid", gridTemplateColumns: "38px 1fr", gap: 10, paddingBottom: 12 }}>
       <Rail r={r} last={last} />
-      <article style={{ background: "#fff", borderRadius: 18, border: "1px solid var(--line)", boxShadow: "0 2px 10px -6px rgba(11,18,32,0.12)", overflow: "hidden" }}>
+      <article style={{ background: "#fff", borderRadius: "var(--r-card)", border: "1px solid var(--line)", boxShadow: "0 2px 10px -6px rgba(11,18,32,0.12)", overflow: "hidden" }}>
         <button type="button" onClick={() => go("summary")} aria-label={`${r.title}, ${whenLong(r.date)}`} style={{ display: "block", width: "100%", textAlign: "left" }}>
           {r.photos[0] && <img src={r.photos[0]} alt="" loading="lazy" style={{ display: "block", width: "100%", height: 126, objectFit: "cover" }} />}
           <div style={{ padding: "12px 14px 0" }}>
@@ -92,7 +93,7 @@ function DayCard({ r, go, onShare, last }: { r: Rec; go: (r: Route) => void; onS
   return (
     <div style={{ display: "grid", gridTemplateColumns: "38px 1fr", gap: 10, paddingBottom: 12 }}>
       <Rail r={r} last={last} />
-      <article style={{ position: "relative", background: "#fff", borderRadius: 18, border: "1px solid var(--line)", boxShadow: "0 2px 10px -6px rgba(11,18,32,0.12)" }}>
+      <article style={{ position: "relative", background: "#fff", borderRadius: "var(--r-card)", border: "1px solid var(--line)", boxShadow: "0 2px 10px -6px rgba(11,18,32,0.12)" }}>
         <button type="button" onClick={() => go("summary")} style={{ display: "flex", gap: 10, width: "100%", padding: "12px 12px 12px 14px", textAlign: "left" }}>
           <span style={{ flex: 1, minWidth: 0 }}>
             <span className="cap num" style={{ letterSpacing: 0 }}>{r.date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
@@ -130,7 +131,7 @@ function Calendar({ recs, go, onShare }: { recs: Rec[]; go: (r: Route) => void; 
     <>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
         {nav(canBack, -1, "Previous month", CaretLeft)}
-        <h2 style={{ fontSize: 19, fontWeight: 700 }} aria-live="polite">{monthName(month)}</h2>
+        <h2 className="h2" style={{ fontSize: 18 }} aria-live="polite">{monthName(month)}</h2>
         {nav(canNext, 1, "Next month", CaretRight)}
       </div>
       <div role="grid" aria-label={monthName(month)} style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", rowGap: 8, marginTop: 10 }}>
@@ -157,12 +158,12 @@ function Calendar({ recs, go, onShare }: { recs: Rec[]; go: (r: Route) => void; 
       </div>
 
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", margin: "22px 0 10px", paddingTop: 16, borderTop: "1px solid var(--line)" }}>
-        <h2 style={{ fontSize: 18, fontWeight: 700 }}>{day.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</h2>
+        <h2 className="h2">{day.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</h2>
         <span className="cap">{plural(dayRecs.length, "record")}</span>
       </div>
       {dayRecs.map((r, i) => <DayCard key={r.id} r={r} go={go} onShare={() => onShare(r)} last={i === dayRecs.length - 1} />)}
       {!dayRecs.length && (
-        <div style={{ padding: "18px 16px", borderRadius: 16, background: "#F4F6FA", textAlign: "center" }}>
+        <div style={{ padding: "18px 16px", borderRadius: "var(--r-tile)", background: "#F4F6FA", textAlign: "center" }}>
           {plan ? <><p style={{ fontWeight: 650 }}>Planned: {plan.name}</p><p className="cap" style={{ marginTop: 2 }}>{byId(plan.activity).name}{plan.amount ? ` · ${plan.amount}` : ""}{plan.place ? ` · ${plan.place}` : ""}</p></>
             : <p className="meta">Nothing logged on this day.</p>}
         </div>
@@ -227,10 +228,10 @@ export default function Timeline({ go }: { go: (r: Route) => void }) {
               <DatePick value={dates} onChange={(d) => { setDates(d); setMore(15); }} />
               <span style={{ marginLeft: "auto" }}><Picker label="Sort" value={sort} onChange={setSort} options={[["new", "Newest"], ["old", "Oldest"], ["dist", "Farthest"], ["time", "Longest"]]} Icon={ArrowsDownUp} /></span>
             </div>
-            {!sorted.length && <p className="meta" style={{ textAlign: "center", padding: "48px 0" }}>No records in these dates. Pick wider dates or another activity.</p>}
+            {!sorted.length && <NotFound title="No records here" body="Nothing was logged in these dates. Pick wider dates or another activity." action={<button type="button" className="btn btn-soft" style={{ marginTop: 16, padding: "0 22px" }} onClick={() => { setDates({ ...dates, span: "all" }); setSel([]); }}>Show everything</button>} />}
             {groups.map((g) => (
               <section key={g.key} aria-label={g.label || "Records"}>
-                {g.label && <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "20px 0 12px" }}><h2 style={{ fontSize: 18, fontWeight: 700 }}>{g.label}</h2><span className="cap">{plural(monthCount(g.key), "record")}</span></div>}
+                {g.label && <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "20px 0 12px" }}><h2 className="h2">{g.label}</h2><span className="cap">{plural(monthCount(g.key), "record")}</span></div>}
                 {!g.label && <div style={{ height: 16 }} />}
                 {g.items.map((r, i) => <RecordCard key={r.id} r={r} go={go} onShare={() => setShare(r)} last={i === g.items.length - 1} />)}
               </section>
@@ -241,10 +242,10 @@ export default function Timeline({ go }: { go: (r: Route) => void }) {
 
         {(view === "photos" || view === "videos") && (
           <>
-            {!media_.length && <p className="meta" style={{ textAlign: "center", padding: "48px 0" }}>No {view} yet{sel.length ? " for these activities" : ""}.</p>}
+            {!media_.length && <NotFound title={`No ${view} yet`} body={`Add ${view} to a record and they gather here, month by month.`} />}
             {mGroups.slice(0, 8).map((g) => (
               <section key={g.key} style={{ marginTop: 6, marginBottom: 14 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}><h2 style={{ fontSize: 17, fontWeight: 700 }}>{g.label}</h2><span className="cap">{plural(g.items.length, view === "videos" ? "video" : "photo")}</span></div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}><h2 className="h2">{g.label}</h2><span className="cap">{plural(g.items.length, view === "videos" ? "video" : "photo")}</span></div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 4 }}>
                   {g.items.map((m) => (
                     <button key={m.id} type="button" onClick={() => setMedia(m)} aria-label={`${m.video ? "Video" : "Photo"} from ${m.r.title}, ${m.r.date.toDateString()}`} style={{ position: "relative", aspectRatio: "1", borderRadius: 10, overflow: "hidden" }}>
