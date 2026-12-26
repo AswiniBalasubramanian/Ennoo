@@ -39,7 +39,7 @@ function TopBar({ title, sub, onBack }: { title: React.ReactNode; sub?: React.Re
 }
 
 /* a native select dressed as a pill, so it works with keyboards and screen readers */
-function Picker<T extends string>({ value, options, onChange, label, Icon, wide }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string; Icon?: typeof CaretDown; wide?: boolean }) {
+export function Picker<T extends string>({ value, options, onChange, label, Icon, wide }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string; Icon?: typeof CaretDown; wide?: boolean }) {
   return (
     <label className="pick" style={{ position: "relative", display: "flex", alignItems: "center", height: wide ? 46 : 36, flex: wide ? 1 : "none", minWidth: 0,
       borderRadius: wide ? 14 : 999, border: "1px solid var(--line)", background: wide ? "#F7F9FC" : "var(--blue-50)", color: wide ? "var(--ink)" : BLUE }}>
@@ -168,13 +168,13 @@ export function BrowseList({ go }: { go: (r: Route) => void }) {
 }
 
 /* ---------- dates: 7 days, 1, 3, 6 months, a year, all time or your own dates ---------- */
-type Span = "7d" | "1m" | "3m" | "6m" | "ytd" | "1y" | "all" | "custom";
-const SPANS: [Span, string][] = [["7d", "7 days"], ["1m", "1 month"], ["3m", "3 months"], ["6m", "6 months"], ["ytd", "This year"], ["1y", "1 year"], ["all", "All time"], ["custom", "Custom"]];
+export type Span = "7d" | "1m" | "3m" | "6m" | "ytd" | "1y" | "all" | "custom";
+export const SPANS: [Span, string][] = [["7d", "7 days"], ["1m", "1 month"], ["3m", "3 months"], ["6m", "6 months"], ["ytd", "This year"], ["1y", "1 year"], ["all", "All time"], ["custom", "Custom"]];
 const SPAN_TEXT: Record<Span, string> = { "7d": "last 7 days", "1m": "last month", "3m": "last 3 months", "6m": "last 6 months", ytd: "this year so far", "1y": "last year", all: "all time", custom: "these dates" };
-type Dates = { span: Span; from: string; to: string };
+export type Dates = { span: Span; from: string; to: string };
 const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-function bounds({ span, from, to }: Dates, recs: Rec[]) {
+export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export function bounds({ span, from, to }: Dates, recs: Rec[]) {
   const today = dayStart(new Date()), end = new Date(today.getTime() + 864e5 - 1);
   const back = (m: number) => new Date(today.getFullYear(), today.getMonth() - m, today.getDate() + 1);
   if (span === "custom") { const f = new Date(`${from}T00:00`), t = new Date(`${to}T23:59:59`); return f <= t ? { start: f, end: t } : { start: dayStart(t), end: new Date(f.getTime() + 864e5 - 1) }; }
@@ -183,7 +183,7 @@ function bounds({ span, from, to }: Dates, recs: Rec[]) {
   if (span === "ytd") return { start: new Date(today.getFullYear(), 0, 1), end };
   return { start: back({ "1m": 1, "3m": 3, "6m": 6, "1y": 12 }[span]), end };
 }
-function DatePick({ value, onChange }: { value: Dates; onChange: (d: Dates) => void }) {
+export function DatePick({ value, onChange }: { value: Dates; onChange: (d: Dates) => void }) {
   return (
     <>
       <Picker label="Dates" value={value.span} onChange={(span) => onChange({ ...value, span })} options={SPANS} Icon={CalendarBlank} />
@@ -202,7 +202,7 @@ function DatePick({ value, onChange }: { value: Dates; onChange: (d: Dates) => v
 }
 
 /* ---------- activity filter: a dropdown with All, or any one or more of the sports here ---------- */
-function ActDrop({ options, sel, onChange, countOf }: { options: string[]; sel: string[]; onChange: (s: string[]) => void; countOf: (a: string) => number }) {
+export function ActDrop({ options, sel, onChange, countOf, align = "left" }: { options: string[]; sel: string[]; onChange: (s: string[]) => void; countOf: (a: string) => number; align?: "left" | "right" }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -225,7 +225,7 @@ function ActDrop({ options, sel, onChange, countOf }: { options: string[]; sel: 
       <AnimatePresence>
         {open && (
           <motion.div role="group" aria-label="Activities" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.16 }}
-            style={{ position: "absolute", top: 42, left: 0, zIndex: 20, minWidth: 236, padding: 6, borderRadius: 16, background: "#fff", boxShadow: "0 12px 32px -8px rgba(11,18,32,0.28), 0 0 0 1px rgba(11,18,32,0.06)" }}>
+            style={{ position: "absolute", top: 42, ...(align === "right" ? { right: 0 } : { left: 0 }), zIndex: 20, minWidth: 236, padding: 6, borderRadius: 16, background: "#fff", boxShadow: "0 12px 32px -8px rgba(11,18,32,0.28), 0 0 0 1px rgba(11,18,32,0.06)" }}>
             <button type="button" role="checkbox" aria-checked={all} onClick={() => onChange([])} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", height: 44, padding: "0 10px", borderRadius: 10, fontSize: 14.5, fontWeight: all ? 650 : 500, textAlign: "left" }}>
               {box(all)}<span style={{ flex: 1 }}>All activities</span>
             </button>
@@ -660,7 +660,7 @@ function PeriodSheet({ p, onClose, go }: { p: Period; onClose: () => void; go: (
 
 /* ---------- Records: the list, or the photos and videos ---------- */
 type RSort = "new" | "old" | "dist" | "time";
-type Media = { id: string; src: string; video: boolean; r: Rec };
+export type Media = { id: string; src: string; video: boolean; r: Rec };
 function Records({ cat, recs, dates, setDates, view, setView, go, onMedia }: { cat: CatId; recs: Rec[]; dates: Dates; setDates: (d: Dates) => void; view: "list" | "gallery"; setView: (v: "list" | "gallery") => void; go: (r: Route) => void; onMedia: (m: Media) => void }) {
   const [sort, setSort] = useState<RSort>("new");
   const [kind, setKind] = useState<"all" | "photos" | "videos">("all");
@@ -733,7 +733,7 @@ function Records({ cat, recs, dates, setDates, view, setView, go, onMedia }: { c
 const vidLen = (r: Rec) => `0:${String(12 + (r.min % 40)).padStart(2, "0")}`;
 
 /* one photo or video, full screen: save it, share it, or open the record it came from */
-function MediaViewer({ m, onClose, go }: { m: Media; onClose: () => void; go: (r: Route) => void }) {
+export function MediaViewer({ m, onClose, go }: { m: Media; onClose: () => void; go: (r: Route) => void }) {
   const [note, setNote] = useState("");
   const A = byId(m.r.activity);
   const url = new URL(m.src, location.href).href;

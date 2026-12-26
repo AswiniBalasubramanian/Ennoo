@@ -1,66 +1,268 @@
-import { useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
-import { SlidersHorizontal, PencilSimpleLine, MapPin } from "@phosphor-icons/react";
+import { useMemo, useState } from "react";
+import { AnimatePresence } from "motion/react";
+import { ListBullets, Images, PlayCircle, CalendarBlank, CaretLeft, CaretRight, MapPin, ShareNetwork, ArrowsDownUp, Play } from "@phosphor-icons/react";
 import { StatusBar, SportIcon, type Route } from "../components";
-import { entries, byId, type Entry } from "../data";
+import { byId } from "../data";
+import { RECORDS, itemsOf, type Rec } from "../browse";
+import { planFor } from "../plans";
+import { goalPhoto } from "./Onboarding";
+import { ActDrop, DatePick, Picker, MediaViewer, bounds, iso, type Dates, type Media } from "./Browse";
+import { ShareSheet, clock, whenLong } from "./ShareActivity";
 
-const filters = ["All", "run", "cycle", "swim", "yoga", "stairs"] as const;
+/*
+  Timeline: every record, day by day. Filter by activity at the top, then read it as
+  Records (a dated timeline), Photos, Videos or a Calendar. Any record can be shared as an image.
+*/
 
-function Item({ e, go, first }: { e: Entry; go: (r: Route) => void; first: boolean }) {
-  const A = byId(e.activity);
+type View = "records" | "photos" | "videos" | "calendar";
+type Sort = "new" | "old" | "dist" | "time";
+const VIEWS: [View, string, typeof ListBullets][] = [["records", "Records", ListBullets], ["photos", "Photos", Images], ["videos", "Videos", PlayCircle], ["calendar", "Calendar", CalendarBlank]];
+const fmt = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
+const monthKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}`;
+const monthName = (d: Date) => d.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+
+/* a record's three numbers, in its sport's own terms */
+function stats(r: Rec): [string, string][] {
+  if (r.kg) return [[`${fmt(r.kg)} kg`, "Weight"]];
+  const out: [string, string][] = [];
+  if (r.km) out.push([`${fmt(r.km)} km`, "Distance"]);
+  if (r.skips) out.push([fmt(r.skips), "Skips"]);
+  out.push([clock(r.min), "Duration"]);
+  if (r.elev > 0) out.push([`${fmt(r.elev)} m`, "Elev. gain"]);
+  else if (r.steps) out.push([fmt(r.steps), "Steps"]);
+  else if (out.length < 2) out.push(["1", "Session"]);
+  return out.slice(0, 3);
+}
+function Stats({ r, size = 17, max = 3 }: { r: Rec; size?: number; max?: number }) {
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "28px 1fr", gap: 12 }}>
-      {/* Rail: the timeline itself */}
-      <div style={{ position: "relative", display: "grid", justifyItems: "center" }}>
-        <span style={{ position: "absolute", top: first ? 18 : 0, bottom: 0, width: 2, background: "var(--line)" }} />
-        <span style={{ position: "relative", marginTop: 14, width: 28, height: 28, borderRadius: "50%", background: "#fff", border: "1px solid var(--line)", color: "var(--blue)", display: "grid", placeItems: "center" }}><SportIcon Icon={A.Icon} size={16} /></span>
-      </div>
-      <article className="card" style={{ overflow: "hidden", marginBottom: 14 }}>
-        <button onClick={() => go("summary")} style={{ display: "block", width: "100%", textAlign: "left" }}>
-          {e.photo && <img src={e.photo} alt="" style={{ width: "100%", height: 150, objectFit: "cover", display: "block" }} />}
-          <div style={{ padding: "14px 16px 0" }}>
-            <p className="cap">{e.when}</p>
-            <h3 style={{ fontSize: 17, fontWeight: 600, letterSpacing: "-0.02em", marginTop: 2 }}>{e.title}</h3>
-            <div className="num" style={{ display: "flex", gap: 18, marginTop: 10, letterSpacing: 0 }}>
-              {[e.distance, e.duration, e.pace].filter(Boolean).map((v) => <span key={v} style={{ fontSize: 15, fontWeight: 600 }}>{v}</span>)}
-            </div>
-            <p className="cap" style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 6 }}><MapPin size={12} weight="fill" />{e.place}</p>
+    <div style={{ display: "flex", marginTop: 8 }}>
+      {stats(r).slice(0, max).map(([v, l], i) => (
+        <div key={l} style={{ paddingLeft: i ? 14 : 0, marginLeft: i ? 14 : 0, borderLeft: i ? "1px solid var(--line)" : "none" }}>
+          <b className="num" style={{ display: "block", fontSize: size, letterSpacing: 0, lineHeight: 1.2 }}>{v}</b>
+          <span className="cap">{l}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* the rail down the left: the sport, then a line to the next */
+function Rail({ r, last }: { r: Rec; last?: boolean }) {
+  return (
+    <div style={{ position: "relative", display: "grid", justifyItems: "center", alignContent: "start" }}>
+      {!last && <span aria-hidden style={{ position: "absolute", top: 18, bottom: -12, width: 2, background: "#E3E8F0" }} />}
+      <span style={{ position: "relative", width: 38, height: 38, borderRadius: "50%", background: "#fff", boxShadow: "0 2px 8px rgba(11,18,32,0.1), 0 0 0 1px var(--line)", display: "grid", placeItems: "center" }}><SportIcon Icon={byId(r.activity).Icon} size={20} /></span>
+    </div>
+  );
+}
+const shareBtn = (onShare: () => void, label: string) => (
+  <button type="button" className="icon-btn" aria-label={`Share ${label}`} onClick={(e) => { e.stopPropagation(); onShare(); }} style={{ width: 40, height: 40, border: 0, flex: "none", color: "var(--ink)" }}><ShareNetwork size={21} /></button>
+);
+
+function RecordCard({ r, go, onShare, last }: { r: Rec; go: (r: Route) => void; onShare: () => void; last?: boolean }) {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "38px 1fr", gap: 10, paddingBottom: 12 }}>
+      <Rail r={r} last={last} />
+      <article style={{ background: "#fff", borderRadius: 18, border: "1px solid var(--line)", boxShadow: "0 2px 10px -6px rgba(11,18,32,0.12)", overflow: "hidden" }}>
+        <button type="button" onClick={() => go("summary")} aria-label={`${r.title}, ${whenLong(r.date)}`} style={{ display: "block", width: "100%", textAlign: "left" }}>
+          {r.photos[0] && <img src={r.photos[0]} alt="" loading="lazy" style={{ display: "block", width: "100%", height: 126, objectFit: "cover" }} />}
+          <div style={{ padding: "12px 14px 0" }}>
+            <p className="cap">{whenLong(r.date)}</p>
+            <h3 style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.01em", marginTop: 1 }}>{r.title}</h3>
+            <Stats r={r} />
           </div>
         </button>
-        <div style={{ padding: "12px 16px 16px" }}>
-          {e.note
-            ? <p style={{ fontSize: 14, lineHeight: 1.5, paddingLeft: 12, borderLeft: "2px solid var(--blue)" }}>{e.note}</p>
-            : <button className="link" onClick={() => go("summary")}><PencilSimpleLine size={15} />Add a note</button>}
+        <div style={{ display: "flex", alignItems: "flex-end", gap: 8, padding: "6px 6px 8px 14px" }}>
+          <div style={{ flex: 1, minWidth: 0, paddingBottom: 4 }}>
+            {r.place !== "Home" && <p className="cap" style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 13 }}><MapPin size={13} aria-hidden />{r.place}</p>}
+            {r.note && <p style={{ fontSize: 14, lineHeight: 1.45, marginTop: 6, paddingLeft: 10, borderLeft: "2.5px solid var(--blue)" }}>{r.note}</p>}
+          </div>
+          {shareBtn(onShare, r.title)}
         </div>
       </article>
     </div>
   );
 }
 
+/* the short card under the calendar: words left, photo right */
+function DayCard({ r, go, onShare, last }: { r: Rec; go: (r: Route) => void; onShare: () => void; last?: boolean }) {
+  const thumb = r.photos[0] ?? goalPhoto(r.activity).src;
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "38px 1fr", gap: 10, paddingBottom: 12 }}>
+      <Rail r={r} last={last} />
+      <article style={{ position: "relative", background: "#fff", borderRadius: 18, border: "1px solid var(--line)", boxShadow: "0 2px 10px -6px rgba(11,18,32,0.12)" }}>
+        <button type="button" onClick={() => go("summary")} style={{ display: "flex", gap: 10, width: "100%", padding: "12px 12px 12px 14px", textAlign: "left" }}>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span className="cap num" style={{ letterSpacing: 0 }}>{r.date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
+            <b style={{ display: "block", fontSize: 15.5, marginTop: 1 }}>{r.title}</b>
+            <Stats r={r} size={15} max={2} />
+          </span>
+          <img src={thumb} alt="" style={{ width: 84, height: 70, borderRadius: 12, objectFit: "cover", flex: "none" }} />
+        </button>
+        <span style={{ position: "absolute", right: 4, bottom: 2 }}>{shareBtn(onShare, r.title)}</span>
+      </article>
+    </div>
+  );
+}
+
+function Calendar({ recs, go, onShare }: { recs: Rec[]; go: (r: Route) => void; onShare: (r: Rec) => void }) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
+  const [day, setDay] = useState(today);
+  const byDay = useMemo(() => {
+    const m = new Map<string, Rec[]>();
+    for (const r of recs) { const k = r.date.toDateString(); m.set(k, [...(m.get(k) ?? []), r]); }
+    return m;
+  }, [recs]);
+  const first = new Date(month.getFullYear(), month.getMonth(), 1);
+  const start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
+  const cells = Array.from({ length: 42 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
+  const rows = cells[35].getMonth() !== month.getMonth() ? cells.slice(0, 35) : cells;
+  const earliest = recs[recs.length - 1]?.date ?? today;
+  const canBack = month > new Date(earliest.getFullYear(), earliest.getMonth(), 1), canNext = month < new Date(today.getFullYear(), today.getMonth(), 1);
+  const move = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
+  const dayRecs = (byDay.get(day.toDateString()) ?? []).slice().sort((a, b) => a.date.getTime() - b.date.getTime());
+  const plan = day >= today ? planFor(day, today) : undefined;
+  const nav = (on: boolean, n: number, l: string, I: typeof CaretLeft) => <button type="button" className="icon-btn" aria-label={l} disabled={!on} onClick={() => move(n)} style={{ width: 40, height: 40, opacity: on ? 1 : 0.35 }}><I size={18} weight="bold" /></button>;
+  return (
+    <>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
+        {nav(canBack, -1, "Previous month", CaretLeft)}
+        <h2 style={{ fontSize: 19, fontWeight: 700 }} aria-live="polite">{monthName(month)}</h2>
+        {nav(canNext, 1, "Next month", CaretRight)}
+      </div>
+      <div role="grid" aria-label={monthName(month)} style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", rowGap: 8, marginTop: 10 }}>
+        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <span key={d} className="cap" style={{ textAlign: "center", fontWeight: 600, fontSize: 12.5 }}>{d}</span>)}
+        {rows.map((d) => {
+          const out = d.getMonth() !== month.getMonth(), list = byDay.get(d.toDateString()) ?? [], on = sameDay(d, day);
+          const isToday = sameDay(d, today), future = d > today, planned = future && !out && !!planFor(d, today);
+          const A = list[0] ? byId(list[0].activity) : null;
+          const bg = on ? "var(--blue)" : A ? "#0B1220" : future ? "#fff" : "#F2F4F7";
+          return (
+            <span key={d.toISOString()} style={{ display: "grid", placeItems: "center" }}>
+              <button type="button" onClick={() => !out && setDay(d)} disabled={out} aria-pressed={on}
+                aria-label={`${d.toDateString()}${list.length ? `, ${plural(list.length, "record")}` : ""}${planned ? ", planned" : ""}`}
+                style={{ position: "relative", width: 38, height: 38, borderRadius: "50%", display: "grid", placeItems: "center", background: out ? "transparent" : bg,
+                  color: on || A ? "#fff" : out ? "#B4BBC6" : "var(--ink)", fontSize: 14, fontWeight: isToday ? 750 : 550,
+                  border: planned && !on ? "1.5px dashed #8A93A3" : future && !out && !on ? "1px solid var(--line)" : "none",
+                  boxShadow: isToday && !on ? "0 0 0 2px #fff, 0 0 0 3.5px var(--blue)" : "none" }}>
+                {A && !out ? <A.Icon size={19} color="#fff" /> : d.getDate()}
+                {list.length > 1 && !out && <span aria-hidden style={{ position: "absolute", top: -1, right: -1, width: 11, height: 11, borderRadius: "50%", background: on ? "#fff" : "var(--blue)", border: "2px solid #fff" }} />}
+              </button>
+            </span>
+          );
+        })}
+      </div>
+
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", margin: "22px 0 10px", paddingTop: 16, borderTop: "1px solid var(--line)" }}>
+        <h2 style={{ fontSize: 18, fontWeight: 700 }}>{day.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</h2>
+        <span className="cap">{plural(dayRecs.length, "record")}</span>
+      </div>
+      {dayRecs.map((r, i) => <DayCard key={r.id} r={r} go={go} onShare={() => onShare(r)} last={i === dayRecs.length - 1} />)}
+      {!dayRecs.length && (
+        <div style={{ padding: "18px 16px", borderRadius: 16, background: "#F4F6FA", textAlign: "center" }}>
+          {plan ? <><p style={{ fontWeight: 650 }}>Planned: {plan.name}</p><p className="cap" style={{ marginTop: 2 }}>{byId(plan.activity).name}{plan.amount ? ` · ${plan.amount}` : ""}{plan.place ? ` · ${plan.place}` : ""}</p></>
+            : <p className="meta">Nothing logged on this day.</p>}
+        </div>
+      )}
+    </>
+  );
+}
+
 export default function Timeline({ go }: { go: (r: Route) => void }) {
-  const [f, setF] = useState<(typeof filters)[number]>("All");
-  const list = entries.filter((e) => f === "All" || e.activity === f);
+  const [view, setView] = useState<View>("records");
+  const [sel, setSel] = useState<string[]>([]);
+  const [dates, setDates] = useState<Dates>(() => ({ span: "all", from: iso(new Date(Date.now() - 30 * 864e5)), to: iso(new Date()) }));
+  const [sort, setSort] = useState<Sort>("new");
+  const [more, setMore] = useState(15);
+  const [share, setShare] = useState<Rec | null>(null);
+  const [media, setMedia] = useState<Media | null>(null);
+  const sports = useMemo(() => itemsOf("activities").map((x) => x.key), []);
+  const mine = RECORDS.filter((r) => !sel.length || sel.includes(r.activity));
+  const { start, end } = bounds(dates, RECORDS);
+  const inDates = mine.filter((r) => r.date >= start && r.date <= end);
+  const sorted = [...inDates].sort((a, b) => (sort === "old" ? a.date.getTime() - b.date.getTime() : sort === "dist" ? (b.km ?? 0) - (a.km ?? 0) : sort === "time" ? b.min - a.min : b.date.getTime() - a.date.getTime()));
+  const shown = sorted.slice(0, more);
+  const byMonth = sort === "new" || sort === "old";
+  const groups = byMonth
+    ? shown.reduce<{ key: string; label: string; items: Rec[] }[]>((acc, r) => { const k = monthKey(r.date), l = acc[acc.length - 1]; if (l && l.key === k) l.items.push(r); else acc.push({ key: k, label: monthName(r.date), items: [r] }); return acc; }, [])
+    : [{ key: "all", label: "", items: shown }];
+  const monthCount = (k: string) => sorted.filter((r) => monthKey(r.date) === k).length;
+  const media_ = mine.flatMap((r) => view === "videos"
+    ? Array.from({ length: r.videos }, (_, i) => ({ id: `${r.id}-v${i}`, src: r.photos[0] ?? goalPhoto(r.activity).src, video: true, r }))
+    : r.photos.map((src, i) => ({ id: `${r.id}-p${i}`, src, video: false, r })));
+  const mGroups = media_.reduce<{ key: string; label: string; items: Media[] }[]>((acc, m) => { const k = monthKey(m.r.date), l = acc[acc.length - 1]; if (l && l.key === k) l.items.push(m); else acc.push({ key: k, label: monthName(m.r.date), items: [m] }); return acc; }, []);
 
   return (
+    <>
     <div className="body">
-      <StatusBar />
-      <header className="pad top" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div>
-          <h1 className="title">Timeline</h1>
-          <p className="meta" style={{ marginTop: 4 }}>October, 5 activities so far</p>
+      <div style={{ position: "sticky", top: 0, zIndex: 6, background: "var(--bg)" }}>
+        <StatusBar />
+        <header className="pad top" style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+          <div>
+            <h1 className="title">Timeline</h1>
+            <p className="meta" style={{ marginTop: 4 }}>Your journey, day by day.</p>
+          </div>
+          <div style={{ marginTop: 4 }}><ActDrop options={sports} sel={sel} onChange={(v) => { setSel(v); setMore(15); }} countOf={(a) => RECORDS.filter((r) => r.activity === a).length} align="right" /></div>
+        </header>
+        <div role="tablist" aria-label="Timeline views" className="pad" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6, paddingTop: 14, paddingBottom: 12 }}>
+          {VIEWS.map(([v, l, I]) => {
+            const on = v === view;
+            return (
+              <button key={v} type="button" role="tab" aria-selected={on} onClick={() => setView(v)}
+                style={{ height: 54, borderRadius: 14, display: "grid", justifyItems: "center", alignContent: "center", gap: 3, fontSize: 12.5, fontWeight: on ? 650 : 550, background: on ? "var(--blue)" : "#E9EDF4", color: on ? "#fff" : "var(--ink)", transition: "background .2s" }}>
+                <I size={20} weight={on ? "fill" : "regular"} />{l}
+              </button>
+            );
+          })}
         </div>
-        <button className="icon-btn" aria-label="Filter and sort"><SlidersHorizontal size={20} /></button>
-      </header>
-      <div style={{ display: "flex", gap: 8, overflowX: "auto", padding: "18px 20px 6px", scrollbarWidth: "none" }}>
-        {filters.map((x) => <button key={x} className="chip" aria-pressed={f === x} onClick={() => setF(x)}>{x === "All" ? "All" : byId(x).name}</button>)}
       </div>
-      <div className="pad" style={{ paddingTop: 14, paddingBottom: 120 }}>
-        <AnimatePresence mode="wait">
-          <motion.div key={f} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
-            {list.map((e, i) => <Item key={e.id} e={e} go={go} first={i === 0} />)}
-          </motion.div>
-        </AnimatePresence>
+
+      <div className="pad" style={{ paddingBottom: 120 }}>
+        {view === "records" && (
+          <>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+              <DatePick value={dates} onChange={(d) => { setDates(d); setMore(15); }} />
+              <span style={{ marginLeft: "auto" }}><Picker label="Sort" value={sort} onChange={setSort} options={[["new", "Newest"], ["old", "Oldest"], ["dist", "Farthest"], ["time", "Longest"]]} Icon={ArrowsDownUp} /></span>
+            </div>
+            {!sorted.length && <p className="meta" style={{ textAlign: "center", padding: "48px 0" }}>No records in these dates. Pick wider dates or another activity.</p>}
+            {groups.map((g) => (
+              <section key={g.key} aria-label={g.label || "Records"}>
+                {g.label && <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "20px 0 12px" }}><h2 style={{ fontSize: 18, fontWeight: 700 }}>{g.label}</h2><span className="cap">{plural(monthCount(g.key), "record")}</span></div>}
+                {!g.label && <div style={{ height: 16 }} />}
+                {g.items.map((r, i) => <RecordCard key={r.id} r={r} go={go} onShare={() => setShare(r)} last={i === g.items.length - 1} />)}
+              </section>
+            ))}
+            {sorted.length > more && <button type="button" className="btn btn-soft" style={{ width: "100%", marginTop: 6 }} onClick={() => setMore(more + 15)}>Show {Math.min(15, sorted.length - more)} more</button>}
+          </>
+        )}
+
+        {(view === "photos" || view === "videos") && (
+          <>
+            {!media_.length && <p className="meta" style={{ textAlign: "center", padding: "48px 0" }}>No {view} yet{sel.length ? " for these activities" : ""}.</p>}
+            {mGroups.slice(0, 8).map((g) => (
+              <section key={g.key} style={{ marginTop: 6, marginBottom: 14 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}><h2 style={{ fontSize: 17, fontWeight: 700 }}>{g.label}</h2><span className="cap">{plural(g.items.length, view === "videos" ? "video" : "photo")}</span></div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 4 }}>
+                  {g.items.map((m) => (
+                    <button key={m.id} type="button" onClick={() => setMedia(m)} aria-label={`${m.video ? "Video" : "Photo"} from ${m.r.title}, ${m.r.date.toDateString()}`} style={{ position: "relative", aspectRatio: "1", borderRadius: 10, overflow: "hidden" }}>
+                      <img src={m.src} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                      {m.video && <span style={{ position: "absolute", right: 6, bottom: 6, display: "inline-flex", alignItems: "center", gap: 3, padding: "2px 7px", borderRadius: 999, background: "rgba(11,18,32,0.7)", color: "#fff", fontSize: 11, fontWeight: 650 }}><Play size={10} weight="fill" />0:{String(12 + (m.r.min % 40)).padStart(2, "0")}</span>}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </>
+        )}
+
+        {view === "calendar" && <Calendar recs={mine} go={go} onShare={setShare} />}
       </div>
     </div>
+    <AnimatePresence>{share && <ShareSheet key="share" r={share} onClose={() => setShare(null)} />}</AnimatePresence>
+    <AnimatePresence>{media && <MediaViewer key="viewer" m={media} onClose={() => setMedia(null)} go={go} />}</AnimatePresence>
+    </>
   );
 }

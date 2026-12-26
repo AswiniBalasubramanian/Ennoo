@@ -14,7 +14,7 @@ export type Rec = {
   km?: number; min: number; elev: number; place: string;
   gear: string[]; people: string[]; tags: string[]; feel: 1 | 2 | 3 | 4 | 5; marks: string[]; goal?: string;
   photos: string[]; videos: number;
-  steps?: number; skips?: number; kg?: number;
+  steps?: number; skips?: number; kg?: number; note?: string;
 };
 
 /* small seeded random, so every visit sees the same history */
@@ -92,6 +92,9 @@ function build(): Rec[] {
   return out.reverse(); // newest first
 }
 export const RECORDS = build();
+// a few records carry a short note, the way people write them
+const NOTES = ["Good session. Cold morning, legs felt fresh.", "Kept it easy, heart rate low the whole way.", "Windy on the way back.", "Tough climb, worth the view.", "Felt slow today but finished strong.", "New shoes, no blisters.", "Great company, chatted the whole time."];
+RECORDS.forEach((r, i) => { if (i % 4 === 1 && !r.kg) r.note = NOTES[i % NOTES.length]; });
 
 /* ---------- categories ---------- */
 export type Item = { key: string; label: string; count: number; img?: string; Icon?: typeof Tag; sport?: string; initial?: string; tint?: string; feelImg?: string; sub?: string };

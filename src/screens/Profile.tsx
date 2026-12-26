@@ -1,19 +1,23 @@
-import { motion } from "motion/react";
-import { Gear, Ruler, Watch, ShieldCheck, Bell, SignOut, CaretRight, CheckCircle } from "@phosphor-icons/react";
-import { StatusBar, type Route } from "../components";
-import { athlete, consistency } from "../data";
+import { useMemo, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { Bell, GearSix, PencilSimple, MapPin, CalendarBlank, Crown, CaretRight, Stack, Clock, CalendarCheck, Trophy, Sneaker, DownloadSimple, Info, UsersThree, UserCircle, CheckCircle, Ruler, Watch, ShieldCheck, SignOut, Check } from "@phosphor-icons/react";
+import { StatusBar, Wordmark, type Route } from "../components";
+import { Sheet } from "../sheet";
+import { byId } from "../data";
+import { RECORDS } from "../browse";
+import { GEAR } from "../entryData";
+import { useMe, initials, useAddedGear, useDeleted, useRetired } from "../me";
 import { goalPhoto, type Profile as P } from "./Onboarding";
 import { homeStyles, cardSkin, grainUrl, onWhitePage, type HomeStyle } from "../homeStyle";
 
-const mix = [
-  { name: "Run", pct: 58, color: "var(--blue)" },
-  { name: "Cycling", pct: 19, color: "#5c8dff" },
-  { name: "Swimming", pct: 10, color: "#9dbaff" },
-  { name: "Yoga", pct: 8, color: "#c9d8ff" },
-  { name: "Other", pct: 5, color: "#e4e8ef" },
-];
-const months = [["Aug", 0], ["Sep", 35], ["Oct", 70]] as const;
-const dot = (v: number) => (v === 3 ? "var(--green)" : v === 2 ? "var(--blue)" : v === 1 ? "#9dbaff" : "#e4e8ef");
+/*
+  Profile: who you are, your lifetime numbers, what you do, how steady you have been,
+  then your gear, your data and inviting friends. Settings and the Home style sit behind the gear icon.
+*/
+
+const fmt = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 1 });
+const SHADES = ["var(--blue)", "#4F86FF", "#8FB2FF", "#C3D6FF", "#E2E8F2"];
+const level = (v: number) => (v === 3 ? "#12B76A" : v === 2 ? "var(--blue)" : v === 1 ? "#9DBAFF" : "#E4E8EF");
 
 /* A tiny Home: the page behind, the dark goal card on it, and a few lines standing in for what follows */
 function HomeThumb({ look }: { look: HomeStyle }) {
@@ -37,107 +41,233 @@ function HomeThumb({ look }: { look: HomeStyle }) {
   );
 }
 
-export default function Profile({ go, profile, homeStyle = "blue", onHomeStyle }: { go: (r: Route) => void; profile: P | null; homeStyle?: HomeStyle; onHomeStyle?: (s: HomeStyle) => void }) {
-  const active = consistency.filter(Boolean).length;
+
+export function Avatar({ name, photo, size = 92 }: { name: string; photo?: string; size?: number }) {
+  return photo
+    ? <img src={photo} alt="" style={{ width: size, height: size, borderRadius: "50%", objectFit: "cover", flex: "none", boxShadow: "0 0 0 3px #fff, 0 4px 14px rgba(11,18,32,0.18)" }} />
+    : <span aria-hidden style={{ width: size, height: size, borderRadius: "50%", flex: "none", background: "linear-gradient(140deg, #1D5BFF, #0038B8)", color: "#fff", display: "grid", placeItems: "center", fontSize: size * 0.34, fontWeight: 700, boxShadow: "0 0 0 3px #fff, 0 4px 14px rgba(11,18,32,0.18)" }}>{initials(name)}</span>;
+}
+
+/* every record as a spreadsheet the member can keep */
+function exportCsv() {
+  const head = ["Date", "Time", "Activity", "Title", "Distance (km)", "Duration (min)", "Elevation (m)", "Place", "Steps", "Skips", "Weight (kg)", "Tags", "Note"];
+  const q = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows = RECORDS.map((r) => [r.date.toLocaleDateString("en-CA"), r.date.toTimeString().slice(0, 5), byId(r.activity).name, r.title, r.km ?? "", r.min, r.elev || "", r.place, r.steps ?? "", r.skips ?? "", r.kg ?? "", r.tags.join("; "), r.note ?? ""].map(q).join(","));
+  const url = URL.createObjectURL(new Blob([[head.map(q).join(","), ...rows].join("\n")], { type: "text/csv" }));
+  const a = document.createElement("a"); a.href = url; a.download = "ennoo-records.csv"; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+export default function Profile({ go, homeStyle = "blue", onHomeStyle }: { go: (r: Route) => void; profile: P | null; homeStyle?: HomeStyle; onHomeStyle?: (s: HomeStyle) => void }) {
+  const me = useMe();
+  const [sheet, setSheet] = useState<"settings" | "about" | "bell" | null>(null);
+  const [note, setNote] = useState("");
+  const added = useAddedGear(), deleted = useDeleted(), retired = useRetired();
+  const gearCount = [...GEAR, ...added].filter((g) => !deleted.includes(g.id) && !retired.includes(g.id)).length + 1;
+  const tell = (t: string) => { setNote(t); setTimeout(() => setNote(""), 2000); };
+
+  const life = useMemo(() => ({
+    records: RECORDS.length,
+    hours: Math.round(RECORDS.reduce((n, r) => n + r.min, 0) / 60),
+    days: new Set(RECORDS.map((r) => r.date.toDateString())).size,
+    pbs: RECORDS.filter((r) => r.marks.includes("Personal best")).length,
+  }), []);
+  // what you do: share of records by sport, the top four and the rest
+  const mix = useMemo(() => {
+    const n = new Map<string, number>();
+    RECORDS.forEach((r) => n.set(r.activity, (n.get(r.activity) ?? 0) + 1));
+    const top = [...n.entries()].sort((a, b) => b[1] - a[1]);
+    const pct = (c: number) => Math.round((c / RECORDS.length) * 100);
+    const four = top.slice(0, 4).map(([a, c]) => ({ name: byId(a).name, pct: pct(c) }));
+    return [...four, { name: "Others", pct: 100 - four.reduce((s, x) => s + x.pct, 0) }];
+  }, []);
+  // consistency: the last 13 weeks, Monday first, one dot a day
+  const weeks = useMemo(() => {
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const start = new Date(today); start.setDate(today.getDate() - ((today.getDay() + 6) % 7) - 12 * 7);
+    const byDay = new Map<string, typeof RECORDS>();
+    RECORDS.forEach((r) => { const k = r.date.toDateString(); byDay.set(k, [...(byDay.get(k) ?? []), r]); });
+    return Array.from({ length: 13 }, (_, w) => Array.from({ length: 7 }, (_, d) => {
+      const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + d);
+      const rs = byDay.get(day.toDateString()) ?? [];
+      const v = day > today ? -1 : !rs.length ? 0 : rs.some((r) => r.marks.includes("Personal best") || (r.km ?? 0) >= 15 || r.min >= 90) ? 3 : rs.some((r) => r.min >= 40) ? 2 : 1;
+      return { day, v };
+    }));
+  }, []);
+  const active = weeks.flat().filter((d) => d.v > 0).length;
+  // a month's name sits over the week its first day falls in; the opening week is named only if there is room
+  const monthCols: [number, string][] = [];
+  weeks.forEach((w, i) => { const first = w.find((d) => d.day.getDate() === 1); if (first) monthCols.push([i, first.day.toLocaleDateString("en-GB", { month: "short" }).slice(0, 3)]); });
+  if (!monthCols.length || monthCols[0][0] >= 3) monthCols.unshift([0, weeks[0][0].day.toLocaleDateString("en-GB", { month: "short" }).slice(0, 3)]);
+
+  const rows: [typeof Trophy, string, string, () => void][] = [
+    [Trophy, "Achievements", `${life.pbs} personal bests`, () => tell("Achievements are coming soon.")],
+    [Sneaker, "My gear", `${gearCount} gear items`, () => go("mygear")],
+    [DownloadSimple, "Export data", "Download your records as a spreadsheet", () => { exportCsv(); tell("Your records are downloading."); }],
+    [Info, "About Ennoo", "App version, terms and privacy", () => setSheet("about")],
+  ];
   const settings = [
     { I: Ruler, l: "Units", v: "Kilometres" },
     { I: Watch, l: "Connected devices", v: "Garmin Forerunner 265" },
     { I: ShieldCheck, l: "Privacy", v: "Followers only" },
     { I: Bell, l: "Reminders", v: "Mon, Wed, Fri, Sat" },
   ];
+  const card = { background: "#fff", borderRadius: 18, border: "1px solid var(--line)" } as const;
+  const invite = async () => {
+    const text = "Join me on Ennoo, a simple way to track every activity.";
+    try { if (navigator.share) { await navigator.share({ title: "Ennoo", text, url: location.origin }); return; } await navigator.clipboard.writeText(`${text} ${location.origin}`); tell("Invite link copied."); } catch { /* closed */ }
+  };
+
   return (
+    <>
     <div className="body">
       <StatusBar />
-      <header className="pad top" style={{ display: "flex", justifyContent: "flex-end" }}>
-        <button className="icon-btn" aria-label="Settings"><Gear size={20} /></button>
+      <header className="pad" style={{ paddingTop: 54, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <Wordmark width={92} />
+        <div style={{ display: "flex", gap: 8 }}>
+          <button type="button" className="icon-btn" aria-label="Notifications, 2 new" onClick={() => setSheet("bell")} style={{ position: "relative" }}><Bell size={21} /><span aria-hidden style={{ position: "absolute", top: 9, right: 10, width: 8, height: 8, borderRadius: "50%", background: "var(--blue)", border: "2px solid #fff" }} /></button>
+          <button type="button" className="icon-btn" aria-label="Settings" onClick={() => setSheet("settings")}><GearSix size={21} /></button>
+        </div>
       </header>
+
       <div className="pad" style={{ paddingBottom: 120 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 4 }}>
-          <span style={{ width: 72, height: 72, borderRadius: "50%", background: "var(--blue)", color: "#fff", display: "grid", placeItems: "center", fontSize: 26, fontWeight: 600 }}>KR</span>
-          <div>
-            <h1 className="title" style={{ fontSize: 22 }}>{athlete.first} {athlete.last}</h1>
-            <p className="meta" style={{ marginTop: 4 }}>{athlete.city}, on Ennoo since {athlete.since}</p>
+        {/* who you are */}
+        <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 18 }}>
+          <Avatar name={me.name} photo={me.photo} />
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <h1 style={{ fontSize: 23, fontWeight: 750, letterSpacing: "-0.02em", lineHeight: 1.15 }}>{me.name}</h1>
+              <button type="button" aria-label="Edit profile" onClick={() => go("editprofile")} style={{ width: 32, height: 32, borderRadius: "50%", background: "var(--blue-50)", color: "var(--blue)", display: "grid", placeItems: "center", flex: "none" }}><PencilSimple size={16} weight="bold" /></button>
+            </div>
+            {me.location && <p className="meta" style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 6, fontSize: 14 }}><MapPin size={15} aria-hidden />{me.location.replace(/, India$/, "")}</p>}
+            <p className="meta" style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 3, fontSize: 14 }}><CalendarBlank size={15} aria-hidden />On Ennoo since {me.since}</p>
           </div>
         </div>
-        {(profile ? profile.motto : "Consistency beats intensity.") && <p style={{ marginTop: 16, fontSize: 15, paddingLeft: 12, borderLeft: "2px solid var(--blue)" }}>{profile ? profile.motto : "Consistency beats intensity."}</p>}
+        {me.bio && <p style={{ marginTop: 14, fontSize: 15, fontStyle: "italic", paddingLeft: 12, borderLeft: "3px solid var(--blue)" }}>{me.bio}</p>}
 
-        <div className="card" style={{ marginTop: 22, padding: 18, display: "grid", gridTemplateColumns: "repeat(3,1fr)" }}>
-          {[["214", "activities"], ["2,318", "km"], ["196 h", "moving"]].map(([v, l], i) => (
-            <div key={l} style={{ paddingLeft: i ? 14 : 0, borderLeft: i ? "1px solid var(--line)" : "none" }}>
-              <p className="num" style={{ fontSize: 22, fontWeight: 600 }}>{v}</p>
-              <p className="cap">{l}, all time</p>
+        {/* membership */}
+        <button type="button" onClick={() => go("pro")} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", marginTop: 18, padding: "14px 14px 14px 16px", borderRadius: 18, background: "linear-gradient(120deg, #0B4BFF 0%, #0040C1 100%)", color: "#fff", textAlign: "left", boxShadow: "0 10px 24px -14px rgba(0,64,193,0.7)" }}>
+          <span style={{ width: 44, height: 44, borderRadius: "50%", background: "#fff", color: "var(--blue)", display: "grid", placeItems: "center", flex: "none" }}><Crown size={23} weight="fill" /></span>
+          <span style={{ flex: 1 }}><b style={{ display: "block", fontSize: 16.5 }}>Ennoo Membership</b><span style={{ fontSize: 13.5, opacity: 0.85 }}>Annual plan · Active</span></span>
+          <span style={{ width: 32, height: 32, borderRadius: "50%", background: "rgba(255,255,255,0.18)", display: "grid", placeItems: "center" }}><CaretRight size={16} weight="bold" /></span>
+        </button>
+
+        {/* lifetime */}
+        <div className="sec"><h2 className="h2">Lifetime journey</h2><span className="cap">All time</span></div>
+        <div style={{ ...card, padding: "16px 8px", display: "grid", gridTemplateColumns: "repeat(3, 1fr)" }}>
+          {([[Stack, fmt(life.records), "Records"], [Clock, `${fmt(life.hours)} h`, "Duration"], [CalendarCheck, fmt(life.days), "Active days"]] as const).map(([I, v, l], i) => (
+            <div key={l} style={{ display: "grid", justifyItems: "center", gap: 2, borderLeft: i ? "1px solid var(--line)" : "none" }}>
+              <I size={22} color="var(--blue)" aria-hidden />
+              <b className="num" style={{ fontSize: 22, letterSpacing: "-0.01em", marginTop: 4 }}>{v}</b>
+              <span className="cap">{l}</span>
             </div>
           ))}
         </div>
 
-        <div className="sec"><h2 className="h2">What you do</h2><span className="cap">Last 12 months</span></div>
-        <div className="card" style={{ padding: 18 }}>
-          <div style={{ display: "flex", height: 12, borderRadius: 6, overflow: "hidden", gap: 2 }}>
-            {mix.map((m, i) => (
-              <motion.span key={m.name} initial={{ flexGrow: 0 }} animate={{ flexGrow: m.pct }} transition={{ delay: 0.1 + i * 0.06, duration: 0.8, ease: [0.16, 1, 0.3, 1] }} style={{ flexBasis: 0, background: m.color }} />
-            ))}
+        {/* what you do */}
+        <div className="sec"><h2 className="h2">What you do</h2><span className="cap">All time</span></div>
+        <div style={{ ...card, padding: 16 }}>
+          <div style={{ display: "flex", height: 12, borderRadius: 6, overflow: "hidden", gap: 2 }} aria-hidden>
+            {mix.map((m, i) => <motion.span key={m.name} initial={{ flexGrow: 0 }} animate={{ flexGrow: m.pct }} transition={{ delay: 0.1 + i * 0.06, duration: 0.8, ease: [0.16, 1, 0.3, 1] }} style={{ flexBasis: 0, background: SHADES[i] }} />)}
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", rowGap: 10, marginTop: 16 }}>
-            {mix.map((m) => (
-              <span key={m.name} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
-                <span style={{ width: 8, height: 8, borderRadius: "50%", background: m.color }} />{m.name}
-                <span className="num" style={{ color: "var(--gray)", marginLeft: "auto", marginRight: 16, letterSpacing: 0 }}>{m.pct}%</span>
+          <div style={{ display: "grid", rowGap: 9, marginTop: 14 }}>
+            {mix.map((m, i) => (
+              <span key={m.name} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14.5 }}>
+                <span aria-hidden style={{ width: 10, height: 10, borderRadius: "50%", background: SHADES[i], boxShadow: i === 4 ? "inset 0 0 0 1px #C9D0DC" : "none" }} />{m.name}
+                <span className="num" style={{ marginLeft: "auto", fontWeight: 600, letterSpacing: 0 }}>{m.pct}%</span>
               </span>
             ))}
           </div>
         </div>
 
+        {/* consistency */}
         <div className="sec"><h2 className="h2">Consistency</h2><span className="cap">{active} active days in 13 weeks</span></div>
-        <div className="card" style={{ padding: 18 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)" }}>
-            {months.map(([m, start]) => (
-              <div key={m}>
-                <p className="cap" style={{ marginBottom: 10 }}>{m}</p>
-                <div style={{ display: "grid", gridAutoFlow: "column", gridTemplateRows: "repeat(7, 8px)", gridAutoColumns: "8px", gap: 7 }}>
-                  {consistency.slice(start, start + 35).map((v, i) => <span key={i} style={{ width: 8, height: 8, borderRadius: "50%", background: dot(v) }} />)}
-                </div>
-              </div>
-            ))}
+        <div style={{ ...card, padding: "14px 16px 16px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(13, 1fr)", justifyItems: "center", rowGap: 6 }} role="img" aria-label={`${active} active days in the last 13 weeks`}>
+            {monthCols.map(([i, l]) => <span key={`m${i}`} className="cap" style={{ fontSize: 11.5, gridRow: 1, gridColumn: i + 1, justifySelf: "start", whiteSpace: "nowrap" }}>{l}</span>)}
+            {weeks.map((w, i) => w.map((d, j) => <span key={`${i}-${j}`} style={{ gridRow: j + 2, gridColumn: i + 1, width: 10, height: 10, borderRadius: "50%", background: d.v < 0 ? "transparent" : level(d.v), border: d.v < 0 ? "1px dashed #D0D5DD" : "none" }} />))}
           </div>
-          <div className="cap" style={{ display: "flex", gap: 16, marginTop: 16 }}>
-            {([["Light", 1], ["Solid", 2], ["Key session", 3]] as const).map(([l, v]) => (
-              <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 8, height: 8, borderRadius: "50%", background: dot(v) }} />{l}</span>
-            ))}
+          <div className="cap" style={{ display: "flex", gap: 14, marginTop: 14 }}>
+            {([["Light", 1], ["Solid", 2], ["Key session", 3]] as const).map(([l, v]) => <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 9, height: 9, borderRadius: "50%", background: level(v) }} />{l}</span>)}
           </div>
         </div>
 
-        {/* Home style: how the Home page and its goal card look. Every style keeps the goal card dark for readable text. */}
-        <div className="sec"><h2 className="h2" id="home-style">Home style</h2><button className="link" onClick={() => go("home")}>Open Home</button></div>
-        <div role="radiogroup" aria-labelledby="home-style" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
-          {homeStyles.map((h) => {
-            const on = h.id === homeStyle;
-            return (
-              <button key={h.id} role="radio" aria-checked={on} onClick={() => onHomeStyle?.(h.id)} className="card"
-                style={{ position: "relative", padding: 8, textAlign: "left", borderColor: on ? "var(--blue)" : "var(--line)", boxShadow: on ? "0 0 0 1px var(--blue)" : "none", transition: "border-color .2s, box-shadow .2s" }}>
-                <HomeThumb look={h.id} />
-                <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 8, padding: "0 2px" }}>
-                  <span style={{ fontSize: 14, fontWeight: 600 }}>{h.name}</span>
-                  {on && <CheckCircle size={18} weight="fill" color="var(--blue)" />}
-                </span>
-                <span className="cap" style={{ display: "block", padding: "2px 2px 2px", fontSize: 11.5, lineHeight: 1.35 }}>{h.note}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="sec"><h2 className="h2">Settings</h2></div>
-        <div className="card" style={{ padding: "4px 18px" }}>
-          {settings.map(({ I, l, v }, i) => (
-            <button key={l} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", textAlign: "left", padding: "15px 0", borderTop: i ? "1px solid var(--line)" : "none" }}>
-              <I size={20} color="var(--gray)" />
-              <span style={{ flex: 1, fontSize: 15 }}>{l}</span>
-              <span className="cap" style={{ fontSize: 13 }}>{v}</span>
-              <CaretRight size={15} color="var(--gray-2)" />
+        {/* gear, data, about */}
+        <div style={{ display: "grid", gap: 8, marginTop: 22 }}>
+          {rows.map(([I, l, sub, act]) => (
+            <button key={l} type="button" onClick={act} style={{ ...card, display: "flex", alignItems: "center", gap: 14, padding: "12px 14px", textAlign: "left" }}>
+              <span style={{ width: 44, height: 44, borderRadius: 13, background: "var(--blue-50)", color: "var(--blue)", display: "grid", placeItems: "center", flex: "none" }}><I size={23} /></span>
+              <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: "block", fontSize: 15.5 }}>{l}</b><span className="cap" style={{ fontSize: 13 }}>{sub}</span></span>
+              <CaretRight size={16} color="var(--gray-2)" aria-hidden />
             </button>
           ))}
         </div>
-        <button className="btn btn-soft" style={{ width: "100%", marginTop: 16 }} onClick={() => go("welcome")}><SignOut size={18} />Sign out</button>
+        <p role="status" style={{ minHeight: 18, marginTop: 8, textAlign: "center", fontSize: 13, fontWeight: 600, color: "var(--blue)" }}>{note}</p>
+
+        {/* invite */}
+        <button type="button" onClick={invite} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", marginTop: 4, padding: "14px 12px 14px 14px", borderRadius: 18, background: "linear-gradient(120deg, #EEF3FF, #E3ECFF)", textAlign: "left" }}>
+          <UsersThree size={30} color="var(--blue)" aria-hidden style={{ flex: "none" }} />
+          <span style={{ flex: 1, minWidth: 0, paddingLeft: 12, borderLeft: "1px solid #C7D6FB" }}>
+            <b style={{ display: "block", fontSize: 15.5 }}>Share the journey</b>
+            <span className="cap" style={{ display: "block", fontSize: 12.5, lineHeight: 1.35, marginTop: 2 }}>Invite 3 friends who become paying members.</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 8 }}>
+              {[true, true, false].map((done, i) => <span key={i} aria-hidden style={{ position: "relative", width: 26, height: 26, borderRadius: "50%", display: "grid", placeItems: "center", background: "#fff", color: done ? "var(--blue)" : "#98A2B3", boxShadow: `inset 0 0 0 1.5px ${done ? "var(--blue)" : "#C9D0DC"}` }}><UserCircle size={18} />{done && <CheckCircle size={12} weight="fill" color="var(--blue)" style={{ position: "absolute", right: -3, bottom: -3, background: "#fff", borderRadius: "50%" }} />}</span>)}
+              <span style={{ marginLeft: 4, padding: "4px 9px", borderRadius: 999, background: "var(--blue)", color: "#fff", fontSize: 11.5, fontWeight: 650 }}>3 referrals = 30 days free</span>
+            </span>
+          </span>
+          <CaretRight size={16} color="var(--blue)" aria-hidden />
+        </button>
       </div>
     </div>
+
+    <AnimatePresence>
+      {sheet === "settings" && (
+        <Sheet key="settings" id="settings" title="Settings" onClose={() => setSheet(null)} expandable>
+          <h3 id="home-style" style={{ fontSize: 15.5, fontWeight: 700, margin: "10px 0 10px" }}>Home style</h3>
+          <div role="radiogroup" aria-labelledby="home-style" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
+            {homeStyles.map((h) => {
+              const on = h.id === homeStyle;
+              return (
+                <button key={h.id} role="radio" aria-checked={on} onClick={() => onHomeStyle?.(h.id)} className="card"
+                  style={{ position: "relative", padding: 8, textAlign: "left", borderColor: on ? "var(--blue)" : "var(--line)", boxShadow: on ? "0 0 0 1px var(--blue)" : "none" }}>
+                  <HomeThumb look={h.id} />
+                  <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 8, padding: "0 2px" }}>
+                    <span style={{ fontSize: 14, fontWeight: 600 }}>{h.name}</span>
+                    {on && <CheckCircle size={18} weight="fill" color="var(--blue)" />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div style={{ marginTop: 18 }}>
+            {settings.map(({ I, l, v }, i) => (
+              <div key={l} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 0", borderTop: i ? "1px solid var(--line)" : "none" }}>
+                <I size={20} color="var(--gray)" aria-hidden /><span style={{ flex: 1, fontSize: 15 }}>{l}</span><span className="cap" style={{ fontSize: 13 }}>{v}</span>
+              </div>
+            ))}
+          </div>
+          <button className="btn btn-soft" style={{ width: "100%", margin: "12px 0 8px" }} onClick={() => go("welcome")}><SignOut size={18} />Sign out</button>
+        </Sheet>
+      )}
+      {sheet === "about" && (
+        <Sheet key="about" id="about" title="About Ennoo" onClose={() => setSheet(null)}>
+          <p className="meta" style={{ marginTop: 10, lineHeight: 1.5 }}>Version 1.0 (prototype). Ennoo keeps every activity you log, from runs to weigh-ins, and shows how you are doing over time.</p>
+          <div style={{ marginTop: 14 }}>
+            {["Terms of service", "Privacy policy", "Open-source licences"].map((l, i) => <div key={l} style={{ display: "flex", alignItems: "center", padding: "14px 0", borderTop: i ? "1px solid var(--line)" : "none" }}><span style={{ flex: 1, fontSize: 15 }}>{l}</span><CaretRight size={15} color="var(--gray-2)" aria-hidden /></div>)}
+          </div>
+        </Sheet>
+      )}
+      {sheet === "bell" && (
+        <Sheet key="bell" id="bell" title="Notifications" onClose={() => setSheet(null)}>
+          {[["Plan for Thursday", "Easy run, 6 km at Adyar river loop."], ["Shoes nearly worn", "PUMA Nitro White is at 92% of 700 km."]].map(([t, b], i) => (
+            <div key={t} style={{ display: "flex", gap: 12, padding: "14px 0", borderTop: i ? "1px solid var(--line)" : "none" }}>
+              <span style={{ width: 36, height: 36, borderRadius: 11, background: "var(--blue-50)", color: "var(--blue)", display: "grid", placeItems: "center", flex: "none" }}>{i ? <Sneaker size={19} /> : <Check size={19} />}</span>
+              <span><b style={{ display: "block", fontSize: 15 }}>{t}</b><span className="meta" style={{ fontSize: 13.5 }}>{b}</span></span>
+            </div>
+          ))}
+        </Sheet>
+      )}
+    </AnimatePresence>
+    </>
   );
 }

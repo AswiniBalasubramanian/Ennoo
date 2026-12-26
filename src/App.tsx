@@ -10,6 +10,8 @@ import Hello from "./screens/Hello";
 import Home from "./screens/Home";
 import Pro from "./screens/Pro";
 import { BrowseList, BrowseItem } from "./screens/Browse";
+import EditProfile from "./screens/EditProfile";
+import MyGear from "./screens/MyGear";
 import Search from "./screens/Search";
 import Record from "./screens/Record";
 import Summary from "./screens/Summary";
@@ -47,6 +49,8 @@ const screens: { id: Route; name: string; note: string }[] = [
   { id: "summary", name: "Activity", note: "After a session" },
   { id: "timeline", name: "Timeline", note: "History" },
   { id: "profile", name: "Profile", note: "You" },
+  { id: "editprofile", name: "Edit profile", note: "Name, photo, place" },
+  { id: "mygear", name: "My gear", note: "Shoes, bikes and more" },
 ];
 const withTabs: Route[] = ["home", "search", "timeline", "profile"];
 
@@ -118,6 +122,8 @@ export default function App() {
     search: <Search go={go} />,
     browse: <BrowseList go={go} />,
     browseitem: <BrowseItem go={go} />,
+    editprofile: <EditProfile go={go} />,
+    mygear: <MyGear go={go} />,
     record: <Record go={go} />,
     manual: <AddActivity go={go} />,
     summary: <Summary go={go} />,
