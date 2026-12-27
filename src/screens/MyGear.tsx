@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { AnimatePresence } from "motion/react";
-import { Plus, Sneaker, Bicycle, Archive, CaretRight, CalendarBlank, Clock, ChartBar, Bell, Gauge, ClockCounterClockwise, ArrowsClockwise, PencilSimple, Trash, Watch, Warning } from "@phosphor-icons/react";
+import { AnimatePresence, motion } from "motion/react";
+import { NotFound } from "./Empty";
+import { Plus, Sneaker, Bicycle, Archive, CaretRight, ArrowsClockwise, PencilSimple, Trash, Watch, Warning } from "@phosphor-icons/react";
 import { type Route } from "../components";
 import { Sheet } from "../sheet";
 import { byId } from "../data";
@@ -18,7 +19,6 @@ import { useRetired, useDeleted, useAddedGear, useGearEdits, retireGear, deleteG
 type Kind = "all" | "shoes" | "cycles" | "others";
 const groupOf = (g: Gear): Exclude<Kind, "all"> => (g.kind === "shoe" ? "shoes" : g.kind === "bike" ? "cycles" : "others");
 const fmt = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 1 });
-const dLong = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" });
 // two pairs that already did their job, kept for their history (retired from the start, see me.ts)
 const OLD: Gear[] = [
   { id: "g-pegasus39", kind: "shoe", name: "Nike Pegasus 39", km: 812, limit: 700, img: "/img/auth-shoe.png", notes: "First marathon shoes." },
@@ -33,52 +33,44 @@ function usage(id: string) {
   return { sessions: rs.length, first: rs[rs.length - 1]?.date, avgKm: rs.length ? km / rs.length : 0, speed: h ? km / h : 0, uses: [...new Set(rs.map((r) => byId(r.activity).name))] };
 }
 
-function Thumb({ g, w, h }: { g: Gear; w: number; h: number }) {
+function Thumb({ g, size = 48, muted }: { g: Gear; size?: number; muted?: boolean }) {
   const I = g.kind === "watch" ? Watch : g.kind === "bike" ? Bicycle : g.kind === "shoe" ? Sneaker : GEAR_TYPES.find((t) => t.kind === g.kind)?.Icon ?? Sneaker;
-  // shoes read better as a shoe than as a photo crop
-  return g.img && g.kind !== "shoe"
-    ? <img src={g.img} alt="" style={{ width: w, height: h, borderRadius: 14, objectFit: "cover", background: "#F2F5FA", flex: "none" }} />
-    : <span style={{ width: w, height: h, borderRadius: 14, background: "#F2F5FA", color: "var(--blue)", display: "grid", placeItems: "center", flex: "none" }}><I size={Math.min(w, h) * 0.5} /></span>;
+  return <span aria-hidden style={{ width: size, height: size, borderRadius: Math.round(size * 0.3), background: muted ? "#F2F4F7" : "var(--blue-50)", color: muted ? "var(--gray)" : "var(--blue)", display: "grid", placeItems: "center", flex: "none" }}><I size={size * 0.52} /></span>;
 }
+const typeName = (g: Gear) => (g.kind === "shoe" ? "Shoes" : g.kind === "bike" ? "Cycle" : GEAR_TYPES.find((t) => t.kind === g.kind)?.name ?? "Gear");
+const AMBER = { bg: "#FFF6E5", ink: "#93370D", bar: "#F79009" };
 
+/* one card per item: what it is, then how worn it is, then the quiet details */
 function GearCard({ g, onOpen }: { g: Gear; onOpen: () => void }) {
   const u = usage(g.id);
   const tracks = g.limit > 0;
   const pct = tracks ? Math.round((g.km / g.limit) * 100) : 0, near = pct >= 85;
-  const uses = u.uses.length ? u.uses.slice(0, 3).join(", ") : GEAR_TYPES.find((t) => t.kind === g.kind)?.name ?? "Gear";
-  const typeName = g.kind === "shoe" ? "Shoes" : g.kind === "bike" ? "Cycle" : GEAR_TYPES.find((t) => t.kind === g.kind)?.name ?? "Gear";
-  if (!tracks) return (
-    <button type="button" onClick={onOpen} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", padding: 10, borderRadius: "var(--r-card)", border: "1px solid var(--line)", background: "#fff", textAlign: "left" }}>
-      <Thumb g={g} w={68} h={52} />
-      <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: "block", fontSize: 16 }}>{g.name}</b><span className="cap" style={{ fontSize: 13 }}>{typeName} · {uses}</span></span>
-      <CaretRight size={16} color="var(--gray-2)" aria-hidden />
-    </button>
-  );
-  const stat = (I: typeof Clock, l: string, v: string) => <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}><I size={18} color="var(--gray)" aria-hidden style={{ flex: "none" }} /><span><span className="cap" style={{ display: "block", fontSize: 11.5 }}>{l}</span><b className="num" style={{ fontSize: 13, letterSpacing: 0, whiteSpace: "nowrap" }}>{v}</b></span></span>;
+  const uses = u.uses.slice(0, 3).join(", ");
+  const meta = [`${u.sessions} ${g.kind === "bike" ? "rides" : "sessions"}`, tracks ? (g.kind === "bike" ? `${fmt(u.speed)} km/h avg` : `${fmt(u.avgKm)} km avg`) : "", u.first ? `since ${u.first.toLocaleDateString("en-GB", { month: "short", year: "numeric" })}` : ""].filter(Boolean).join("  ·  ");
   return (
-    <button type="button" onClick={onOpen} aria-label={`${g.name}, ${fmt(g.km)} of ${fmt(g.limit)} km`} style={{ display: "block", width: "100%", minWidth: 0, padding: 12, borderRadius: "var(--r-card)", border: "1px solid var(--line)", background: "#fff", textAlign: "left" }}>
-      <span style={{ display: "flex", gap: 12 }}>
-        <Thumb g={g} w={84} h={74} />
+    <button type="button" onClick={onOpen} aria-label={`${g.name}${tracks ? `, ${fmt(g.km)} of ${fmt(g.limit)} km` : ""}`}
+      style={{ display: "block", width: "100%", minWidth: 0, padding: 16, borderRadius: "var(--r-card)", background: "#fff", border: "1px solid var(--line)", textAlign: "left" }}>
+      <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <Thumb g={g} />
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <b style={{ flex: 1, minWidth: 0, fontSize: 16, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.name}</b>
-
-          </span>
-          <span className="cap" style={{ display: "block", fontSize: 13 }}>{typeName} · {uses}</span>
-          <span style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 4 }}>
-            <b className="num" style={{ fontSize: 20, letterSpacing: "-0.01em" }}>{fmt(g.km)} km</b><span className="cap num" style={{ letterSpacing: 0 }}>/ {fmt(g.limit)} km</span>
-            <span className="num" style={{ marginLeft: "auto", padding: "2px 8px", borderRadius: 999, background: near ? "#FEF0C7" : "var(--blue-50)", color: near ? "#93370D" : "var(--blue)", fontSize: 12, fontWeight: 700 }}>{pct}%</span>
-          </span>
-          <span aria-hidden style={{ display: "block", height: 6, borderRadius: 3, background: "#E7ECF4", marginTop: 6, overflow: "hidden" }}><span style={{ display: "block", height: "100%", width: `${Math.min(100, pct)}%`, borderRadius: 3, background: near ? "#F79009" : "var(--blue)" }} /></span>
+          <b style={{ display: "block", fontSize: 16, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.name}</b>
+          <span className="cap" style={{ display: "block", fontSize: 13, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{typeName(g)}{uses ? ` · ${uses}` : ""}</span>
         </span>
+        <CaretRight size={16} color="var(--gray-2)" aria-hidden />
       </span>
-      <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--line)" }}>
-        {stat(CalendarBlank, "First used", u.first ? dLong(u.first) : "Not yet")}
-        {stat(Clock, "Usage", `${u.sessions} ${g.kind === "bike" ? "rides" : "sessions"}`)}
-        {g.kind === "bike" ? stat(Gauge, "Avg. speed", `${fmt(u.speed)} km/h`) : stat(ChartBar, "Avg. distance", `${fmt(u.avgKm)} km`)}
+      {tracks && (
+        <>
+          <span style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 16 }}>
+            <b className="num" style={{ fontSize: 24, letterSpacing: "-0.02em", lineHeight: 1 }}>{fmt(g.km)}</b>
+            <span className="meta num" style={{ letterSpacing: 0 }}>of {fmt(g.limit)} km</span>
+            <span className="num" style={{ marginLeft: "auto", fontSize: 13.5, fontWeight: 700, color: near ? AMBER.ink : "var(--blue)" }}>{pct}%</span>
+          </span>
+          <span aria-hidden style={{ display: "block", height: 6, borderRadius: 3, background: "#EDF0F5", marginTop: 8, overflow: "hidden" }}><span style={{ display: "block", height: "100%", width: `${Math.min(100, pct)}%`, borderRadius: 3, background: near ? AMBER.bar : "var(--blue)" }} /></span>
+        </>
+      )}
+      <span className="cap num" style={{ display: "block", marginTop: tracks ? 10 : 12, paddingTop: tracks ? 0 : 12, borderTop: tracks ? "none" : "1px solid var(--line)", letterSpacing: 0, fontSize: 12.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+        {near ? <span style={{ color: AMBER.ink, fontWeight: 650 }}>{g.kind === "bike" ? "Service" : "Replace"} soon · </span> : null}{meta}
       </span>
-      {/* the reminder line, which turns amber when the gear is nearly worn */}
-      <span className="cap" style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 8, fontSize: 12.5, fontWeight: near ? 650 : 400, color: near ? "#93370D" : undefined }}>{near ? <Warning size={13} weight="bold" aria-hidden /> : <Bell size={13} aria-hidden />}{near ? `${g.kind === "bike" ? "Service" : "Replace"} soon, due at ${fmt(g.limit)} km` : `${g.kind === "bike" ? "Service" : "Replace"} at ${fmt(g.limit)} km`}</span>
     </button>
   );
 }
@@ -92,8 +84,7 @@ function GearDetail({ g, retiredNow, onClose }: { g: Gear; retiredNow: boolean; 
   const u = usage(g.id);
   const shown = edits.name ?? g.name;
   const [brand, ...model] = shown.split(" ");
-  const rows: [string, string][] = [["Brand", g.brand ?? brand], ["Model", g.model ?? model.join(" ")], ["Used for", u.uses.join(", ") || "Not used yet"], ...(g.limit ? [["Distance", `${fmt(g.km)} of ${fmt(g.limit)} km`] as [string, string]] : []), ["Notes", edits.notes ?? g.notes ?? "None"]];
-  const typeName = GEAR_TYPES.find((t) => t.kind === g.kind)?.name ?? "Gear";
+  const rows: [string, string][] = [["Brand", g.brand ?? brand], ["Model", g.model ?? model.join(" ")], ["Used for", u.uses.length > 4 ? `${u.uses.slice(0, 4).join(", ")} and ${u.uses.length - 4} more` : u.uses.join(", ") || "Not used yet"], ["Notes", edits.notes ?? g.notes ?? "None"]];
   const act = (I: typeof PencilSimple, l: string, on: () => void, tone: "blue" | "ink" | "red") => (
     <button type="button" onClick={on} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", height: 54, padding: "0 16px", borderRadius: 14, textAlign: "left", fontSize: 15.5, fontWeight: 650,
       background: tone === "blue" ? "var(--blue-50)" : tone === "red" ? "#FEF3F2" : "#F4F6FA", color: tone === "red" ? "#B42318" : tone === "blue" ? "var(--blue)" : "var(--ink)" }}>
@@ -101,8 +92,17 @@ function GearDetail({ g, retiredNow, onClose }: { g: Gear; retiredNow: boolean; 
     </button>
   );
   return (
-    <Sheet id="gear-detail" title={shown} sub={typeName} onClose={onClose}>
-      <div style={{ display: "flex", justifyContent: "center", margin: "6px 0 10px" }}><Thumb g={g} w={120} h={92} /></div>
+    <Sheet id="gear-detail" title={shown} sub={typeName(g)} onClose={onClose}>
+      {/* the wear at a glance, the same way the list shows it */}
+      <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "10px 0 6px", padding: 14, borderRadius: "var(--r-tile)", background: "#F4F6FA" }}>
+        <Thumb g={g} size={44} muted={retiredNow} />
+        <span style={{ flex: 1 }}>
+          {g.limit > 0 ? <>
+            <span style={{ display: "flex", alignItems: "baseline", gap: 6 }}><b className="num" style={{ fontSize: 20 }}>{fmt(g.km)}</b><span className="meta num" style={{ letterSpacing: 0 }}>of {fmt(g.limit)} km</span><b className="num" style={{ marginLeft: "auto", fontSize: 13.5, color: g.km / g.limit >= 0.85 ? AMBER.ink : "var(--blue)" }}>{Math.round((g.km / g.limit) * 100)}%</b></span>
+            <span aria-hidden style={{ display: "block", height: 5, borderRadius: 3, background: "#E3E8F0", marginTop: 6, overflow: "hidden" }}><span style={{ display: "block", height: "100%", width: `${Math.min(100, (g.km / g.limit) * 100)}%`, background: g.km / g.limit >= 0.85 ? AMBER.bar : "var(--blue)" }} /></span>
+          </> : <span style={{ fontSize: 14.5 }}><b className="num">{u.sessions}</b> sessions{u.first ? ` since ${u.first.toLocaleDateString("en-GB", { month: "short", year: "numeric" })}` : ""}</span>}
+        </span>
+      </div>
       {editing ? (
         <div style={{ display: "grid", gap: 10 }}>
           <label style={{ display: "grid", gap: 6 }}><span style={{ fontSize: 14, fontWeight: 600 }}>Name</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
@@ -139,38 +139,65 @@ export default function MyGear({ go }: { go: (r: Route) => void }) {
   const current = all.filter((g) => !retiredList.includes(g));
   const count = (k: Kind) => (k === "all" ? current.length : current.filter((g) => groupOf(g) === k).length);
   const list = current.filter((g) => kind === "all" || groupOf(g) === kind).sort((a, b) => (b.limit > 0 ? 1 : 0) - (a.limit > 0 ? 1 : 0));
-  const chips: [Kind, string, typeof Sneaker | null][] = [["all", "All", null], ["shoes", "Shoes", Sneaker], ["cycles", "Cycles", Bicycle], ["others", "Others", Archive]];
+  const tabs: [Kind, string][] = [["all", "All"], ["shoes", "Shoes"], ["cycles", "Cycles"], ["others", "Others"]];
+  // wear-tracked gear first, then the rest; the most worn item gets the heads-up
+  const groups: [string, Gear[]][] = [["Tracked by distance", list.filter((g) => g.limit > 0)], ["Other gear", list.filter((g) => !g.limit)]];
+  const worn = current.filter((g) => g.limit > 0 && g.km / g.limit >= 0.85).sort((a, b) => b.km / b.limit - a.km / a.limit)[0];
   return (
     <>
     <Page title="My gear" onBack={() => go("profile")} right={<button type="button" className="icon-btn" aria-label="Add gear" onClick={() => setAdding("pick")} style={{ border: 0, color: "var(--blue)", marginRight: -8 }}><Plus size={24} weight="bold" /></button>}>
-      <div role="tablist" aria-label="Gear type" style={{ display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none", padding: "14px 20px 4px" }}>
-        {chips.map(([k, l, I]) => {
-          const on = k === kind;
-          return <button key={k} type="button" role="tab" aria-selected={on} onClick={() => setKind(k)} style={{ flex: "none", height: 38, padding: "0 14px", borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: on ? 650 : 550, background: on ? "var(--blue)" : "#fff", color: on ? "#fff" : "var(--ink)", border: `1px solid ${on ? "var(--blue)" : "var(--line)"}` }}>{I && <I size={17} />}{l} ({count(k)})</button>;
-        })}
-      </div>
-      <div className="pad" style={{ paddingTop: 10, paddingBottom: 40, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10 }}>
-        {list.map((g) => <GearCard key={g.id} g={g} onOpen={() => setOpen(g)} />)}
-        {!list.length && <p className="meta" style={{ textAlign: "center", padding: "30px 0" }}>No {kind === "cycles" ? "cycles" : kind} yet. Add one with +.</p>}
+      <div style={{ background: "var(--bg)", minHeight: "100%" }}>
+        {/* the same segmented bar as the Timeline */}
+        <div className="pad" style={{ paddingTop: 14, paddingBottom: 4 }}>
+          <div role="tablist" aria-label="Gear type" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", padding: 3, borderRadius: 999, background: "#E9EDF4" }}>
+            {tabs.map(([k, l]) => {
+              const on = k === kind;
+              return (
+                <button key={k} type="button" role="tab" aria-selected={on} onClick={() => setKind(k)} style={{ position: "relative", height: 38, borderRadius: 999, fontSize: 13, fontWeight: on ? 650 : 550, color: on ? "#fff" : "var(--gray)", whiteSpace: "nowrap", transition: "color .2s" }}>
+                  {on && <motion.span layoutId="gear-tab" aria-hidden transition={{ type: "spring", stiffness: 420, damping: 36 }} style={{ position: "absolute", inset: 0, borderRadius: 999, background: "var(--blue)", boxShadow: "0 2px 8px -2px rgba(0,84,251,0.45)" }} />}
+                  <span style={{ position: "relative" }}>{l} <span className="num" style={{ opacity: 0.75 }}>{count(k)}</span></span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-        {retiredList.length > 0 && (
-          <button type="button" onClick={() => setShowOld((v) => !v)} aria-expanded={showOld} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", marginTop: 6, padding: "14px", borderRadius: "var(--r-card)", background: "var(--blue-50)", textAlign: "left" }}>
-            <Archive size={26} color="var(--blue)" aria-hidden />
-            <span style={{ flex: 1 }}><b style={{ display: "block", fontSize: 16 }}>Retired gear ({retiredList.length})</b><span className="cap" style={{ fontSize: 13 }}>Gear you no longer use, kept for your history.</span></span>
-            <CaretRight size={17} color="var(--blue)" aria-hidden style={{ transform: showOld ? "rotate(90deg)" : "none", transition: "transform .2s" }} />
-          </button>
-        )}
-        {showOld && retiredList.map((g) => (
-          <button key={g.id} type="button" onClick={() => setOpen(g)} style={{ display: "flex", alignItems: "center", gap: 14, padding: 10, borderRadius: "var(--r-tile)", border: "1px solid var(--line)", background: "#fff", textAlign: "left", opacity: 0.85 }}>
-            <Thumb g={g} w={56} h={46} />
-            <span style={{ flex: 1 }}><b style={{ display: "block", fontSize: 15 }}>{g.name}</b><span className="cap num" style={{ letterSpacing: 0 }}>{g.limit ? `${fmt(g.km)} km in total` : "Retired"}</span></span>
-            <CaretRight size={16} color="var(--gray-2)" aria-hidden />
-          </button>
-        ))}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginTop: 6, padding: "12px 10px", borderRadius: "var(--r-tile)", border: "1px solid var(--line)" }}>
-          {([[ClockCounterClockwise, "Keeps past usage and history"], [ChartBar, "Counts in lifetime stats"], [ArrowsClockwise, "Use it again any time"]] as const).map(([I, t]) => (
-            <span key={t} style={{ display: "flex", alignItems: "center", gap: 6 }}><I size={18} color="var(--gray)" aria-hidden style={{ flex: "none" }} /><span className="cap" style={{ fontSize: 11.5, lineHeight: 1.3 }}>{t}</span></span>
+        <div className="pad" style={{ paddingTop: 12, paddingBottom: 40, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10 }}>
+          {/* one heads-up, only when something needs replacing */}
+          {worn && (
+            <button type="button" onClick={() => setOpen(worn)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: "var(--r-tile)", background: AMBER.bg, color: AMBER.ink, textAlign: "left" }}>
+              <Warning size={20} weight="bold" aria-hidden style={{ flex: "none" }} />
+              <span style={{ flex: 1, fontSize: 14, lineHeight: 1.4 }}><b>{worn.name}</b> is at {Math.round((worn.km / worn.limit) * 100)}% of its {fmt(worn.limit)} km. Plan a replacement soon.</span>
+            </button>
+          )}
+          {groups.map(([title, items]) => items.length > 0 && (
+            <section key={title} style={{ display: "grid", gap: 10 }} aria-label={title}>
+              {kind === "all" && <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "10px 2px 0" }}><h2 className="h2">{title}</h2><span className="cap">{items.length}</span></div>}
+              {items.map((g) => <GearCard key={g.id} g={g} onOpen={() => setOpen(g)} />)}
+            </section>
           ))}
+          {!list.length && <NotFound compact title={`No ${kind === "cycles" ? "cycles" : kind} yet`} body="Add gear with + and its use is counted from your records." />}
+
+          {retiredList.length > 0 && (
+            <section aria-label="Retired gear" style={{ marginTop: 18 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 2px" }}>
+                <h2 className="h2">Retired <span style={{ color: "var(--gray)", fontWeight: 500 }}>{retiredList.length}</span></h2>
+                <button type="button" className="link" aria-expanded={showOld} onClick={() => setShowOld((v) => !v)}>{showOld ? "Hide" : "Show"}</button>
+              </div>
+              <p className="cap" style={{ margin: "4px 2px 10px", fontSize: 13, lineHeight: 1.45 }}>Kept for your history and lifetime stats. You can use any of it again.</p>
+              {showOld && (
+                <div style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: "var(--r-card)", padding: "0 14px" }}>
+                  {retiredList.map((g, i) => (
+                    <button key={g.id} type="button" onClick={() => setOpen(g)} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "12px 0", borderTop: i ? "1px solid var(--line)" : "none", textAlign: "left" }}>
+                      <Thumb g={g} size={40} muted />
+                      <span style={{ flex: 1, minWidth: 0 }}><b style={{ display: "block", fontSize: 15 }}>{g.name}</b><span className="cap num" style={{ letterSpacing: 0 }}>{typeName(g)}{g.limit ? ` · ${fmt(g.km)} km in total` : ""}</span></span>
+                      <CaretRight size={16} color="var(--gray-2)" aria-hidden />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
         </div>
       </div>
     </Page>
