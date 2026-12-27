@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Bell, GearSix, Fire, CaretLeft, PencilSimple, MapPin, CalendarBlank, CaretRight, Stack, Clock, CalendarCheck, Trophy, Sneaker, DownloadSimple, Info, UsersThree, UserCircle, CheckCircle, Ruler, Watch, ShieldCheck, SignOut, Check } from "@phosphor-icons/react";
+import { Bell, GearSix, Fire, CaretLeft, PencilSimple, MapPin, CalendarBlank, CaretRight, Stack, Clock, CalendarCheck, Trophy, Sneaker, DownloadSimple, Info, UsersThree, CheckCircle, Ruler, Watch, ShieldCheck, SignOut, Check } from "@phosphor-icons/react";
 import { StatusBar, Wordmark, type Route } from "../components";
 import { Sheet } from "../sheet";
 import { byId } from "../data";
@@ -279,18 +279,28 @@ export default function Profile({ go, homeStyle = "blue", onHomeStyle }: { go: (
         </div>
         <p role="status" style={{ minHeight: 18, marginTop: 8, textAlign: "center", fontSize: 13, fontWeight: 600, color: "var(--blue)" }}>{note}</p>
 
-        {/* invite */}
-        <button type="button" onClick={invite} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", marginTop: 4, padding: "14px 12px 14px 14px", borderRadius: "var(--r-card)", background: "linear-gradient(120deg, #EEF3FF, #E3ECFF)", textAlign: "left" }}>
-          <UsersThree size={30} color="var(--blue)" aria-hidden style={{ flex: "none" }} />
-          <span style={{ flex: 1, minWidth: 0, paddingLeft: 12, borderLeft: "1px solid #C7D6FB" }}>
-            <b style={{ display: "block", fontSize: 15.5 }}>Share the journey</b>
-            <span className="cap" style={{ display: "block", fontSize: 12.5, lineHeight: 1.35, marginTop: 2 }}>Invite 3 friends who become paying members.</span>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 8 }}>
-              {[true, true, false].map((done, i) => <span key={i} aria-hidden style={{ position: "relative", width: 26, height: 26, borderRadius: "50%", display: "grid", placeItems: "center", background: "#fff", color: done ? "var(--blue)" : "#98A2B3", boxShadow: `inset 0 0 0 1.5px ${done ? "var(--blue)" : "#C9D0DC"}` }}><UserCircle size={18} />{done && <CheckCircle size={12} weight="fill" color="var(--blue)" style={{ position: "absolute", right: -3, bottom: -3, background: "#fff", borderRadius: "50%" }} />}</span>)}
-              <span style={{ marginLeft: 4, padding: "4px 9px", borderRadius: 999, background: "var(--blue)", color: "#fff", fontSize: 11.5, fontWeight: 650 }}>3 referrals = 30 days free</span>
+        {/* invite: what it is on top, how far along underneath */}
+        <button type="button" onClick={invite} aria-label="Share the journey. 2 of 3 friends joined. Invite one more for 30 days free"
+          style={{ display: "block", width: "100%", marginTop: 4, padding: 16, borderRadius: "var(--r-card)", background: "linear-gradient(135deg, #F1F5FF 0%, #E6EEFF 100%)", border: "1px solid #DCE6FF", textAlign: "left" }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <span style={{ width: 44, height: 44, borderRadius: 13, background: "#fff", color: "var(--blue)", display: "grid", placeItems: "center", flex: "none", boxShadow: "0 1px 3px rgba(0,44,138,0.1)" }}><UsersThree size={23} /></span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <b style={{ display: "block", fontSize: 15.5 }}>Share the journey</b>
+              <span className="cap" style={{ display: "block", fontSize: 13, marginTop: 1 }}>Invite 3 friends to Ennoo Pro</span>
             </span>
+            <CaretRight size={16} color="var(--blue)" aria-hidden />
           </span>
-          <CaretRight size={16} color="var(--blue)" aria-hidden />
+          <span style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 14, paddingTop: 12, borderTop: "1px solid #D5E1FB" }}>
+            <span aria-hidden style={{ display: "flex", flex: "none" }}>
+              {[["M", "#F97066"], ["K", "#2E90FA"]].map(([l, c], i) => <span key={l} style={{ width: 28, height: 28, borderRadius: "50%", marginLeft: i ? -8 : 0, background: c, color: "#fff", fontSize: 12, fontWeight: 700, display: "grid", placeItems: "center", boxShadow: "0 0 0 2px #EDF2FF" }}>{l}</span>)}
+              <span style={{ width: 28, height: 28, borderRadius: "50%", marginLeft: -8, background: "#fff", color: "var(--blue)", fontSize: 15, fontWeight: 600, display: "grid", placeItems: "center", boxShadow: "0 0 0 2px #EDF2FF", border: "1.5px dashed #8FB0FF" }}>+</span>
+            </span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "flex", gap: 3 }} aria-hidden>{[1, 1, 0].map((on, i) => <span key={i} style={{ flex: 1, height: 5, borderRadius: 3, background: on ? "var(--blue)" : "#CCDAFB" }} />)}</span>
+              <span className="cap num" style={{ display: "block", marginTop: 5, fontSize: 12, letterSpacing: 0 }}>2 of 3 joined</span>
+            </span>
+            <span style={{ flex: "none", padding: "5px 10px", borderRadius: 999, background: "var(--blue)", color: "#fff", fontSize: 12, fontWeight: 650, whiteSpace: "nowrap" }}>30 days free</span>
+          </span>
         </button>
       </div>
     </div>
