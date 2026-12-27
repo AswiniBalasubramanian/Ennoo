@@ -18,7 +18,7 @@ import { useRetired, useDeleted, useAddedGear, useGearEdits, retireGear, deleteG
 type Kind = "all" | "shoes" | "cycles" | "others";
 const groupOf = (g: Gear): Exclude<Kind, "all"> => (g.kind === "shoe" ? "shoes" : g.kind === "bike" ? "cycles" : "others");
 const fmt = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 1 });
-const dLong = (d: Date) => d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+const dLong = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "2-digit" });
 // two pairs that already did their job, kept for their history (retired from the start, see me.ts)
 const OLD: Gear[] = [
   { id: "g-pegasus39", kind: "shoe", name: "Nike Pegasus 39", km: 812, limit: 700, img: "/img/auth-shoe.png", notes: "First marathon shoes." },
@@ -62,7 +62,7 @@ function GearCard({ g, onOpen }: { g: Gear; onOpen: () => void }) {
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <b style={{ flex: 1, minWidth: 0, fontSize: 16, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.name}</b>
-            {near && <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "3px 8px", borderRadius: 999, fontSize: 11.5, fontWeight: 650, background: "#FEF0C7", color: "#93370D", flex: "none" }}><Warning size={12} weight="bold" />Replace soon</span>}
+
           </span>
           <span className="cap" style={{ display: "block", fontSize: 13 }}>{typeName} · {uses}</span>
           <span style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 4 }}>
@@ -72,12 +72,13 @@ function GearCard({ g, onOpen }: { g: Gear; onOpen: () => void }) {
           <span aria-hidden style={{ display: "block", height: 6, borderRadius: 3, background: "#E7ECF4", marginTop: 6, overflow: "hidden" }}><span style={{ display: "block", height: "100%", width: `${Math.min(100, pct)}%`, borderRadius: 3, background: near ? "#F79009" : "var(--blue)" }} /></span>
         </span>
       </span>
-      <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6, marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--line)" }}>
+      <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--line)" }}>
         {stat(CalendarBlank, "First used", u.first ? dLong(u.first) : "Not yet")}
         {stat(Clock, "Usage", `${u.sessions} ${g.kind === "bike" ? "rides" : "sessions"}`)}
         {g.kind === "bike" ? stat(Gauge, "Avg. speed", `${fmt(u.speed)} km/h`) : stat(ChartBar, "Avg. distance", `${fmt(u.avgKm)} km`)}
       </span>
-      <span className="cap" style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 8, fontSize: 12.5 }}><Bell size={13} aria-hidden />{g.kind === "bike" ? "Service" : "Replace"} at {fmt(g.limit)} km</span>
+      {/* the reminder line, which turns amber when the gear is nearly worn */}
+      <span className="cap" style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 8, fontSize: 12.5, fontWeight: near ? 650 : 400, color: near ? "#93370D" : undefined }}>{near ? <Warning size={13} weight="bold" aria-hidden /> : <Bell size={13} aria-hidden />}{near ? `${g.kind === "bike" ? "Service" : "Replace"} soon, due at ${fmt(g.limit)} km` : `${g.kind === "bike" ? "Service" : "Replace"} at ${fmt(g.limit)} km`}</span>
     </button>
   );
 }

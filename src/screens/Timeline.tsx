@@ -63,26 +63,24 @@ const shareBtn = (onShare: () => void, label: string) => (
 );
 
 function RecordCard({ r, go, onShare, last }: { r: Rec; go: (r: Route) => void; onShare: () => void; last?: boolean }) {
+  const PH = 126;
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "38px 1fr", gap: 10, paddingBottom: 12 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "38px 1fr", gap: 10, paddingBottom: 14 }}>
       <Rail r={r} last={last} />
-      <article style={{ background: "#fff", borderRadius: "var(--r-card)", border: "1px solid var(--line)", boxShadow: "0 2px 10px -6px rgba(11,18,32,0.12)", overflow: "hidden" }}>
+      <article style={{ position: "relative", background: "#fff", borderRadius: "var(--r-card)", border: "1px solid var(--line)", boxShadow: "0 2px 10px -6px rgba(11,18,32,0.12)", overflow: "hidden" }}>
         <button type="button" onClick={() => go("summary")} aria-label={`${r.title}, ${whenLong(r.date)}`} style={{ display: "block", width: "100%", textAlign: "left" }}>
           {/* the record's own photo, or its sport's default when none was attached */}
-          <img src={r.photos[0] ?? goalPhoto(r.activity).src} alt="" loading="lazy" style={{ display: "block", width: "100%", height: 126, objectFit: "cover", objectPosition: r.photos[0] ? "center" : goalPhoto(r.activity).pos }} />
-          <div style={{ padding: "12px 14px 0" }}>
-            <p className="cap">{whenLong(r.date)}</p>
-            <h3 style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.01em", marginTop: 1 }}>{r.title}</h3>
+          <img src={r.photos[0] ?? goalPhoto(r.activity).src} alt="" loading="lazy" style={{ display: "block", width: "100%", height: PH, objectFit: "cover", objectPosition: r.photos[0] ? "center" : goalPhoto(r.activity).pos }} />
+          {/* one 14px inset on every side; the share button keeps the top-right corner */}
+          <div style={{ padding: 14 }}>
+            <p className="cap" style={{ paddingRight: 40 }}>{whenLong(r.date)}</p>
+            <h3 style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.01em", marginTop: 2, paddingRight: 40 }}>{r.title}</h3>
             <Stats r={r} />
+            {r.place !== "Home" && <p className="cap" style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 13, marginTop: 10 }}><MapPin size={13} aria-hidden />{r.place}</p>}
+            {r.note && <p style={{ fontSize: 14, lineHeight: 1.45, marginTop: 8, paddingLeft: 10, borderLeft: "2.5px solid var(--blue)" }}>{r.note}</p>}
           </div>
         </button>
-        <div style={{ display: "flex", alignItems: "flex-end", gap: 8, padding: "6px 6px 8px 14px" }}>
-          <div style={{ flex: 1, minWidth: 0, paddingBottom: 4 }}>
-            {r.place !== "Home" && <p className="cap" style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 13 }}><MapPin size={13} aria-hidden />{r.place}</p>}
-            {r.note && <p style={{ fontSize: 14, lineHeight: 1.45, marginTop: 6, paddingLeft: 10, borderLeft: "2.5px solid var(--blue)" }}>{r.note}</p>}
-          </div>
-          {shareBtn(onShare, r.title)}
-        </div>
+        <span style={{ position: "absolute", top: PH + 6, right: 6 }}>{shareBtn(onShare, r.title)}</span>
       </article>
     </div>
   );
@@ -103,7 +101,7 @@ function DayCard({ r, go, onShare, last }: { r: Rec; go: (r: Route) => void; onS
           </span>
           <img src={thumb} alt="" style={{ width: 84, height: 70, borderRadius: 12, objectFit: "cover", flex: "none" }} />
         </button>
-        <span style={{ position: "absolute", right: 4, bottom: 2 }}>{shareBtn(onShare, r.title)}</span>
+        <button type="button" aria-label={`Share ${r.title}`} onClick={() => onShare()} style={{ position: "absolute", right: 17, top: 17, width: 30, height: 30, borderRadius: "50%", background: "rgba(255,255,255,0.94)", boxShadow: "0 1px 4px rgba(11,18,32,0.2)", display: "grid", placeItems: "center", color: "var(--ink)" }}><ShareNetwork size={16} /></button>
       </article>
     </div>
   );

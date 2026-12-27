@@ -103,7 +103,7 @@ export default function Profile({ go, homeStyle = "blue", onHomeStyle }: { go: (
   const rows: [typeof Trophy, string, string, () => void][] = [
     [Trophy, "Achievements", `${life.pbs} personal bests`, () => tell("Achievements are coming soon.")],
     [Sneaker, "My gear", `${gearCount} gear items`, () => go("mygear")],
-    [DownloadSimple, "Export data", "Download your records as a spreadsheet", () => { exportCsv(); tell("Your records are downloading."); }],
+    [DownloadSimple, "Export data", "Your records as a spreadsheet", () => { exportCsv(); tell("Your records are downloading."); }],
     [Info, "About Ennoo", "App version, terms and privacy", () => setSheet("about")],
   ];
   const settings = [
@@ -206,7 +206,7 @@ export default function Profile({ go, homeStyle = "blue", onHomeStyle }: { go: (
         </div>
 
         {/* gear, data, about */}
-        <div style={{ display: "grid", gap: 8, marginTop: 22 }}>
+        <div style={{ display: "grid", gap: 8, marginTop: 32 }}>
           {rows.map(([I, l, sub, act]) => (
             <button key={l} type="button" onClick={act} style={{ ...card, display: "flex", alignItems: "center", gap: 14, padding: "12px 14px", textAlign: "left" }}>
               <span style={{ width: 44, height: 44, borderRadius: 13, background: "var(--blue-50)", color: "var(--blue)", display: "grid", placeItems: "center", flex: "none" }}><I size={23} /></span>
