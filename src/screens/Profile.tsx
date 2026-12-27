@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Bell, GearSix, PencilSimple, MapPin, CalendarBlank, CaretRight, Stack, Clock, CalendarCheck, Trophy, Sneaker, DownloadSimple, Info, UsersThree, UserCircle, CheckCircle, Ruler, Watch, ShieldCheck, SignOut, Check } from "@phosphor-icons/react";
+import { Bell, GearSix, Fire, CaretLeft, PencilSimple, MapPin, CalendarBlank, CaretRight, Stack, Clock, CalendarCheck, Trophy, Sneaker, DownloadSimple, Info, UsersThree, UserCircle, CheckCircle, Ruler, Watch, ShieldCheck, SignOut, Check } from "@phosphor-icons/react";
 import { StatusBar, Wordmark, type Route } from "../components";
 import { Sheet } from "../sheet";
 import { byId } from "../data";
@@ -17,7 +17,6 @@ import { homeStyles, cardSkin, grainUrl, onWhitePage, type HomeStyle } from "../
 
 const fmt = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 1 });
 const SHADES = ["var(--blue)", "#4F86FF", "#8FB2FF", "#C3D6FF", "#E2E8F2"];
-const level = (v: number) => (v === 3 ? "#12B76A" : v === 2 ? "var(--blue)" : v === 1 ? "#9DBAFF" : "#E4E8EF");
 
 /* A tiny Home: the page behind, the dark goal card on it, and a few lines standing in for what follows */
 function HomeThumb({ look }: { look: HomeStyle }) {
@@ -58,6 +57,81 @@ function exportCsv() {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
+
+/* ---------- Consistency: one square a day, Monday on top, a week a column ---------- */
+const WEEKS = 15;
+const HEAT = ["#E3E9F4", "#BFD2FF", "#86ABFF", "#3B74FF", "#0040C1"];
+const dayKey = (d: Date) => d.toDateString();
+const md = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+function Consistency() {
+  const [page, setPage] = useState(0);
+  const { byDay, best, current, earliest } = useMemo(() => {
+    const byDay = new Map<string, number>();
+    const pb = new Set<string>();
+    RECORDS.forEach((r) => { const k = dayKey(r.date); byDay.set(k, (byDay.get(k) ?? 0) + r.min); if (r.marks.includes("Personal best")) pb.add(k); });
+    pb.forEach((k) => byDay.set(k, Math.max(byDay.get(k) ?? 0, 90)));
+    // streaks: days in a row with something logged
+    const days = [...byDay.keys()].map((k) => new Date(k).getTime()).sort((a, b) => a - b);
+    let best = 0, run = 0, prev = 0;
+    days.forEach((t) => { run = prev && t - prev <= 864e5 * 1.5 ? run + 1 : 1; best = Math.max(best, run); prev = t; });
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    let current = 0;
+    for (let d = new Date(today); byDay.has(dayKey(d)) || (current === 0 && d.getTime() === today.getTime()); d.setDate(d.getDate() - 1)) { if (byDay.has(dayKey(d))) current++; }
+    return { byDay, best, current, earliest: new Date(days[0] ?? Date.now()) };
+  }, []);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay() + 6) % 7) - page * WEEKS * 7);
+  const start = new Date(monday); start.setDate(monday.getDate() - (WEEKS - 1) * 7);
+  const lastShown = new Date(monday); lastShown.setDate(monday.getDate() + 6);
+  const end = lastShown > today ? today : lastShown;
+  const level = (min: number) => (min <= 0 ? 0 : min < 30 ? 1 : min < 60 ? 2 : min < 90 ? 3 : 4);
+  const cols = Array.from({ length: WEEKS }, (_, w) => Array.from({ length: 7 }, (_, d) => {
+    const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + d);
+    return { day, v: day > today ? -1 : level(byDay.get(dayKey(day)) ?? 0) };
+  }));
+  const active = cols.flat().filter((c) => c.v > 0).length;
+  const canBack = start > earliest, canNext = page > 0;
+  const nav = (on: boolean, l: string, I: typeof CaretRight, n: number) => (
+    <button type="button" aria-label={l} disabled={!on} onClick={() => setPage(page + n)}
+      style={{ width: 38, height: 38, borderRadius: "50%", display: "grid", placeItems: "center", background: "#fff", border: "1px solid var(--line)", color: "var(--ink)", opacity: on ? 1 : 0.35, flex: "none" }}><I size={16} weight="bold" /></button>
+  );
+  const tile = { background: "#fff", borderRadius: "var(--r-card)", border: "1px solid var(--line)", padding: "14px 16px" } as const;
+  return (
+    <>
+      <div style={{ background: "linear-gradient(180deg, #F3F7FF 0%, #FFFFFF 100%)", borderRadius: "var(--r-card)", border: "1px solid var(--line)", padding: "16px 14px 14px" }}>
+        <motion.div key={page} initial={{ opacity: 0, x: page ? -12 : 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}
+          role="img" aria-label={`${active} active days from ${md(start)} to ${md(end)}`}
+          style={{ display: "grid", gridTemplateColumns: `14px repeat(${WEEKS}, minmax(0, 1fr))`, gap: 4, alignItems: "center" }}>
+          {["M", "T", "W", "T", "F", "S", "S"].map((l, i) => <span key={i} aria-hidden style={{ gridColumn: 1, gridRow: i + 1, fontSize: 10.5, fontWeight: 650, color: "var(--gray)" }}>{l}</span>)}
+          {cols.map((w, i) => w.map((c, j) => (
+            <span key={`${i}-${j}`} title={c.v >= 0 ? `${c.day.toDateString()}` : undefined} style={{ gridColumn: i + 2, gridRow: j + 1, aspectRatio: "1", borderRadius: 4, background: c.v < 0 ? "transparent" : HEAT[c.v], boxShadow: c.v < 0 ? "inset 0 0 0 1px #E3E9F4" : "none" }} />
+          )))}
+        </motion.div>
+        <div className="cap" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 3, marginTop: 10, fontSize: 11 }}>
+          Less{HEAT.map((h) => <span key={h} aria-hidden style={{ width: 10, height: 10, borderRadius: 2.5, background: h, marginLeft: 1 }} />)}<span style={{ marginLeft: 3 }}>More</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
+          {nav(canBack, "Earlier weeks", CaretLeft, 1)}
+          <span className="num" style={{ flex: 1, textAlign: "center", fontSize: 14, fontWeight: 600, letterSpacing: 0 }} aria-live="polite">{md(start)} – {md(end)}</span>
+          {nav(canNext, "Later weeks", CaretRight, -1)}
+        </div>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
+        <div style={tile}>
+          <span className="cap" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, color: "var(--ink)" }}><Fire size={16} weight="fill" color="#F79009" aria-hidden />Streak</span>
+          <b className="num" style={{ display: "block", fontSize: 20, marginTop: 6, letterSpacing: 0 }}>{current} {current === 1 ? "day" : "days"}</b>
+          <span className="cap">Best {best} days in a row</span>
+        </div>
+        <div style={tile}>
+          <span className="cap" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, color: "var(--ink)" }}><CalendarCheck size={16} weight="fill" color="var(--blue)" aria-hidden />Active days</span>
+          <b className="num" style={{ display: "block", fontSize: 20, marginTop: 6, letterSpacing: 0 }}>{active}</b>
+          <span className="cap">In these {WEEKS} weeks</span>
+        </div>
+      </div>
+    </>
+  );
+}
+
 export default function Profile({ go, homeStyle = "blue", onHomeStyle }: { go: (r: Route) => void; profile: P | null; homeStyle?: HomeStyle; onHomeStyle?: (s: HomeStyle) => void }) {
   const me = useMe();
   const [sheet, setSheet] = useState<"settings" | "about" | "bell" | null>(null);
@@ -81,25 +155,6 @@ export default function Profile({ go, homeStyle = "blue", onHomeStyle }: { go: (
     const four = top.slice(0, 4).map(([a, c]) => ({ name: byId(a).name, pct: pct(c) }));
     return [...four, { name: "Others", pct: 100 - four.reduce((s, x) => s + x.pct, 0) }];
   }, []);
-  // consistency: the last 13 weeks, Monday first, one dot a day
-  const weeks = useMemo(() => {
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const start = new Date(today); start.setDate(today.getDate() - ((today.getDay() + 6) % 7) - 12 * 7);
-    const byDay = new Map<string, typeof RECORDS>();
-    RECORDS.forEach((r) => { const k = r.date.toDateString(); byDay.set(k, [...(byDay.get(k) ?? []), r]); });
-    return Array.from({ length: 13 }, (_, w) => Array.from({ length: 7 }, (_, d) => {
-      const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + d);
-      const rs = byDay.get(day.toDateString()) ?? [];
-      const v = day > today ? -1 : !rs.length ? 0 : rs.some((r) => r.marks.includes("Personal best") || (r.km ?? 0) >= 15 || r.min >= 90) ? 3 : rs.some((r) => r.min >= 40) ? 2 : 1;
-      return { day, v };
-    }));
-  }, []);
-  const active = weeks.flat().filter((d) => d.v > 0).length;
-  // a month's name sits over the week its first day falls in; the opening week is named only if there is room
-  const monthCols: [number, string][] = [];
-  weeks.forEach((w, i) => { const first = w.find((d) => d.day.getDate() === 1); if (first) monthCols.push([i, first.day.toLocaleDateString("en-GB", { month: "short" }).slice(0, 3)]); });
-  if (!monthCols.length || monthCols[0][0] >= 3) monthCols.unshift([0, weeks[0][0].day.toLocaleDateString("en-GB", { month: "short" }).slice(0, 3)]);
-
   const rows: [typeof Trophy, string, string, () => void][] = [
     [Trophy, "Achievements", `${life.pbs} personal bests`, () => tell("Achievements are coming soon.")],
     [Sneaker, "My gear", `${gearCount} gear items`, () => go("mygear")],
@@ -193,17 +248,9 @@ export default function Profile({ go, homeStyle = "blue", onHomeStyle }: { go: (
           </div>
         </div>
 
-        {/* consistency */}
-        <div className="sec"><h2 className="h2">Consistency</h2><span className="cap">{active} active days in 13 weeks</span></div>
-        <div style={{ ...card, padding: "14px 16px 16px" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(13, 1fr)", justifyItems: "center", rowGap: 6 }} role="img" aria-label={`${active} active days in the last 13 weeks`}>
-            {monthCols.map(([i, l]) => <span key={`m${i}`} className="cap" style={{ fontSize: 11.5, gridRow: 1, gridColumn: i + 1, justifySelf: "start", whiteSpace: "nowrap" }}>{l}</span>)}
-            {weeks.map((w, i) => w.map((d, j) => <span key={`${i}-${j}`} style={{ gridRow: j + 2, gridColumn: i + 1, width: 10, height: 10, borderRadius: "50%", background: d.v < 0 ? "transparent" : level(d.v), border: d.v < 0 ? "1px dashed #D0D5DD" : "none" }} />))}
-          </div>
-          <div className="cap" style={{ display: "flex", gap: 14, marginTop: 14 }}>
-            {([["Light", 1], ["Solid", 2], ["Key session", 3]] as const).map(([l, v]) => <span key={l} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 9, height: 9, borderRadius: "50%", background: level(v) }} />{l}</span>)}
-          </div>
-        </div>
+        {/* consistency: a heat map of days, paged back through time */}
+        <div className="sec"><h2 className="h2">Consistency</h2><span className="cap">{WEEKS} weeks at a time</span></div>
+        <Consistency />
 
         {/* gear, data, about */}
         <div style={{ display: "grid", gap: 8, marginTop: 32 }}>
