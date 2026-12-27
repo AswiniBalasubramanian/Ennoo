@@ -68,7 +68,8 @@ function RecordCard({ r, go, onShare, last }: { r: Rec; go: (r: Route) => void; 
       <Rail r={r} last={last} />
       <article style={{ background: "#fff", borderRadius: "var(--r-card)", border: "1px solid var(--line)", boxShadow: "0 2px 10px -6px rgba(11,18,32,0.12)", overflow: "hidden" }}>
         <button type="button" onClick={() => go("summary")} aria-label={`${r.title}, ${whenLong(r.date)}`} style={{ display: "block", width: "100%", textAlign: "left" }}>
-          {r.photos[0] && <img src={r.photos[0]} alt="" loading="lazy" style={{ display: "block", width: "100%", height: 126, objectFit: "cover" }} />}
+          {/* the record's own photo, or its sport's default when none was attached */}
+          <img src={r.photos[0] ?? goalPhoto(r.activity).src} alt="" loading="lazy" style={{ display: "block", width: "100%", height: 126, objectFit: "cover", objectPosition: r.photos[0] ? "center" : goalPhoto(r.activity).pos }} />
           <div style={{ padding: "12px 14px 0" }}>
             <p className="cap">{whenLong(r.date)}</p>
             <h3 style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.01em", marginTop: 1 }}>{r.title}</h3>
