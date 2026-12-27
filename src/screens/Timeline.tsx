@@ -148,7 +148,7 @@ function Calendar({ recs, go, onShare }: { recs: Rec[]; go: (r: Route) => void; 
                   color: on || A ? "#fff" : out ? "#B4BBC6" : "var(--ink)", fontSize: 14, fontWeight: isToday ? 750 : 550,
                   border: planned && !on ? "1.5px dashed #8A93A3" : future && !out && !on ? "1px solid var(--line)" : "none",
                   boxShadow: isToday && !on ? "0 0 0 2px #fff, 0 0 0 3.5px var(--blue)" : "none" }}>
-                {A && !out ? <A.Icon size={19} color="#fff" /> : d.getDate()}
+                {d.getDate()}
                 {list.length > 1 && !out && <span aria-hidden style={{ position: "absolute", top: -1, right: -1, width: 11, height: 11, borderRadius: "50%", background: on ? "#fff" : "var(--blue)", border: "2px solid #fff" }} />}
               </button>
             </span>
