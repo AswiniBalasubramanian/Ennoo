@@ -88,7 +88,7 @@ export function RecordRow({ r, onOpen, first }: { r: Rec; onOpen: () => void; fi
         </span>}
       </span>
       <span style={{ textAlign: "right", flex: "none" }}>
-        <b className="num" style={{ display: "block", fontSize: 19, letterSpacing: 0, lineHeight: 1.1 }}>{v}</b>
+        <b className="num" style={{ display: "block", fontSize: 17, letterSpacing: 0, lineHeight: 1.2 }}>{v}</b>
         <span className="cap">{u}</span>
       </span>
       <CaretRight size={15} color="var(--gray-2)" aria-hidden />

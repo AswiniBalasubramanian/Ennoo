@@ -60,9 +60,10 @@ function GearCard({ g, onOpen }: { g: Gear; onOpen: () => void }) {
       </span>
       {tracks && (
         <>
-          <span style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 16 }}>
-            <b className="num" style={{ fontSize: 24, letterSpacing: "-0.02em", lineHeight: 1 }}>{fmt(g.km)}</b>
-            <span className="meta num" style={{ letterSpacing: 0 }}>of {fmt(g.limit)} km</span>
+          <span style={{ display: "flex", alignItems: "baseline", gap: 5, marginTop: 14 }}>
+            {/* the same number size as every list card in the app (17px), unit beside it */}
+            <b className="num" style={{ fontSize: 17, letterSpacing: 0, lineHeight: 1.2 }}>{fmt(g.km)} km</b>
+            <span className="cap num" style={{ letterSpacing: 0, fontSize: 13 }}>/ {fmt(g.limit)} km</span>
             <span className="num" style={{ marginLeft: "auto", fontSize: 13.5, fontWeight: 700, color: near ? AMBER.ink : "var(--blue)" }}>{pct}%</span>
           </span>
           <span aria-hidden style={{ display: "block", height: 6, borderRadius: 3, background: "#EDF0F5", marginTop: 8, overflow: "hidden" }}><span style={{ display: "block", height: "100%", width: `${Math.min(100, pct)}%`, borderRadius: 3, background: near ? AMBER.bar : "var(--blue)" }} /></span>
@@ -98,7 +99,7 @@ function GearDetail({ g, retiredNow, onClose }: { g: Gear; retiredNow: boolean; 
         <Thumb g={g} size={44} muted={retiredNow} />
         <span style={{ flex: 1 }}>
           {g.limit > 0 ? <>
-            <span style={{ display: "flex", alignItems: "baseline", gap: 6 }}><b className="num" style={{ fontSize: 20 }}>{fmt(g.km)}</b><span className="meta num" style={{ letterSpacing: 0 }}>of {fmt(g.limit)} km</span><b className="num" style={{ marginLeft: "auto", fontSize: 13.5, color: g.km / g.limit >= 0.85 ? AMBER.ink : "var(--blue)" }}>{Math.round((g.km / g.limit) * 100)}%</b></span>
+            <span style={{ display: "flex", alignItems: "baseline", gap: 6 }}><b className="num" style={{ fontSize: 17, letterSpacing: 0 }}>{fmt(g.km)} km</b><span className="cap num" style={{ letterSpacing: 0, fontSize: 13 }}>/ {fmt(g.limit)} km</span><b className="num" style={{ marginLeft: "auto", fontSize: 13.5, color: g.km / g.limit >= 0.85 ? AMBER.ink : "var(--blue)" }}>{Math.round((g.km / g.limit) * 100)}%</b></span>
             <span aria-hidden style={{ display: "block", height: 5, borderRadius: 3, background: "#E3E8F0", marginTop: 6, overflow: "hidden" }}><span style={{ display: "block", height: "100%", width: `${Math.min(100, (g.km / g.limit) * 100)}%`, background: g.km / g.limit >= 0.85 ? AMBER.bar : "var(--blue)" }} /></span>
           </> : <span style={{ fontSize: 14.5 }}><b className="num">{u.sessions}</b> sessions{u.first ? ` since ${u.first.toLocaleDateString("en-GB", { month: "short", year: "numeric" })}` : ""}</span>}
         </span>
