@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { ListBullets, Images, PlayCircle, CalendarBlank, CaretLeft, CaretRight, MapPin, ShareNetwork, ArrowsDownUp, Play } from "@phosphor-icons/react";
 import { StatusBar, SportIcon, type Route } from "../components";
 import { byId } from "../data";
@@ -208,16 +208,20 @@ export default function Timeline({ go }: { go: (r: Route) => void }) {
           </div>
           <div style={{ marginTop: 4 }}><ActDrop options={sports} sel={sel} onChange={(v) => { setSel(v); setMore(15); }} countOf={(a) => RECORDS.filter((r) => r.activity === a).length} align="right" /></div>
         </header>
-        <div role="tablist" aria-label="Timeline views" className="pad" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6, paddingTop: 14, paddingBottom: 12 }}>
-          {VIEWS.map(([v, l, I]) => {
-            const on = v === view;
-            return (
-              <button key={v} type="button" role="tab" aria-selected={on} onClick={() => setView(v)}
-                style={{ height: 54, borderRadius: 14, display: "grid", justifyItems: "center", alignContent: "center", gap: 3, fontSize: 12.5, fontWeight: on ? 650 : 550, background: on ? "var(--blue)" : "#E9EDF4", color: on ? "#fff" : "var(--ink)", transition: "background .2s" }}>
-                <I size={20} weight={on ? "fill" : "regular"} />{l}
-              </button>
-            );
-          })}
+        {/* one line, one track: the blue pill slides to the view you pick */}
+        <div className="pad" style={{ paddingTop: 14, paddingBottom: 12 }}>
+          <div role="tablist" aria-label="Timeline views" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", padding: 3, borderRadius: 999, background: "#E9EDF4" }}>
+            {VIEWS.map(([v, l, I]) => {
+              const on = v === view;
+              return (
+                <button key={v} type="button" role="tab" aria-selected={on} onClick={() => setView(v)}
+                  style={{ position: "relative", height: 38, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", gap: 4, fontSize: 12.5, fontWeight: on ? 650 : 550, letterSpacing: "-0.01em", color: on ? "#fff" : "var(--gray)", whiteSpace: "nowrap", transition: "color .2s" }}>
+                  {on && <motion.span layoutId="tl-tab" aria-hidden transition={{ type: "spring", stiffness: 420, damping: 36 }} style={{ position: "absolute", inset: 0, borderRadius: 999, background: "var(--blue)", boxShadow: "0 2px 8px -2px rgba(0,84,251,0.45)" }} />}
+                  <span style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 4 }}><I size={15} weight={on ? "fill" : "regular"} aria-hidden />{l}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Bell, GearSix, PencilSimple, MapPin, CalendarBlank, Crown, CaretRight, Stack, Clock, CalendarCheck, Trophy, Sneaker, DownloadSimple, Info, UsersThree, UserCircle, CheckCircle, Ruler, Watch, ShieldCheck, SignOut, Check } from "@phosphor-icons/react";
+import { Bell, GearSix, PencilSimple, MapPin, CalendarBlank, CaretRight, Stack, Clock, CalendarCheck, Trophy, Sneaker, DownloadSimple, Info, UsersThree, UserCircle, CheckCircle, Ruler, Watch, ShieldCheck, SignOut, Check } from "@phosphor-icons/react";
 import { StatusBar, Wordmark, type Route } from "../components";
 import { Sheet } from "../sheet";
 import { byId } from "../data";
@@ -145,11 +145,24 @@ export default function Profile({ go, homeStyle = "blue", onHomeStyle }: { go: (
         </div>
         {me.bio && <p style={{ marginTop: 14, fontSize: 15, fontStyle: "italic", paddingLeft: 12, borderLeft: "3px solid var(--blue)" }}>{me.bio}</p>}
 
-        {/* membership */}
-        <button type="button" onClick={() => go("pro")} style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", marginTop: 18, padding: "14px 14px 14px 16px", borderRadius: "var(--r-card)", background: "linear-gradient(120deg, #0B4BFF 0%, #0040C1 100%)", color: "#fff", textAlign: "left", boxShadow: "0 10px 24px -14px rgba(0,64,193,0.7)" }}>
-          <span style={{ width: 44, height: 44, borderRadius: "50%", background: "#fff", color: "var(--blue)", display: "grid", placeItems: "center", flex: "none" }}><Crown size={23} weight="fill" /></span>
-          <span style={{ flex: 1 }}><b style={{ display: "block", fontSize: 16.5 }}>Ennoo Membership</b><span style={{ fontSize: 13.5, opacity: 0.85 }}>Annual plan · Active</span></span>
-          <span style={{ width: 32, height: 32, borderRadius: "50%", background: "rgba(255,255,255,0.18)", display: "grid", placeItems: "center" }}><CaretRight size={16} weight="bold" /></span>
+        {/* membership: a layered midnight card, lit from one corner, with the Pro mark */}
+        <button type="button" onClick={() => go("pro")} aria-label="Ennoo Pro, annual plan, active. Manage"
+          style={{ position: "relative", overflow: "hidden", isolation: "isolate", display: "flex", alignItems: "center", gap: 14, width: "100%", marginTop: 18, padding: "16px 14px 16px 16px", borderRadius: "var(--r-card)", color: "#fff", textAlign: "left",
+            background: "linear-gradient(135deg, #0A1B4D 0%, #061235 55%, #040B24 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.14), inset 0 0 0 1px rgba(122,162,255,0.18), 0 14px 28px -16px rgba(4,11,36,0.75)" }}>
+          <span aria-hidden style={{ position: "absolute", zIndex: -1, right: -40, top: -60, width: 190, height: 190, borderRadius: "50%", background: "radial-gradient(circle, rgba(46,110,255,0.75) 0%, rgba(46,110,255,0) 68%)" }} />
+          <span aria-hidden style={{ position: "absolute", zIndex: -1, left: -30, bottom: -70, width: 160, height: 160, borderRadius: "50%", background: "radial-gradient(circle, rgba(47,212,236,0.28) 0%, rgba(47,212,236,0) 70%)" }} />
+          <span aria-hidden style={{ position: "absolute", zIndex: -1, inset: 0, background: "repeating-linear-gradient(115deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 14px)" }} />
+          <span style={{ width: 52, height: 52, borderRadius: 16, flex: "none", display: "grid", placeItems: "center", background: "linear-gradient(160deg, rgba(255,255,255,0.22), rgba(255,255,255,0.06))", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.35), inset 0 0 0 1px rgba(255,255,255,0.12)" }}>
+            <img src="/img/pro-mark-3d.svg" alt="" style={{ width: 38, filter: "brightness(0) invert(1) drop-shadow(0 2px 4px rgba(0,0,0,0.35))" }} />
+          </span>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <b style={{ fontSize: 17, letterSpacing: "-0.01em" }}>Ennoo Pro</b>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "2px 8px", borderRadius: 999, background: "rgba(62,226,154,0.16)", color: "#7CF0BE", fontSize: 11.5, fontWeight: 650 }}><span aria-hidden style={{ width: 6, height: 6, borderRadius: "50%", background: "#3EE29A" }} />Active</span>
+            </span>
+            <span style={{ display: "block", fontSize: 13, color: "rgba(255,255,255,0.78)", marginTop: 3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Annual · Renews Mar 2027</span>
+          </span>
+          <span style={{ width: 34, height: 34, borderRadius: "50%", flex: "none", display: "grid", placeItems: "center", background: "rgba(255,255,255,0.12)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.16)" }}><CaretRight size={16} weight="bold" /></span>
         </button>
 
         {/* lifetime */}
