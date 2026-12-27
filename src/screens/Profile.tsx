@@ -65,11 +65,11 @@ const dayKey = (d: Date) => d.toDateString();
 const md = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 function Consistency() {
   const [page, setPage] = useState(0);
-  const { byDay, best, current, earliest } = useMemo(() => {
+  const [sel, setSel] = useState<Date | null>(null);
+  const { byDay, pb, count, best, current, earliest } = useMemo(() => {
     const byDay = new Map<string, number>();
-    const pb = new Set<string>();
-    RECORDS.forEach((r) => { const k = dayKey(r.date); byDay.set(k, (byDay.get(k) ?? 0) + r.min); if (r.marks.includes("Personal best")) pb.add(k); });
-    pb.forEach((k) => byDay.set(k, Math.max(byDay.get(k) ?? 0, 90)));
+    const pb = new Set<string>(), count = new Map<string, number>();
+    RECORDS.forEach((r) => { const k = dayKey(r.date); byDay.set(k, (byDay.get(k) ?? 0) + r.min); count.set(k, (count.get(k) ?? 0) + 1); if (r.marks.includes("Personal best")) pb.add(k); });
     // streaks: days in a row with something logged
     const days = [...byDay.keys()].map((k) => new Date(k).getTime()).sort((a, b) => a - b);
     let best = 0, run = 0, prev = 0;
@@ -77,22 +77,23 @@ function Consistency() {
     const today = new Date(); today.setHours(0, 0, 0, 0);
     let current = 0;
     for (let d = new Date(today); byDay.has(dayKey(d)) || (current === 0 && d.getTime() === today.getTime()); d.setDate(d.getDate() - 1)) { if (byDay.has(dayKey(d))) current++; }
-    return { byDay, best, current, earliest: new Date(days[0] ?? Date.now()) };
+    return { byDay, pb, count, best, current, earliest: new Date(days[0] ?? Date.now()) };
   }, []);
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay() + 6) % 7) - page * WEEKS * 7);
   const start = new Date(monday); start.setDate(monday.getDate() - (WEEKS - 1) * 7);
   const lastShown = new Date(monday); lastShown.setDate(monday.getDate() + 6);
   const end = lastShown > today ? today : lastShown;
-  const level = (min: number) => (min <= 0 ? 0 : min < 30 ? 1 : min < 60 ? 2 : min < 90 ? 3 : 4);
+  // the shade is minutes active that day; a personal-best day counts as the deepest
+  const level = (min: number, best?: boolean) => (min <= 0 ? 0 : best || min >= 90 ? 4 : min < 30 ? 1 : min < 60 ? 2 : 3);
   const cols = Array.from({ length: WEEKS }, (_, w) => Array.from({ length: 7 }, (_, d) => {
     const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + d);
-    return { day, v: day > today ? -1 : level(byDay.get(dayKey(day)) ?? 0) };
+    return { day, v: day > today ? -1 : level(byDay.get(dayKey(day)) ?? 0, pb.has(dayKey(day))) };
   }));
   const active = cols.flat().filter((c) => c.v > 0).length;
   const canBack = start > earliest, canNext = page > 0;
   const nav = (on: boolean, l: string, I: typeof CaretRight, n: number) => (
-    <button type="button" aria-label={l} disabled={!on} onClick={() => setPage(page + n)}
+    <button type="button" aria-label={l} disabled={!on} onClick={() => { setPage(page + n); setSel(null); }}
       style={{ width: 38, height: 38, borderRadius: "50%", display: "grid", placeItems: "center", background: "#fff", border: "1px solid var(--line)", color: "var(--ink)", opacity: on ? 1 : 0.35, flex: "none" }}><I size={16} weight="bold" /></button>
   );
   const tile = { background: "#fff", borderRadius: "var(--r-card)", border: "1px solid var(--line)", padding: "14px 16px" } as const;
@@ -104,12 +105,26 @@ function Consistency() {
           style={{ display: "grid", gridTemplateColumns: `14px repeat(${WEEKS}, minmax(0, 1fr))`, gap: 4, alignItems: "center" }}>
           {["M", "T", "W", "T", "F", "S", "S"].map((l, i) => <span key={i} aria-hidden style={{ gridColumn: 1, gridRow: i + 1, fontSize: 10.5, fontWeight: 650, color: "var(--gray)" }}>{l}</span>)}
           {cols.map((w, i) => w.map((c, j) => (
-            <span key={`${i}-${j}`} title={c.v >= 0 ? `${c.day.toDateString()}` : undefined} style={{ gridColumn: i + 2, gridRow: j + 1, aspectRatio: "1", borderRadius: 4, background: c.v < 0 ? "transparent" : HEAT[c.v], boxShadow: c.v < 0 ? "inset 0 0 0 1px #E3E9F4" : "none" }} />
+            <button key={`${i}-${j}`} type="button" disabled={c.v < 0} onClick={() => setSel(sel && dayKey(sel) === dayKey(c.day) ? null : c.day)} aria-label={`${c.day.toDateString()}, ${byDay.get(dayKey(c.day)) ?? 0} minutes`}
+              style={{ gridColumn: i + 2, gridRow: j + 1, aspectRatio: "1", padding: 0, borderRadius: 4, background: c.v < 0 ? "transparent" : HEAT[c.v], boxShadow: c.v < 0 ? "inset 0 0 0 1px #E3E9F4" : sel && dayKey(sel) === dayKey(c.day) ? "0 0 0 2px #fff, 0 0 0 3.5px var(--ink)" : "none" }} />
           )))}
         </motion.div>
-        <div className="cap" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 3, marginTop: 10, fontSize: 11 }}>
-          Less{HEAT.map((h) => <span key={h} aria-hidden style={{ width: 10, height: 10, borderRadius: 2.5, background: h, marginLeft: 1 }} />)}<span style={{ marginLeft: 3 }}>More</span>
+        {/* the key says what a shade means: minutes active that day */}
+        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 8, marginTop: 12 }}>
+          <span className="cap" style={{ fontSize: 11.5, fontWeight: 600, lineHeight: 1.3 }}>Minutes active<br />each day</span>
+          <span style={{ display: "flex", gap: 6 }} aria-label="Key: none, under 30, 30 to 59, 60 to 89, 90 or more minutes">
+            {["0", "<30", "30+", "60+", "90+"].map((l, i) => (
+              <span key={l} style={{ display: "grid", justifyItems: "center", gap: 3 }}>
+                <span aria-hidden style={{ width: 16, height: 16, borderRadius: 4, background: HEAT[i] }} />
+                <span className="cap num" style={{ fontSize: 10.5, letterSpacing: 0 }}>{l}</span>
+              </span>
+            ))}
+          </span>
         </div>
+        {/* tap a day to read it */}
+        <p role="status" className="cap" style={{ marginTop: 10, fontSize: 12.5, textAlign: "center", minHeight: 18, color: sel ? "var(--ink)" : undefined }}>
+          {sel ? (() => { const k = dayKey(sel), m = byDay.get(k) ?? 0, n = count.get(k) ?? 0; return <><b>{sel.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</b>{" · "}{m ? `${m} min active, ${n} ${n === 1 ? "record" : "records"}${pb.has(k) ? ", personal best" : ""}` : "Rest day"}</>; })() : "Tap a day to see its minutes. Deepest blue also marks a personal best."}
+        </p>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
           {nav(canBack, "Earlier weeks", CaretLeft, 1)}
           <span className="num" style={{ flex: 1, textAlign: "center", fontSize: 14, fontWeight: 600, letterSpacing: 0 }} aria-live="polite">{md(start)} – {md(end)}</span>
