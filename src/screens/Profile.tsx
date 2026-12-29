@@ -110,21 +110,20 @@ function Consistency() {
               style={{ gridColumn: i + 2, gridRow: j + 1, aspectRatio: "1", padding: 0, borderRadius: 4, background: c.v < 0 ? "transparent" : HEAT[c.v], boxShadow: c.v < 0 ? "inset 0 0 0 1px #E3E9F4" : sel && dayKey(sel) === dayKey(c.day) ? "0 0 0 2px #fff, 0 0 0 3.5px var(--ink)" : "none" }} />
           )))}
         </motion.div>
-        {/* the key says what a shade means: minutes active that day */}
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 8, marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
-          <span style={{ fontSize: 11.5, fontWeight: 550, lineHeight: 1.3, color: "#98A2B3" }}>Minutes active<br />each day</span>
-          <span style={{ display: "flex", gap: 6 }} aria-label="Key: none, under 30, 30 to 59, 60 to 89, 90 or more minutes">
-            {["0", "<30", "30+", "60+", "90+"].map((l, i) => (
-              <span key={l} style={{ display: "grid", justifyItems: "center", gap: 3 }}>
-                <span aria-hidden style={{ width: 16, height: 16, borderRadius: 4, background: HEAT[i] }} />
-                <span className="num" style={{ fontSize: 10.5, letterSpacing: 0, color: "#98A2B3" }}>{l}</span>
-              </span>
+        {/* the key in words: how long you were active that day */}
+        <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
+          <p style={{ fontSize: 12, fontWeight: 600, color: "#98A2B3" }}>Darker = more time active that day</p>
+          <ul aria-label="Key" style={{ listStyle: "none", padding: 0, margin: "8px 0 0", display: "grid", gridTemplateColumns: "1fr 1fr", rowGap: 6, columnGap: 10 }}>
+            {["Rest day", "Under 30 min", "30 to 60 min", "1 to 1½ hours", "Over 1½ hours"].map((l, i) => (
+              <li key={l} style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, color: "#98A2B3" }}>
+                <span aria-hidden style={{ width: 13, height: 13, borderRadius: 3.5, background: HEAT[i], flex: "none" }} />{l}
+              </li>
             ))}
-          </span>
+          </ul>
         </div>
         {/* tap a day to read it */}
         <p role="status" className="cap" style={{ marginTop: 10, fontSize: 12.5, textAlign: "center", minHeight: 18, color: sel ? "var(--ink)" : "#98A2B3" }}>
-          {sel ? (() => { const k = dayKey(sel), m = byDay.get(k) ?? 0, n = count.get(k) ?? 0; return <><b>{sel.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</b>{" · "}{m ? `${m} min active, ${n} ${n === 1 ? "record" : "records"}${pb.has(k) ? ", personal best" : ""}` : "Rest day"}</>; })() : "Tap a day to see its minutes. Deepest blue also marks a personal best."}
+          {sel ? (() => { const k = dayKey(sel), m = byDay.get(k) ?? 0, n = count.get(k) ?? 0; return <><b>{sel.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</b>{" · "}{m ? `${m} min active, ${n} ${n === 1 ? "record" : "records"}${pb.has(k) ? ", personal best" : ""}` : "Rest day"}</>; })() : "Tap a day to see how long you were active. The darkest blue also marks a personal best."}
         </p>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
           {nav(canBack, "Earlier weeks", CaretLeft, 1)}
