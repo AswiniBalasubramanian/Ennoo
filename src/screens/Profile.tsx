@@ -136,7 +136,7 @@ function Consistency() {
         <div style={tile}>
           <span className="cap" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, color: "var(--ink)" }}><Fire size={16} weight="fill" color="#F79009" aria-hidden />Streak</span>
           <b className="num" style={{ display: "block", fontSize: 20, marginTop: 6, letterSpacing: 0 }}>{current} {current === 1 ? "day" : "days"}</b>
-          <span className="cap">Best {best} days in a row</span>
+          <span className="cap">Your longest: {best} {best === 1 ? "day" : "days"}</span>
         </div>
         <div style={tile}>
           <span className="cap" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, color: "var(--ink)" }}><CalendarCheck size={16} weight="fill" color="var(--blue)" aria-hidden />Active days</span>
