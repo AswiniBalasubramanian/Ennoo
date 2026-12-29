@@ -28,4 +28,8 @@ let edits: Record<string, { name?: string; notes?: string }> = {};
 export const useAddedGear = () => useSyncExternalStore(subscribe, () => added);
 export const useGearEdits = () => useSyncExternalStore(subscribe, () => edits);
 export const addGear = (g: Gear) => { added = [...added, g]; emit(); };
+/* a full edit from the gear form replaces the saved item */
+let full: Record<string, Gear> = {};
+export const useGearFull = () => useSyncExternalStore(subscribe, () => full);
+export const saveGear = (g: Gear) => { if (added.some((x) => x.id === g.id)) added = added.map((x) => (x.id === g.id ? g : x)); else full = { ...full, [g.id]: g }; edits = { ...edits, [g.id]: {} }; emit(); };
 export const editGear = (id: string, e: { name?: string; notes?: string }) => { edits = { ...edits, [id]: { ...edits[id], ...e } }; emit(); };

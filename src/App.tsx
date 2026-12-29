@@ -12,6 +12,8 @@ import Pro from "./screens/Pro";
 import { BrowseList, BrowseItem } from "./screens/Browse";
 import EditProfile from "./screens/EditProfile";
 import MyGear from "./screens/MyGear";
+import Achievements from "./screens/Achievements";
+import Help from "./screens/Help";
 import Search from "./screens/Search";
 import Record from "./screens/Record";
 import Summary from "./screens/Summary";
@@ -51,6 +53,8 @@ const screens: { id: Route; name: string; note: string }[] = [
   { id: "profile", name: "Profile", note: "You" },
   { id: "editprofile", name: "Edit profile", note: "Name, photo, place" },
   { id: "mygear", name: "My gear", note: "Shoes, bikes and more" },
+  { id: "achievements", name: "Achievements", note: "Completed goals" },
+  { id: "help", name: "Help and feedback", note: "Questions, notes" },
 ];
 const withTabs: Route[] = ["home", "search", "timeline", "profile"];
 
@@ -124,6 +128,8 @@ export default function App() {
     browseitem: <BrowseItem go={go} />,
     editprofile: <EditProfile go={go} />,
     mygear: <MyGear go={go} />,
+    achievements: <Achievements go={go} />,
+    help: <Help go={go} />,
     record: <Record go={go} />,
     manual: <AddActivity go={go} />,
     summary: <Summary go={go} />,

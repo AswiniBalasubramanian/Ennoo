@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Bell, GearSix, Fire, CaretLeft, PencilSimple, MapPin, CalendarBlank, CaretRight, Stack, Clock, CalendarCheck, Trophy, Sneaker, DownloadSimple, Info, UsersThree, CheckCircle, Ruler, Watch, ShieldCheck, SignOut, Check } from "@phosphor-icons/react";
+import { Question, Gift, Bell, GearSix, Fire, CaretLeft, PencilSimple, MapPin, CalendarBlank, CaretRight, Stack, Clock, CalendarCheck, Trophy, Sneaker, DownloadSimple, Info, CheckCircle, Ruler, Watch, ShieldCheck, SignOut, Check } from "@phosphor-icons/react";
 import { StatusBar, Wordmark, type Route } from "../components";
 import { Sheet } from "../sheet";
 import { byId } from "../data";
 import { RECORDS } from "../browse";
 import { GEAR } from "../entryData";
+import { achievementCount } from "./Achievements";
 import { useMe, initials, useAddedGear, useDeleted, useRetired } from "../me";
 import { goalPhoto, type Profile as P } from "./Onboarding";
 import { homeStyles, cardSkin, grainUrl, onWhitePage, type HomeStyle } from "../homeStyle";
@@ -171,9 +172,10 @@ export default function Profile({ go, homeStyle = "blue", onHomeStyle }: { go: (
     return [...four, { name: "Others", pct: 100 - four.reduce((s, x) => s + x.pct, 0) }];
   }, []);
   const rows: [typeof Trophy, string, string, () => void][] = [
-    [Trophy, "Achievements", `${life.pbs} personal bests`, () => tell("Achievements are coming soon.")],
+    [Trophy, "Achievements", `${achievementCount} goals completed`, () => go("achievements")],
     [Sneaker, "My gear", `${gearCount} gear items`, () => go("mygear")],
     [DownloadSimple, "Export data", "Your records as a spreadsheet", () => { exportCsv(); tell("Your records are downloading."); }],
+    [Question, "Help and feedback", "Questions, ideas and problems", () => go("help")],
     [Info, "About Ennoo", "App version, terms and privacy", () => setSheet("about")],
   ];
   const settings = [
@@ -215,13 +217,12 @@ export default function Profile({ go, homeStyle = "blue", onHomeStyle }: { go: (
         </div>
         {me.bio && <p style={{ marginTop: 14, fontSize: 15, fontStyle: "italic", paddingLeft: 12, borderLeft: "3px solid var(--blue)" }}>{me.bio}</p>}
 
-        {/* membership: a layered midnight card, lit from one corner, with the Pro mark */}
+        {/* membership: a midnight card, lit from one corner, with the Pro mark */}
         <button type="button" onClick={() => go("pro")} aria-label="Ennoo Pro, annual plan, active. Manage"
           style={{ position: "relative", overflow: "hidden", isolation: "isolate", display: "flex", alignItems: "center", gap: 14, width: "100%", marginTop: 18, padding: "16px 14px 16px 16px", borderRadius: "var(--r-card)", color: "#fff", textAlign: "left",
             background: "linear-gradient(135deg, #0A1B4D 0%, #061235 55%, #040B24 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.14), inset 0 0 0 1px rgba(122,162,255,0.18), 0 14px 28px -16px rgba(4,11,36,0.75)" }}>
           <span aria-hidden style={{ position: "absolute", zIndex: -1, right: -40, top: -60, width: 190, height: 190, borderRadius: "50%", background: "radial-gradient(circle, rgba(46,110,255,0.75) 0%, rgba(46,110,255,0) 68%)" }} />
           <span aria-hidden style={{ position: "absolute", zIndex: -1, left: -30, bottom: -70, width: 160, height: 160, borderRadius: "50%", background: "radial-gradient(circle, rgba(47,212,236,0.28) 0%, rgba(47,212,236,0) 70%)" }} />
-          <span aria-hidden style={{ position: "absolute", zIndex: -1, inset: 0, background: "repeating-linear-gradient(115deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 14px)" }} />
           <span style={{ width: 52, height: 52, borderRadius: 16, flex: "none", display: "grid", placeItems: "center", background: "linear-gradient(160deg, rgba(255,255,255,0.22), rgba(255,255,255,0.06))", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.35), inset 0 0 0 1px rgba(255,255,255,0.12)" }}>
             <img src="/img/pro-mark-3d.svg" alt="" style={{ width: 38, filter: "brightness(0) invert(1) drop-shadow(0 2px 4px rgba(0,0,0,0.35))" }} />
           </span>
@@ -279,28 +280,18 @@ export default function Profile({ go, homeStyle = "blue", onHomeStyle }: { go: (
         </div>
         <p role="status" style={{ minHeight: 18, marginTop: 8, textAlign: "center", fontSize: 13, fontWeight: 600, color: "var(--blue)" }}>{note}</p>
 
-        {/* invite: what it is on top, how far along underneath */}
-        <button type="button" onClick={invite} aria-label="Share the journey. 2 of 3 friends joined. Invite one more for 30 days free"
-          style={{ display: "block", width: "100%", marginTop: 4, padding: 16, borderRadius: "var(--r-card)", background: "linear-gradient(135deg, #F1F5FF 0%, #E6EEFF 100%)", border: "1px solid #DCE6FF", textAlign: "left" }}>
-          <span style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span style={{ width: 44, height: 44, borderRadius: 13, background: "#fff", color: "var(--blue)", display: "grid", placeItems: "center", flex: "none", boxShadow: "0 1px 3px rgba(0,44,138,0.1)" }}><UsersThree size={23} /></span>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <b style={{ display: "block", fontSize: 15.5 }}>Share the journey</b>
-              <span className="cap" style={{ display: "block", fontSize: 13, marginTop: 1 }}>Invite 3 friends to Ennoo Pro</span>
-            </span>
-            <CaretRight size={16} color="var(--blue)" aria-hidden />
+        {/* invite: one small line that catches the eye */}
+        <button type="button" onClick={invite} aria-label="Invite friends. 2 of 3 joined. One more gets you 30 days free"
+          style={{ position: "relative", overflow: "hidden", display: "flex", alignItems: "center", gap: 12, width: "100%", marginTop: 4, padding: "12px 12px 12px 14px", borderRadius: "var(--r-card)", background: "linear-gradient(110deg, #EAF1FF 0%, #F6F9FF 60%)", border: "1px solid #D6E3FF", textAlign: "left" }}>
+          <span style={{ position: "relative", width: 40, height: 40, flex: "none" }}>
+            <motion.span aria-hidden animate={{ scale: [1, 1.35], opacity: [0.45, 0] }} transition={{ duration: 1.8, repeat: Infinity, ease: "easeOut" }} style={{ position: "absolute", inset: 0, borderRadius: "50%", background: "var(--blue)" }} />
+            <span style={{ position: "absolute", inset: 0, borderRadius: "50%", background: "linear-gradient(150deg, #2A6BFF, #0040C1)", color: "#fff", display: "grid", placeItems: "center" }}><Gift size={20} weight="fill" /></span>
           </span>
-          <span style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 14, paddingTop: 12, borderTop: "1px solid #D5E1FB" }}>
-            <span aria-hidden style={{ display: "flex", flex: "none" }}>
-              {[["M", "#F97066"], ["K", "#2E90FA"]].map(([l, c], i) => <span key={l} style={{ width: 28, height: 28, borderRadius: "50%", marginLeft: i ? -8 : 0, background: c, color: "#fff", fontSize: 12, fontWeight: 700, display: "grid", placeItems: "center", boxShadow: "0 0 0 2px #EDF2FF" }}>{l}</span>)}
-              <span style={{ width: 28, height: 28, borderRadius: "50%", marginLeft: -8, background: "#fff", color: "var(--blue)", fontSize: 15, fontWeight: 600, display: "grid", placeItems: "center", boxShadow: "0 0 0 2px #EDF2FF", border: "1.5px dashed #8FB0FF" }}>+</span>
-            </span>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: "flex", gap: 3 }} aria-hidden>{[1, 1, 0].map((on, i) => <span key={i} style={{ flex: 1, height: 5, borderRadius: 3, background: on ? "var(--blue)" : "#CCDAFB" }} />)}</span>
-              <span className="cap num" style={{ display: "block", marginTop: 5, fontSize: 12, letterSpacing: 0 }}>2 of 3 joined</span>
-            </span>
-            <span style={{ flex: "none", padding: "5px 10px", borderRadius: 999, background: "var(--blue)", color: "#fff", fontSize: 12, fontWeight: 650, whiteSpace: "nowrap" }}>30 days free</span>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <b style={{ display: "block", fontSize: 15, whiteSpace: "nowrap" }}>1 friend to go</b>
+            <span className="cap num" style={{ display: "block", fontSize: 12.5, letterSpacing: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Then 30 days of Pro, free</span>
           </span>
+          <span style={{ flex: "none", height: 32, padding: "0 13px", borderRadius: 999, background: "var(--blue)", color: "#fff", fontSize: 13, fontWeight: 650, display: "grid", placeItems: "center" }}>Invite</span>
         </button>
       </div>
     </div>

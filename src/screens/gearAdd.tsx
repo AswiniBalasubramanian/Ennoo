@@ -119,18 +119,20 @@ const REPLACE_HINT: Partial<Record<GearKind, string>> = {
   bike: "Tyres and chains are usually checked every 3,000–5,000 km.",
 };
 
-export function AddGearPage({ kind, sport, onSave, onBack }: { kind: GearKind; sport: string; onSave: (g: Gear) => void; onBack: () => void }) {
-  const [type, setType] = useState<GearKind>(kind);
-  const [uses, setUses] = useState<string[]>(() => [...new Set([sport, ...(DEFAULT_USES[kind] ?? [])])]);
-  const [brand, setBrand] = useState("");
-  const [model, setModel] = useState("");
-  const [nick, setNick] = useState("");
-  const [notes, setNotes] = useState("");
-  const [km, setKm] = useState(0);
-  const [notify, setNotify] = useState(true);
-  const [limit, setLimit] = useState(0); // blank until they pick a distance
+export function AddGearPage({ kind, sport, onSave, onBack, initial }: { kind: GearKind; sport: string; onSave: (g: Gear) => void; onBack: () => void; initial?: Gear }) {
+  // editing starts from what is saved; a new item starts blank
+  const [first, ...rest] = (initial?.name ?? "").split(" ");
+  const [type, setType] = useState<GearKind>(initial?.kind ?? kind);
+  const [uses, setUses] = useState<string[]>(() => initial?.uses?.length ? initial.uses : [...new Set([sport, ...(DEFAULT_USES[kind] ?? [])])]);
+  const [brand, setBrand] = useState(initial ? initial.brand ?? first : "");
+  const [model, setModel] = useState(initial ? initial.model ?? rest.join(" ") : "");
+  const [nick, setNick] = useState(initial?.nickname ?? "");
+  const [notes, setNotes] = useState(initial?.notes ?? "");
+  const [km, setKm] = useState(initial?.km ?? 0);
+  const [notify, setNotify] = useState(initial ? initial.limit > 0 : true);
+  const [limit, setLimit] = useState(initial?.limit ?? 0); // blank until they pick a distance
   // up to three photos; the first is the highlight, shown on the gear card
-  const [media, setMedia] = useState<Media[]>([]);
+  const [media, setMedia] = useState<Media[]>(() => (initial?.photos ?? []).map((src, i) => ({ id: `p${i}`, src })));
   const [actionsFor, setActionsFor] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null); // long-press menu on a photo
   const press = useLongPress();
@@ -148,8 +150,8 @@ export function AddGearPage({ kind, sport, onSave, onBack }: { kind: GearKind; s
   const save = () => {
     if (!ok) return;
     onSave({
-      id: `g-${Date.now()}`, kind: type, name, km, limit: TRACKS_KM(type) && notify ? limit : 0,
-      photos: media.length ? media.map((m) => m.src) : undefined, img: photo ?? (type === "shoe" ? "/img/auth-shoe.png" : type === "bike" ? "/img/ride-sq.jpg" : ""), uses,
+      id: initial?.id ?? `g-${Date.now()}`, kind: type, name, km, limit: TRACKS_KM(type) && notify ? limit : 0,
+      photos: media.length ? media.map((m) => m.src) : undefined, img: photo ?? initial?.img ?? (type === "shoe" ? "/img/auth-shoe.png" : type === "bike" ? "/img/ride-sq.jpg" : ""), uses,
       brand: brand.trim(), model: model.trim(), nickname: nick.trim() || undefined, notes: notes.trim() || undefined,
     });
   };
@@ -157,7 +159,7 @@ export function AddGearPage({ kind, sport, onSave, onBack }: { kind: GearKind; s
 
   return (
     <>
-      <Page title="Add gear" onBack={onBack} footer={<button type="button" className="btn btn-blue" style={{ width: "100%" }} disabled={!ok} onClick={save}>Save gear</button>}>
+      <Page title={initial ? "Edit gear" : "Add gear"} onBack={onBack} footer={<button type="button" className="btn btn-blue" style={{ width: "100%" }} disabled={!ok} onClick={save}>{initial ? "Save changes" : "Save gear"}</button>}>
         <div className="pad" style={{ paddingTop: 16, paddingBottom: 12 }}>
           {/* photos first, laid out like Add activity: a highlight, then the rest, with room to add up to three */}
           {!media.length ? (

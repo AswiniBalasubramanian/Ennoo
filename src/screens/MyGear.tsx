@@ -9,7 +9,7 @@ import { GEAR, type Gear } from "../entryData";
 import { RECORDS, WATCH } from "../browse";
 import { Page } from "./entryParts";
 import { AddGearPage, GEAR_TYPES } from "./gearAdd";
-import { useRetired, useDeleted, useAddedGear, useGearEdits, retireGear, deleteGear, addGear, editGear } from "../me";
+import { useRetired, useDeleted, useAddedGear, useGearEdits, retireGear, deleteGear, addGear, saveGear, useGearFull } from "../me";
 
 /*
   My gear: shoes and bikes wear out with distance, so they show how far they have gone and when to
@@ -76,11 +76,8 @@ function GearCard({ g, onOpen }: { g: Gear; onOpen: () => void }) {
   );
 }
 
-function GearDetail({ g, retiredNow, onClose }: { g: Gear; retiredNow: boolean; onClose: () => void }) {
+function GearDetail({ g, retiredNow, onClose, onEdit }: { g: Gear; retiredNow: boolean; onClose: () => void; onEdit: () => void }) {
   const edits = useGearEdits()[g.id] ?? {};
-  const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(edits.name ?? g.name);
-  const [notes, setNotes] = useState(edits.notes ?? g.notes ?? "");
   const [sure, setSure] = useState(false);
   const u = usage(g.id);
   const shown = edits.name ?? g.name;
@@ -104,27 +101,16 @@ function GearDetail({ g, retiredNow, onClose }: { g: Gear; retiredNow: boolean; 
           </> : <span style={{ fontSize: 14.5 }}><b className="num">{u.sessions}</b> sessions{u.first ? ` since ${u.first.toLocaleDateString("en-GB", { month: "short", year: "numeric" })}` : ""}</span>}
         </span>
       </div>
-      {editing ? (
-        <div style={{ display: "grid", gap: 10 }}>
-          <label style={{ display: "grid", gap: 6 }}><span style={{ fontSize: 14, fontWeight: 600 }}>Name</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
-          <label style={{ display: "grid", gap: 6 }}><span style={{ fontSize: 14, fontWeight: 600 }}>Notes</span><textarea className="input" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} style={{ height: "auto", padding: 12, resize: "none" }} /></label>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 8, marginTop: 4 }}>
-            <button type="button" className="btn btn-soft" onClick={() => setEditing(false)}>Cancel</button>
-            <button type="button" className="btn btn-blue" disabled={!name.trim()} onClick={() => { editGear(g.id, { name: name.trim(), notes: notes.trim() }); setEditing(false); }}>Save gear</button>
-          </div>
-        </div>
-      ) : (
-        <>
+      <>
           <dl style={{ margin: "4px 0 16px" }}>
             {rows.map(([k, v]) => <div key={k} style={{ display: "grid", gridTemplateColumns: "100px 1fr", gap: 10, padding: "12px 0", borderBottom: "1px solid var(--line)" }}><dt className="meta" style={{ fontWeight: 600 }}>{k}</dt><dd style={{ fontSize: 15 }}>{v}</dd></div>)}
           </dl>
           <div style={{ display: "grid", gap: 8 }}>
-            {act(PencilSimple, "Edit gear", () => setEditing(true), "blue")}
+            {act(PencilSimple, "Edit gear", onEdit, "blue")}
             {retiredNow ? act(ArrowsClockwise, "Use again", () => { retireGear(g.id, false); onClose(); }, "ink") : act(Archive, "Retire gear", () => { retireGear(g.id); onClose(); }, "ink")}
             {act(Trash, sure ? "Tap again to delete for good" : "Delete gear", () => { if (sure) { deleteGear(g.id); onClose(); } else setSure(true); }, "red")}
           </div>
-        </>
-      )}
+      </>
     </Sheet>
   );
 }
@@ -135,7 +121,9 @@ export default function MyGear({ go }: { go: (r: Route) => void }) {
   const [open, setOpen] = useState<Gear | null>(null);
   const [showOld, setShowOld] = useState(false);
   const [adding, setAdding] = useState<Gear["kind"] | "pick" | null>(null);
-  const all = useMemo(() => [...GEAR, ...added, WATCH_GEAR, ...OLD].filter((g) => !deleted.includes(g.id)).map((g) => ({ ...g, name: edits[g.id]?.name ?? g.name, notes: edits[g.id]?.notes ?? g.notes })), [added, deleted, edits]);
+  const [editing, setEditing] = useState<Gear | null>(null);
+  const full = useGearFull();
+  const all = useMemo(() => [...GEAR, ...added, WATCH_GEAR, ...OLD].map((g) => full[g.id] ?? g).filter((g) => !deleted.includes(g.id)).map((g) => ({ ...g, name: edits[g.id]?.name ?? g.name, notes: edits[g.id]?.notes ?? g.notes })), [added, deleted, edits, full]);
   const retiredList = all.filter((g) => retired.includes(g.id));
   const current = all.filter((g) => !retiredList.includes(g));
   const count = (k: Kind) => (k === "all" ? current.length : current.filter((g) => groupOf(g) === k).length);
@@ -203,7 +191,8 @@ export default function MyGear({ go }: { go: (r: Route) => void }) {
       </div>
     </Page>
     <AnimatePresence>
-      {open && <GearDetail key={open.id} g={open} retiredNow={retiredList.some((x) => x.id === open.id)} onClose={() => setOpen(null)} />}
+      {open && !editing && <GearDetail key={open.id} g={open} retiredNow={retiredList.some((x) => x.id === open.id)} onClose={() => setOpen(null)} onEdit={() => setEditing(open)} />}
+      {editing && <AddGearPage key={`edit-${editing.id}`} kind={editing.kind} sport="run" initial={editing} onSave={(g) => { saveGear(g); setEditing(null); setOpen(null); }} onBack={() => setEditing(null)} />}
       {adding === "pick" && (
         <Sheet key="pick" id="gear-type" title="Add gear" sub="What kind of gear is it?" onClose={() => setAdding(null)}>
           {GEAR_TYPES.map((t, i) => (
