@@ -64,20 +64,21 @@ const shareBtn = (onShare: () => void, label: string) => (
 );
 
 function RecordCard({ r, go, onShare, last }: { r: Rec; go: (r: Route) => void; onShare: () => void; last?: boolean }) {
-  const PH = 126;
+  // a photo only when one was attached; otherwise the card is text only
+  const PH = r.photos[0] ? 126 : 0;
   return (
     <div style={{ display: "grid", gridTemplateColumns: "38px 1fr", gap: 10, paddingBottom: 14 }}>
       <Rail r={r} last={last} />
       <article style={{ position: "relative", background: "#fff", borderRadius: "var(--r-card)", border: "1px solid var(--line)", boxShadow: "0 2px 10px -6px rgba(11,18,32,0.12)", overflow: "hidden" }}>
         <button type="button" onClick={() => go("summary")} aria-label={`${r.title}, ${whenLong(r.date)}`} style={{ display: "block", width: "100%", textAlign: "left" }}>
-          {/* the record's own photo, or its sport's default when none was attached */}
-          <img src={r.photos[0] ?? goalPhoto(r.activity).src} alt="" loading="lazy" style={{ display: "block", width: "100%", height: PH, objectFit: "cover", objectPosition: r.photos[0] ? "center" : goalPhoto(r.activity).pos }} />
+          {r.photos[0] && <img src={r.photos[0]} alt="" loading="lazy" style={{ display: "block", width: "100%", height: PH, objectFit: "cover" }} />}
           {/* one 14px inset on every side; the share button keeps the top-right corner */}
           <div style={{ padding: 14 }}>
             <h3 style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.01em", paddingRight: 40 }}>{r.title}</h3>
             <Stats r={r} />
-            <p className="cap" style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap", fontSize: 12.5, marginTop: 10 }}>
-              {whenLong(r.date)}{r.place !== "Home" && <><span aria-hidden>·</span><MapPin size={12} aria-hidden />{r.place}</>}
+            <p className="cap num" style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12.5, marginTop: 10, letterSpacing: 0, whiteSpace: "nowrap", overflow: "hidden" }}>
+              <span style={{ flex: "none" }}>{r.date.getDate()} {r.date.toLocaleDateString("en-GB", { month: "short" }).slice(0, 3)}, {r.date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
+              {r.place !== "Home" && <><span aria-hidden>·</span><MapPin size={12} aria-hidden style={{ flex: "none" }} /><span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{r.place}</span></>}
             </p>
             {r.note && <p style={{ fontSize: 14, lineHeight: 1.45, marginTop: 8, paddingLeft: 10, borderLeft: "2.5px solid var(--blue)" }}>{r.note}</p>}
           </div>
