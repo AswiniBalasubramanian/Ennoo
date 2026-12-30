@@ -279,19 +279,30 @@ export default function Profile({ go, homeStyle = "blue", onHomeStyle }: { go: (
         </div>
         <p role="status" style={{ minHeight: 18, marginTop: 8, textAlign: "center", fontSize: 13, fontWeight: 600, color: "var(--blue)" }}>{note}</p>
 
-        {/* invite: one small line that catches the eye */}
-        <button type="button" onClick={invite} aria-label="Invite friends. 2 of 3 joined. One more gets you 30 days free"
-          style={{ position: "relative", overflow: "hidden", display: "flex", alignItems: "center", gap: 12, width: "100%", marginTop: 4, padding: "12px 12px 12px 14px", borderRadius: "var(--r-card)", background: "linear-gradient(110deg, #EAF1FF 0%, #F6F9FF 60%)", border: "1px solid #D6E3FF", textAlign: "left" }}>
-          <span style={{ position: "relative", width: 40, height: 40, flex: "none" }}>
-            <motion.span aria-hidden animate={{ scale: [1, 1.35], opacity: [0.45, 0] }} transition={{ duration: 1.8, repeat: Infinity, ease: "easeOut" }} style={{ position: "absolute", inset: 0, borderRadius: "50%", background: "var(--blue)" }} />
-            <span style={{ position: "absolute", inset: 0, borderRadius: "50%", background: "linear-gradient(150deg, #2A6BFF, #0040C1)", color: "#fff", display: "grid", placeItems: "center" }}><Gift size={20} weight="fill" /></span>
-          </span>
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <b style={{ display: "block", fontSize: 15, whiteSpace: "nowrap" }}>1 friend to go</b>
-            <span className="cap num" style={{ display: "block", fontSize: 12.5, letterSpacing: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Then 30 days of Pro, free</span>
-          </span>
-          <span style={{ flex: "none", height: 32, padding: "0 13px", borderRadius: 999, background: "var(--blue)", color: "#fff", fontSize: 13, fontWeight: 650, display: "grid", placeItems: "center" }}>Invite</span>
-        </button>
+        {/* invite: the reward on top, friends and progress underneath */}
+        <div style={{ marginTop: 4, padding: 16, borderRadius: "var(--r-card)", background: "linear-gradient(135deg, #EEF3FF 0%, #F8FAFF 70%)", border: "1px solid #D6E3FF" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <span style={{ position: "relative", width: 42, height: 42, flex: "none" }}>
+              <motion.span aria-hidden animate={{ scale: [1, 1.35], opacity: [0.4, 0] }} transition={{ duration: 1.8, repeat: Infinity, ease: "easeOut" }} style={{ position: "absolute", inset: 0, borderRadius: 13, background: "var(--blue)" }} />
+              <span style={{ position: "absolute", inset: 0, borderRadius: 13, background: "linear-gradient(150deg, #2A6BFF, #0040C1)", color: "#fff", display: "grid", placeItems: "center" }}><Gift size={21} weight="fill" /></span>
+            </span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <b style={{ display: "block", fontSize: 15.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Get 30 days of Pro free</b>
+              <span className="cap" style={{ display: "block", fontSize: 13 }}>1 more friend to go</span>
+            </span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 14, paddingTop: 12, borderTop: "1px solid #D9E4FB" }}>
+            <span aria-hidden style={{ display: "flex", flex: "none" }}>
+              {[["M", "#F97066"], ["K", "#2E90FA"]].map(([l, c], i) => <span key={l} style={{ width: 30, height: 30, borderRadius: "50%", marginLeft: i ? -8 : 0, background: c, color: "#fff", fontSize: 12.5, fontWeight: 700, display: "grid", placeItems: "center", boxShadow: "0 0 0 2px #F1F5FF" }}>{l}</span>)}
+              <span style={{ width: 30, height: 30, borderRadius: "50%", marginLeft: -8, background: "#fff", color: "var(--blue)", fontSize: 16, fontWeight: 600, display: "grid", placeItems: "center", boxShadow: "0 0 0 2px #F1F5FF", border: "1.5px dashed #8FB0FF" }}>+</span>
+            </span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span aria-hidden style={{ display: "flex", gap: 3 }}>{[1, 1, 0].map((on, i) => <span key={i} style={{ flex: 1, height: 5, borderRadius: 3, background: on ? "var(--blue)" : "#CCDAFB" }} />)}</span>
+              <span className="cap num" style={{ display: "block", marginTop: 5, fontSize: 12, letterSpacing: 0 }}>2 of 3 joined</span>
+            </span>
+            <button type="button" onClick={invite} style={{ flex: "none", height: 36, padding: "0 16px", borderRadius: 999, background: "var(--blue)", color: "#fff", fontSize: 13.5, fontWeight: 650 }}>Invite</button>
+          </div>
+        </div>
         {/* how it works, in three short steps (a real sequence, so numbered) */}
         <ol style={{ listStyle: "none", padding: "0 4px", margin: "10px 0 0", display: "grid", gap: 6 }}>
           {["Share your invite link with a friend", "They join Ennoo Pro", "After 3 friends join, you get 30 days free"].map((t, i) => (

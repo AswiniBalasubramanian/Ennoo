@@ -38,13 +38,13 @@ function stats(r: Rec): [string, string][] {
   return out.slice(0, 3);
 }
 /* each number with its name above it, the way a record reads: Distance, then 56.8 km */
-function Stats({ r, size = 19, max = 3 }: { r: Rec; size?: number; max?: number }) {
+function Stats({ r, size = 16, max = 3 }: { r: Rec; size?: number; max?: number }) {
   return (
     <div style={{ display: "flex", gap: 22, marginTop: 10 }}>
       {stats(r).slice(0, max).map(([v, l]) => (
         <div key={l} style={{ minWidth: 0 }}>
           <span className="cap" style={{ display: "block", fontSize: 12.5 }}>{l}</span>
-          <b className="num" style={{ display: "block", fontSize: size, letterSpacing: "-0.01em", lineHeight: 1.2, marginTop: 1, whiteSpace: "nowrap" }}>{v}</b>
+          <span className="num" style={{ display: "block", fontSize: size, fontWeight: 600, letterSpacing: 0, lineHeight: 1.25, marginTop: 1, whiteSpace: "nowrap" }}>{v}</span>
         </div>
       ))}
     </div>
@@ -96,7 +96,7 @@ function DayCard({ r, go, onShare, last }: { r: Rec; go: (r: Route) => void; onS
         <button type="button" onClick={() => go("summary")} style={{ display: "block", width: "100%", padding: 14, textAlign: "left" }}>
           <span className="cap num" style={{ display: "block", fontSize: 12.5, letterSpacing: 0, paddingRight: 40 }}>{r.date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}{r.place !== "Home" ? ` · ${r.place}` : ""}</span>
           <b style={{ display: "block", fontSize: 17, letterSpacing: "-0.01em", marginTop: 3 }}>{r.title}</b>
-          <Stats r={r} size={17} />
+          <Stats r={r} size={15} />
         </button>
         <span style={{ position: "absolute", top: 4, right: 4 }}>{shareBtn(onShare, r.title)}</span>
       </article>
