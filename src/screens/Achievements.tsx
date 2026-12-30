@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { toPng } from "html-to-image";
-import { CaretRight, Trophy, DownloadSimple, ShareNetwork, CalendarBlank, CheckCircle } from "@phosphor-icons/react";
+import { Flag, Trophy, DownloadSimple, ShareNetwork, CalendarBlank, CheckCircle } from "@phosphor-icons/react";
 import { SportIcon, Wordmark, type Route } from "../components";
 import { Sheet } from "../sheet";
 import { byId } from "../data";
 import { Page } from "./entryParts";
+import { goalPhoto } from "./Onboarding";
 import { useMe } from "../me";
 
 /* Achievements: every goal the member finished, each with a summary card they can save or share. */
@@ -91,20 +92,32 @@ export default function Achievements({ go }: { go: (r: Route) => void }) {
           {years.map((y) => (
             <section key={y} aria-label={String(y)}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "22px 2px 10px" }}><h2 className="h2">{y}</h2><span className="cap">{DONE.filter((g) => day(g.end).getFullYear() === y).length}</span></div>
-              <div style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: "var(--r-card)", padding: "0 14px" }}>
-                {DONE.filter((g) => day(g.end).getFullYear() === y).map((g, i) => (
-                  <button key={g.id} type="button" onClick={() => setOpen(g)} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "12px 0", borderTop: i ? "1px solid var(--line)" : "none", textAlign: "left" }}>
-                    <span style={{ position: "relative", width: 44, height: 44, borderRadius: 13, background: "var(--blue-50)", display: "grid", placeItems: "center", flex: "none" }}>
-                      <SportIcon Icon={byId(g.activity).Icon} size={22} />
-                      <CheckCircle size={16} weight="fill" color="#12B76A" style={{ position: "absolute", right: -4, bottom: -4, background: "#fff", borderRadius: "50%" }} aria-hidden />
-                    </span>
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <b style={{ display: "block", fontSize: 15.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.title}</b>
-                      <span className="cap" style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12.5 }}><CalendarBlank size={12} aria-hidden />{dmy(g.end)} · {daysTaken(g)} days</span>
-                    </span>
-                    <CaretRight size={16} color="var(--gray-2)" aria-hidden />
-                  </button>
-                ))}
+              {/* the same card as Other goals on Home: photo, title, two facts, a full bar */}
+              <div style={{ display: "grid", gap: 10 }}>
+                {DONE.filter((g) => day(g.end).getFullYear() === y).map((g) => {
+                  const A = byId(g.activity), ph = goalPhoto(g.activity);
+                  return (
+                    <button key={g.id} type="button" className="card" onClick={() => setOpen(g)} aria-label={`${g.title}, completed ${dmy(g.end)}. Open the card`} style={{ display: "block", width: "100%", padding: 0, overflow: "hidden", textAlign: "left" }}>
+                      <span style={{ position: "relative", display: "block", height: 96 }}>
+                        <img src={ph.src} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: ph.pos, display: "block" }} />
+                        <span aria-hidden style={{ position: "absolute", left: 10, top: 10, width: 36, height: 36, borderRadius: "50%", background: "#fff", display: "grid", placeItems: "center", boxShadow: "0 4px 12px -6px rgba(11,18,32,0.5)" }}><SportIcon Icon={A.Icon} size={20} /></span>
+                        <span style={{ position: "absolute", right: 10, top: 10, display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 9px", borderRadius: 999, background: "rgba(255,255,255,0.95)", color: "#067647", fontSize: 11.5, fontWeight: 700 }}><CheckCircle size={13} weight="fill" aria-hidden />Done</span>
+                      </span>
+                      <span style={{ display: "block", padding: "12px 14px 14px" }}>
+                        <span style={{ display: "block", fontSize: 16, fontWeight: 700, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{g.title}</span>
+                        <span className="cap" style={{ display: "block", marginTop: 1 }}>{A.name}</span>
+                        <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 12 }}>
+                          <span><span className="cap" style={{ display: "flex", alignItems: "center", gap: 4 }}><Flag size={12} weight="fill" aria-hidden />Result</span><span className="num" style={{ display: "block", fontSize: 14, fontWeight: 600, letterSpacing: 0, whiteSpace: "nowrap" }}>{g.stats[0][0]}</span></span>
+                          <span><span className="cap" style={{ display: "flex", alignItems: "center", gap: 4 }}><CalendarBlank size={12} weight="fill" aria-hidden />Completed</span><span className="num" style={{ display: "block", fontSize: 14, fontWeight: 600, letterSpacing: 0, whiteSpace: "nowrap" }}>{dmy(g.end)}</span></span>
+                        </span>
+                        <span style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 12 }}>
+                          <span aria-hidden style={{ flex: 1, height: 6, borderRadius: 3, background: "#12B76A" }} />
+                          <span className="num" style={{ fontSize: 12.5, fontWeight: 650, letterSpacing: 0, color: "#067647" }}>{daysTaken(g)} days</span>
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </section>
           ))}

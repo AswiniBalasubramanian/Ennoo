@@ -37,19 +37,19 @@ function stats(r: Rec): [string, string][] {
   else if (out.length < 2) out.push(["1", "Session"]);
   return out.slice(0, 3);
 }
-function Stats({ r, size = 17, max = 3 }: { r: Rec; size?: number; max?: number }) {
+/* each number with its name above it, the way a record reads: Distance, then 56.8 km */
+function Stats({ r, size = 19, max = 3 }: { r: Rec; size?: number; max?: number }) {
   return (
-    <div style={{ display: "flex", marginTop: 8 }}>
-      {stats(r).slice(0, max).map(([v, l], i) => (
-        <div key={l} style={{ paddingLeft: i ? 14 : 0, marginLeft: i ? 14 : 0, borderLeft: i ? "1px solid var(--line)" : "none" }}>
-          <b className="num" style={{ display: "block", fontSize: size, letterSpacing: 0, lineHeight: 1.2 }}>{v}</b>
-          <span className="cap">{l}</span>
+    <div style={{ display: "flex", gap: 22, marginTop: 10 }}>
+      {stats(r).slice(0, max).map(([v, l]) => (
+        <div key={l} style={{ minWidth: 0 }}>
+          <span className="cap" style={{ display: "block", fontSize: 12.5 }}>{l}</span>
+          <b className="num" style={{ display: "block", fontSize: size, letterSpacing: "-0.01em", lineHeight: 1.2, marginTop: 1, whiteSpace: "nowrap" }}>{v}</b>
         </div>
       ))}
     </div>
   );
 }
-
 /* the rail down the left: the sport, then a line to the next */
 function Rail({ r, last }: { r: Rec; last?: boolean }) {
   return (
@@ -64,26 +64,24 @@ const shareBtn = (onShare: () => void, label: string) => (
 );
 
 function RecordCard({ r, go, onShare, last }: { r: Rec; go: (r: Route) => void; onShare: () => void; last?: boolean }) {
-  // a photo only when one was attached; otherwise the card is text only
-  const PH = r.photos[0] ? 126 : 0;
   return (
     <div style={{ display: "grid", gridTemplateColumns: "38px 1fr", gap: 10, paddingBottom: 14 }}>
       <Rail r={r} last={last} />
       <article style={{ position: "relative", background: "#fff", borderRadius: "var(--r-card)", border: "1px solid var(--line)", boxShadow: "0 2px 10px -6px rgba(11,18,32,0.12)", overflow: "hidden" }}>
         <button type="button" onClick={() => go("summary")} aria-label={`${r.title}, ${whenLong(r.date)}`} style={{ display: "block", width: "100%", textAlign: "left" }}>
-          {r.photos[0] && <img src={r.photos[0]} alt="" loading="lazy" style={{ display: "block", width: "100%", height: PH, objectFit: "cover" }} />}
-          {/* one 14px inset on every side; the share button keeps the top-right corner */}
-          <div style={{ padding: 14 }}>
-            <h3 style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.01em", paddingRight: 40 }}>{r.title}</h3>
-            <Stats r={r} />
-            <p className="cap num" style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12.5, marginTop: 10, letterSpacing: 0, whiteSpace: "nowrap", overflow: "hidden" }}>
+          {/* reads top down: when and where, the title, the numbers, a note; the photo last, only if one was attached */}
+          <div style={{ padding: "14px 14px 16px" }}>
+            <p className="cap num" style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12.5, letterSpacing: 0, whiteSpace: "nowrap", overflow: "hidden", paddingRight: 40 }}>
               <span style={{ flex: "none" }}>{r.date.getDate()} {r.date.toLocaleDateString("en-GB", { month: "short" }).slice(0, 3)}, {r.date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
               {r.place !== "Home" && <><span aria-hidden>·</span><MapPin size={12} aria-hidden style={{ flex: "none" }} /><span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{r.place}</span></>}
             </p>
-            {r.note && <p style={{ fontSize: 14, lineHeight: 1.45, marginTop: 8, paddingLeft: 10, borderLeft: "2.5px solid var(--blue)" }}>{r.note}</p>}
+            <h3 style={{ fontSize: 19, fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.25, marginTop: 4 }}>{r.title}</h3>
+            <Stats r={r} />
+            {r.note && <p style={{ fontSize: 14, lineHeight: 1.45, marginTop: 12, paddingLeft: 10, borderLeft: "2.5px solid var(--blue)" }}>{r.note}</p>}
           </div>
+          {r.photos[0] && <img src={r.photos[0]} alt="" loading="lazy" style={{ display: "block", width: "100%", height: 150, objectFit: "cover" }} />}
         </button>
-        <span style={{ position: "absolute", top: PH + 4, right: 4 }}>{shareBtn(onShare, r.title)}</span>
+        <span style={{ position: "absolute", top: 4, right: 4 }}>{shareBtn(onShare, r.title)}</span>
       </article>
     </div>
   );
@@ -96,9 +94,9 @@ function DayCard({ r, go, onShare, last }: { r: Rec; go: (r: Route) => void; onS
       <Rail r={r} last={last} />
       <article style={{ position: "relative", background: "#fff", borderRadius: "var(--r-card)", border: "1px solid var(--line)", boxShadow: "0 2px 10px -6px rgba(11,18,32,0.12)" }}>
         <button type="button" onClick={() => go("summary")} style={{ display: "block", width: "100%", padding: 14, textAlign: "left" }}>
-          <b style={{ display: "block", fontSize: 16, letterSpacing: "-0.01em", paddingRight: 40 }}>{r.title}</b>
-          <Stats r={r} size={16} />
-          <span className="cap num" style={{ display: "block", marginTop: 10, fontSize: 12.5, letterSpacing: 0 }}>{r.date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}{r.place !== "Home" ? ` · ${r.place}` : ""}</span>
+          <span className="cap num" style={{ display: "block", fontSize: 12.5, letterSpacing: 0, paddingRight: 40 }}>{r.date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}{r.place !== "Home" ? ` · ${r.place}` : ""}</span>
+          <b style={{ display: "block", fontSize: 17, letterSpacing: "-0.01em", marginTop: 3 }}>{r.title}</b>
+          <Stats r={r} size={17} />
         </button>
         <span style={{ position: "absolute", top: 4, right: 4 }}>{shareBtn(onShare, r.title)}</span>
       </article>
@@ -236,13 +234,13 @@ export default function Timeline({ go }: { go: (r: Route) => void }) {
         {/* one line, one track: the blue pill slides to the view you pick */}
         <div className="pad" style={{ paddingTop: 14, paddingBottom: 12 }}>
           <div role="tablist" aria-label="Timeline views" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", padding: 3, borderRadius: 999, background: "#E9EDF4" }}>
-            {VIEWS.map(([v, l, I]) => {
+            {VIEWS.map(([v, l]) => {
               const on = v === view;
               return (
                 <button key={v} type="button" role="tab" aria-selected={on} onClick={() => setView(v)}
-                  style={{ position: "relative", height: 38, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", gap: 4, fontSize: 12.5, fontWeight: on ? 650 : 550, letterSpacing: "-0.01em", color: on ? "#fff" : "var(--gray)", whiteSpace: "nowrap", transition: "color .2s" }}>
+                  style={{ position: "relative", height: 38, borderRadius: 999, fontSize: 13.5, fontWeight: on ? 650 : 550, color: on ? "#fff" : "var(--gray)", whiteSpace: "nowrap", transition: "color .2s" }}>
                   {on && <motion.span layoutId="tl-tab" aria-hidden transition={{ type: "spring", stiffness: 420, damping: 36 }} style={{ position: "absolute", inset: 0, borderRadius: 999, background: "var(--blue)", boxShadow: "0 2px 8px -2px rgba(0,84,251,0.45)" }} />}
-                  <span style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 4 }}><I size={15} weight={on ? "fill" : "regular"} aria-hidden />{l}</span>
+                  <span style={{ position: "relative" }}>{l}</span>
                 </button>
               );
             })}

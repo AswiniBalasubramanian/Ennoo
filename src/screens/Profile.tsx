@@ -86,7 +86,7 @@ function Consistency() {
   const lastShown = new Date(monday); lastShown.setDate(monday.getDate() + 6);
   const end = lastShown > today ? today : lastShown;
   // the shade is minutes active that day; a personal-best day counts as the deepest
-  const level = (min: number, best?: boolean) => (min <= 0 ? 0 : best || min >= 90 ? 4 : min < 30 ? 1 : min < 60 ? 2 : 3);
+  const level = (min: number, best?: boolean) => (min <= 0 ? 0 : best || min >= 120 ? 4 : min < 30 ? 1 : min < 60 ? 2 : 3);
   const cols = Array.from({ length: WEEKS }, (_, w) => Array.from({ length: 7 }, (_, d) => {
     const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + d);
     return { day, v: day > today ? -1 : level(byDay.get(dayKey(day)) ?? 0, pb.has(dayKey(day))) };
@@ -114,7 +114,7 @@ function Consistency() {
         <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
           <p style={{ fontSize: 12, fontWeight: 600, color: "#98A2B3" }}>Darker = more time active that day</p>
           <ul aria-label="Key" style={{ listStyle: "none", padding: 0, margin: "8px 0 0", display: "grid", gridTemplateColumns: "1fr 1fr", rowGap: 6, columnGap: 10 }}>
-            {["Rest day", "Under 30 min", "30 to 60 min", "1 to 1½ hours", "Over 1½ hours"].map((l, i) => (
+            {["Rest day", "Under 30 min", "30 to 60 min", "1 to 2 hours", "Over 2 hours"].map((l, i) => (
               <li key={l} style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, color: "#98A2B3" }}>
                 <span aria-hidden style={{ width: 13, height: 13, borderRadius: 3.5, background: HEAT[i], flex: "none" }} />{l}
               </li>
@@ -292,6 +292,14 @@ export default function Profile({ go, homeStyle = "blue", onHomeStyle }: { go: (
           </span>
           <span style={{ flex: "none", height: 32, padding: "0 13px", borderRadius: 999, background: "var(--blue)", color: "#fff", fontSize: 13, fontWeight: 650, display: "grid", placeItems: "center" }}>Invite</span>
         </button>
+        {/* how it works, in three short steps (a real sequence, so numbered) */}
+        <ol style={{ listStyle: "none", padding: "0 4px", margin: "10px 0 0", display: "grid", gap: 6 }}>
+          {["Share your invite link with a friend", "They join Ennoo Pro", "After 3 friends join, you get 30 days free"].map((t, i) => (
+            <li key={t} className="cap" style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
+              <span className="num" aria-hidden style={{ width: 18, height: 18, borderRadius: "50%", flex: "none", display: "grid", placeItems: "center", background: i < 2 ? "var(--blue-50)" : "#F2F4F7", color: i < 2 ? "var(--blue)" : "var(--gray)", fontSize: 10.5, fontWeight: 700 }}>{i + 1}</span>{t}
+            </li>
+          ))}
+        </ol>
       </div>
     </div>
 
