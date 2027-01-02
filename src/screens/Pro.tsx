@@ -14,7 +14,7 @@ import { activities, byId } from "../data";
 let back: Route = "home";
 export const openPro = (from: Route) => { back = from; };
 
-const TRIAL = 15;
+const TRIAL = 7;
 const PLANS = [
   { id: "annual", name: "Annual", price: 799, per: "year", months: 12, save: 55 },
   { id: "quarter", name: "3 months", price: 299, per: "3 months", months: 3, save: 33 },
