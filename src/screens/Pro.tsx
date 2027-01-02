@@ -55,8 +55,10 @@ export default function Pro({ go }: { go: (r: Route) => void }) {
       <div style={{ flex: 1, overflowY: "auto", scrollbarWidth: "none" }}>
         {/* hero: the promise, on a photo, with the sports underneath */}
         <div style={{ position: "relative", height: 330, color: "#fff", overflow: "hidden" }}>
-          <img src="/img/hike.jpg" alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "60% 40%" }} />
-          <span aria-hidden style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,44,180,0.92) 0%, rgba(8,60,200,0.55) 45%, rgba(6,18,60,0.2) 70%, rgba(6,18,60,0.75) 100%)" }} />
+          {/* runners caught mid-stride with motion blur; a slow drift keeps them moving (still when motion is reduced) */}
+          <motion.img src="/img/welcome-runners.webp" alt="" animate={{ x: [0, -16, 0] }} transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
+            style={{ position: "absolute", top: 0, bottom: 0, left: -12, width: "calc(100% + 32px)", height: "100%", objectFit: "cover", objectPosition: "50% 62%" }} />
+          <span aria-hidden style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,34,140,0.78) 0%, rgba(0,44,180,0.35) 38%, rgba(6,18,60,0) 62%, rgba(4,12,40,0.6) 100%)" }} />
           <div style={{ position: "relative" }}>
             <StatusBar onBlue />
             <header className="pad" style={{ display: "grid", gridTemplateColumns: "44px 1fr 44px", alignItems: "center", paddingTop: 52 }}>
