@@ -10,6 +10,9 @@ import { searchFor } from "../searchIntent";
 import { GoalCard } from "./Goals";
 import { goalPhoto, type Profile } from "./Onboarding";
 import { DisciplineSheet, DisciplineWeek } from "./Discipline";
+import { MilestoneModal, openCelebrate, primaryJourney, reached } from "./Celebrate";
+
+let mileShown = false;
 import { cardSkin, grainUrl, onWhitePage, type HomeStyle } from "../homeStyle";
 import { planFor, usePlans } from "../plans";
 import { cumulative, fmtN, fmtHours, fmtTime, amount, goalText } from "../metrics";
@@ -86,6 +89,15 @@ export default function Home({ go, profile, edited = null, look = "blue" }: { go
   const skin = cardSkin[look];
   const white = onWhitePage(look);
   const fresh = !!profile;
+  // the latest milestone of the primary goal, celebrated once a visit (not for a brand-new member)
+  const [mile, setMile] = useState<number | null>(null);
+  useEffect(() => {
+    if (fresh || mileShown) return;
+    const r = reached(primaryJourney()).filter((p) => p < 100);
+    if (!r.length) return;
+    const t = setTimeout(() => { mileShown = true; setMile(r[r.length - 1]); }, 1200);
+    return () => clearTimeout(t);
+  }, [fresh]);
   // the goal on show: one changed on Edit goal, else the new member's own, else the sample member's
   const src = edited ?? profile;
   const g = src
@@ -345,6 +357,7 @@ export default function Home({ go, profile, edited = null, look = "blue" }: { go
       </div>
     </div>
     <AnimatePresence>{discipline && <DisciplineSheet fresh={fresh} onClose={() => setDiscipline(false)} />}</AnimatePresence>
+    <AnimatePresence>{mile && <MilestoneModal key="mile" j={primaryJourney()} pct={mile} onClose={() => setMile(null)} onShare={() => { openCelebrate(primaryJourney(), mile, "home"); go("celebrate"); }} />}</AnimatePresence>
     </>
   );
 }
