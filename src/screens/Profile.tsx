@@ -7,6 +7,7 @@ import { byId } from "../data";
 import { RECORDS } from "../browse";
 import { GEAR } from "../entryData";
 import { achievementCount } from "./Achievements";
+import { openPro } from "./Pro";
 import { useMe, initials, useAddedGear, useDeleted, useRetired } from "../me";
 import { goalPhoto, type Profile as P } from "./Onboarding";
 import { homeStyles, cardSkin, grainUrl, onWhitePage, type HomeStyle } from "../homeStyle";
@@ -217,7 +218,7 @@ export default function Profile({ go, homeStyle = "blue", onHomeStyle }: { go: (
         {me.bio && <p style={{ marginTop: 14, fontSize: 15, fontStyle: "italic", paddingLeft: 12, borderLeft: "3px solid var(--blue)" }}>{me.bio}</p>}
 
         {/* membership: a midnight card, lit from one corner, with the Pro mark */}
-        <button type="button" onClick={() => go("pro")} aria-label="Ennoo Pro, annual plan, active. Manage"
+        <button type="button" onClick={() => { openPro("profile"); go("pro"); }} aria-label="Ennoo Pro, annual plan, active. Manage"
           style={{ position: "relative", overflow: "hidden", isolation: "isolate", display: "flex", alignItems: "center", gap: 14, width: "100%", marginTop: 18, padding: "16px 14px 16px 16px", borderRadius: "var(--r-card)", color: "#fff", textAlign: "left",
             background: "linear-gradient(135deg, #0A1B4D 0%, #061235 55%, #040B24 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.14), inset 0 0 0 1px rgba(122,162,255,0.18), 0 14px 28px -16px rgba(4,11,36,0.75)" }}>
           <span aria-hidden style={{ position: "absolute", zIndex: -1, right: -40, top: -60, width: 190, height: 190, borderRadius: "50%", background: "radial-gradient(circle, rgba(46,110,255,0.75) 0%, rgba(46,110,255,0) 68%)" }} />

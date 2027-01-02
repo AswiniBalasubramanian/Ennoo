@@ -1,156 +1,159 @@
 import { useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, Target, Trophy, Barbell, ChartLineUp, ShieldCheck, Gift, CreditCard, ArrowsClockwise } from "@phosphor-icons/react";
-import { StatusBar, SportIcon, type Route } from "../components";
-import { WORD } from "../wordmark";
-import { activities } from "../data";
+import { motion } from "motion/react";
+import { ArrowLeft, CheckCircle, Check, Gift, Stack, Target, ChartBar, PencilSimple, MagnifyingGlass, Images, ChartLineUp, CalendarCheck, CalendarBlank, Trophy, Sneaker, MapPin, Sparkle, Database, DownloadSimple, ShieldCheck, CreditCard, ArrowsClockwise, Info, ArrowRight, CaretDown, UserCircle } from "@phosphor-icons/react";
+import { StatusBar, Wordmark, type Route } from "../components";
+import { activities, byId } from "../data";
 
-// Prices from the shipped app. Per-month figures are recalculated (499 / 12 = 41.58).
-const plans = [
-  { id: "annual", name: "Annual", access: "12 months access", price: "₹499", per: "/ year", monthly: "₹41.58 / mo", trial: 15, ends: "5 Nov 2026", badges: ["Save 58%", "Best value"] },
-  { id: "quarter", name: "3 months", access: "3 months access", price: "₹149", per: "/ 3 months", monthly: "₹49.67 / mo", trial: 15, ends: "5 Nov 2026", badges: ["Save 50%", "Most popular"] },
-  { id: "monthly", name: "Monthly", access: "Renews every month", price: "₹99", per: "/ month", monthly: "₹99 / mo", trial: 7, ends: "28 Oct 2026", badges: ["Flexible"] },
+/*
+  Ennoo Pro: one screen that answers three questions in order.
+  What is it (the hero), what does it cost (the plans), and what do I get (everything included).
+  The button stays at the bottom the whole way down.
+*/
+
+// where Back goes: Home opens Pro from its upsell, Profile from the membership card
+let back: Route = "home";
+export const openPro = (from: Route) => { back = from; };
+
+const TRIAL = 15;
+const PLANS = [
+  { id: "annual", name: "Annual", price: 799, per: "year", months: 12, save: 55 },
+  { id: "quarter", name: "3 months", price: 299, per: "3 months", months: 3, save: 33 },
+  { id: "monthly", name: "Monthly", price: 149, per: "month", months: 1, save: 0 },
 ] as const;
+type PlanId = (typeof PLANS)[number]["id"];
+const rupees = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2, minimumFractionDigits: n % 1 ? 2 : 0 })}`;
 
-const features = [
-  { I: Target, t: "Smart countdown", d: "Pacing, deadline projections and a daily countdown for every goal." },
-  { I: Trophy, t: "All-time personal bests", d: "Auto-detects your 1RMs, fastest 5Ks, longest rides and highest climbs." },
-  { I: Barbell, t: `${activities.length} sports, with sets and reps`, d: "Full workout logs, barbell splits, conditioning, water, snow and team sports." },
-  { I: ChartLineUp, t: "Deep analytics", d: "Training heatmaps, monthly volume charts and achievements." },
-  { I: ShieldCheck, t: "Ad-free, with cloud sync", d: "Every workout backed up securely on all your devices." },
+const FEATURES: [typeof Stack, string, string][] = [
+  [Stack, `${activities.length}+ activities`, "Running, cycling, swimming, strength, yoga and more, in one place."],
+  [Target, "Goals for each activity", "Set goals with the metrics that fit each sport."],
+  [ChartBar, "Goal tracking", "Follow progress, milestones and the days left."],
+  [PencilSimple, "Detailed recording", "Distance, duration, sessions, sets, reps and your own notes."],
+  [MagnifyingGlass, "Search and filters", "Find any past record by activity, place, people, gear or tags."],
+  [Images, "Memories", "Keep the photos, videos and feelings from every session."],
+  [ChartLineUp, "Progress and analytics", "See how you are growing over weeks and months."],
+  [CalendarCheck, "Consistency tracker", "Your active days and streaks at a glance."],
+  [CalendarBlank, "Calendar and plans", "Look back at past days and plan the ones ahead."],
+  [Trophy, "Achievements", "Celebrate goals you finished with a card to share."],
+  [Sneaker, "Gear tracking", "Shoe and bike mileage, with a reminder to replace."],
+  [MapPin, "GPS recording", "Record your route, distance and time as you go."],
+  [Sparkle, "AI companion", "Talk through your training and your progress."],
+  [Database, "Your full history", "Every record you ever logged, kept in one place."],
+  [DownloadSimple, "Data export", "Download your activity data whenever you like."],
 ];
-/* The full ENNOO wordmark as a premium object: satin black body, a cool silver rim catching the
-   light along the top edges, a soft contact shadow, and one silver sheen across it on arrival. */
-function ProMark() {
-  const reduce = useReducedMotion();
-  const W = 210, H = 210 * (241.81 / 1920);
-  const paths = Object.values(WORD);
-  return (
-    <motion.div initial={{ opacity: 0, y: 10, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-      style={{ position: "relative", width: W, margin: "18px auto 10px" }}>
-      <div aria-hidden style={{ position: "absolute", left: "12%", right: "12%", bottom: -10, height: 10, borderRadius: "50%", background: "rgba(11,13,18,0.22)", filter: "blur(7px)" }} />
-      <svg viewBox="0 0 1920 241.81" width={W} height={H} role="img" aria-label="Ennoo" style={{ display: "block", overflow: "visible" }}>
-        <defs>
-          {/* satin black: lifted at the top, deepest just below the middle, a faint return of light at the base */}
-          <linearGradient id="pm-body" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#4A4F59" />
-            <stop offset="0.28" stopColor="#1C1F25" />
-            <stop offset="0.62" stopColor="#0A0B0E" />
-            <stop offset="1" stopColor="#23262D" />
-          </linearGradient>
-          {/* silver rim, brightest on the upper edges */}
-          <linearGradient id="pm-rim" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#F2F4F7" />
-            <stop offset="0.45" stopColor="#9AA1AC" stopOpacity="0.6" />
-            <stop offset="1" stopColor="#5B616C" stopOpacity="0.3" />
-          </linearGradient>
-          <linearGradient id="pm-sheen" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0" stopColor="#fff" stopOpacity="0" />
-            <stop offset="0.5" stopColor="#E9EDF2" stopOpacity="0.55" />
-            <stop offset="1" stopColor="#fff" stopOpacity="0" />
-          </linearGradient>
-          <clipPath id="pm-clip">{paths.map((d) => <path key={d.slice(0, 12)} d={d} />)}</clipPath>
-        </defs>
-        <g filter="drop-shadow(0 10px 14px rgba(11,13,18,0.28))">
-          {paths.map((d) => <path key={d.slice(0, 12)} d={d} fill="url(#pm-body)" stroke="url(#pm-rim)" strokeWidth="7" strokeLinejoin="round" paintOrder="stroke" />)}
-        </g>
-        {!reduce && (
-          <g clipPath="url(#pm-clip)">
-            <motion.rect y="-40" width="520" height="322" fill="url(#pm-sheen)" initial={{ x: -620 }} animate={{ x: 2000 }}
-              transition={{ delay: 0.55, duration: 1.4, ease: [0.45, 0, 0.2, 1] }} style={{ transformBox: "fill-box" }} />
-          </g>
-        )}
-      </svg>
-    </motion.div>
-  );
-}
+const FIRST = 6;
+const BENEFITS = ["Every feature in every plan", "No ads", "Secure storage for your data", "Your data stays yours", "Export your data any time"];
 
 export default function Pro({ go }: { go: (r: Route) => void }) {
-  const [plan, setPlan] = useState<(typeof plans)[number]["id"]>("annual");
-  const p = plans.find((x) => x.id === plan)!;
+  const [plan, setPlan] = useState<PlanId>("annual");
+  const [all, setAll] = useState(false);
+  const p = PLANS.find((x) => x.id === plan)!;
+  const hero = ["run", "cycle", "weights", "swim", "yoga"];
+  const sec = { fontSize: 20, fontWeight: 750, letterSpacing: "-0.02em" } as const;
 
   return (
-    <div className="body" style={{ background: "var(--white)", overflow: "hidden", display: "flex", flexDirection: "column" }}>
-      <StatusBar />
-      <header className="pad top" style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", flex: "none" }}>
-        <button className="icon-btn" aria-label="Back" onClick={() => go("home")}><ArrowLeft size={20} /></button>
-        {/* the full wordmark sits below, so the badge only names the tier, in the same black and silver */}
-        <span style={{ display: "inline-flex", alignItems: "center", height: 28, padding: "0 14px", borderRadius: 999,
-          background: "linear-gradient(180deg, #3A3F48 0%, #14161B 55%, #0A0B0E 100%)", boxShadow: "inset 0 1px 0 rgba(242,244,247,0.35), 0 2px 6px -2px rgba(11,13,18,0.4)",
-          color: "#E9ECF1", fontSize: 13, fontWeight: 650, letterSpacing: "0.02em" }}>
-          Pro
-        </span>
-        <button onClick={() => go("home")} style={{ justifySelf: "end", fontSize: 14, fontWeight: 560, color: "var(--gray)", padding: "10px 4px", whiteSpace: "nowrap" }}>Skip for now</button>
-      </header>
-
+    <div className="body" style={{ background: "#fff", display: "flex", flexDirection: "column", overflow: "hidden" }}>
       <div style={{ flex: 1, overflowY: "auto", scrollbarWidth: "none" }}>
-        <div className="pad" style={{ paddingTop: 22, paddingBottom: 24 }}>
-          <ProMark />
-          <h1 className="title" style={{ textAlign: "center", marginTop: 18 }}>Unlock your full potential</h1>
-          <p className="meta" style={{ textAlign: "center", fontSize: 15, lineHeight: 1.5, marginTop: 8, maxWidth: "32ch", marginInline: "auto" }}>
-            Reach your milestones faster with advanced tracking, all {activities.length} sports and all-time personal bests.
-          </p>
+        {/* hero: the promise, on a photo, with the sports underneath */}
+        <div style={{ position: "relative", height: 330, color: "#fff", overflow: "hidden" }}>
+          <img src="/img/hike.jpg" alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "60% 40%" }} />
+          <span aria-hidden style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,44,180,0.92) 0%, rgba(8,60,200,0.55) 45%, rgba(6,18,60,0.2) 70%, rgba(6,18,60,0.75) 100%)" }} />
+          <div style={{ position: "relative" }}>
+            <StatusBar onBlue />
+            <header className="pad" style={{ display: "grid", gridTemplateColumns: "44px 1fr 44px", alignItems: "center", paddingTop: 52 }}>
+              <button type="button" className="icon-btn on-blue" aria-label="Back" onClick={() => go(back)}><ArrowLeft size={20} /></button>
+              <span style={{ justifySelf: "center" }}><Wordmark width={96} color="#fff" /></span>
+            </header>
+            <div className="pad" style={{ marginTop: 22 }}>
+              <h1 style={{ fontSize: 30, fontWeight: 800, fontStyle: "italic", letterSpacing: "-0.03em", lineHeight: 1.08 }}>Your journey.<br />Your progress.</h1>
+              <p style={{ fontSize: 14.5, lineHeight: 1.5, marginTop: 10, maxWidth: 250, opacity: 0.92 }}>Record what you do, see how far you've come, and keep every moment that matters.</p>
+            </div>
+          </div>
+          <div className="pad" style={{ position: "absolute", left: 0, right: 0, bottom: 40, display: "flex", alignItems: "center", gap: 14 }} aria-label={`${activities.length} activities, including running, cycling, strength, swimming and yoga`}>
+            {hero.map((a) => { const A = byId(a); return <A.Icon key={a} size={24} color="#fff" />; })}
+            <span style={{ fontSize: 13, fontWeight: 650, opacity: 0.9 }}>+{activities.length - hero.length} more</span>
+          </div>
+        </div>
 
-          <div className="sec" style={{ marginTop: 22 }}><h2 className="h2">Choose your plan</h2><span className="cap">All Pro features</span></div>
-          <div role="radiogroup" aria-label="Plans" style={{ display: "grid", gap: 10 }}>
-            {plans.map((x) => {
+        {/* the plans, on a sheet that rises over the photo */}
+        <div style={{ position: "relative", marginTop: -24, borderRadius: "24px 24px 0 0", background: "#fff", padding: "24px 20px 24px" }}>
+          <h2 style={sec}>Choose your plan</h2>
+          <p className="meta" style={{ marginTop: 2 }}>Every feature is in every plan.</p>
+          <div role="radiogroup" aria-label="Plan" style={{ display: "grid", gap: 10, marginTop: 16 }}>
+            {PLANS.map((x) => {
               const on = x.id === plan;
               return (
-                <button key={x.id} role="radio" aria-checked={on} onClick={() => setPlan(x.id)}
-                  style={{ textAlign: "left", padding: 16, borderRadius: 20, border: `1.5px solid ${on ? "var(--blue)" : "var(--line)"}`, background: on ? "var(--blue-50)" : "#fff", transition: "all .2s" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                    <span style={{ fontSize: 17, fontWeight: 600, color: on ? "var(--blue)" : "var(--ink)" }}>{x.name}</span>
-                    <span style={{ display: "flex", gap: 6 }}>
-                      {x.badges.map((b, i) => (
-                        <span key={b} style={{ height: 24, padding: "0 9px", borderRadius: 999, fontSize: 11, fontWeight: 600, display: "inline-flex", alignItems: "center",
-                          background: i === 1 ? (x.id === "annual" ? "var(--blue)" : "var(--ink)") : "#fff", color: i === 1 ? "#fff" : "var(--blue)", border: i === 1 ? "none" : "1px solid var(--blue-100)" }}>{b}</span>
-                      ))}
-                    </span>
-                  </div>
-                  <span className="cap">{x.access}</span>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 10 }}>
-                    <span className="num" style={{ fontSize: 28, fontWeight: 600 }}>{x.price}<span style={{ fontSize: 14, fontWeight: 400, color: "var(--gray)", letterSpacing: 0 }}> {x.per}</span></span>
-                    <span className="num cap" style={{ fontSize: 13, letterSpacing: 0 }}>{x.monthly}</span>
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 12, padding: "10px 12px", borderRadius: 12, background: on ? "#fff" : "var(--bg)" }}>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 560, color: "var(--blue)" }}><Gift size={16} weight="duotone" />{x.trial}-day free trial included</span>
-                    <span aria-hidden style={{ width: 20, height: 20, borderRadius: "50%", border: on ? "6px solid var(--blue)" : "1.5px solid var(--gray-2)", background: "#fff", transition: "all .2s" }} />
-                  </div>
+                <button key={x.id} type="button" role="radio" aria-checked={on} onClick={() => setPlan(x.id)}
+                  style={{ position: "relative", padding: "14px 16px", borderRadius: "var(--r-card)", textAlign: "left", background: on ? "var(--blue-50)" : "#fff", boxShadow: on ? "inset 0 0 0 2px var(--blue)" : "inset 0 0 0 1px var(--line)", transition: "background .2s, box-shadow .2s" }}>
+                  <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <b style={{ fontSize: 16 }}>{x.name}</b>
+                    {x.save > 0 && <span style={{ padding: "2px 8px", borderRadius: 999, background: "var(--blue)", color: "#fff", fontSize: 11.5, fontWeight: 700 }}>Save {x.save}%</span>}
+                    <span aria-hidden style={{ marginLeft: "auto", width: 22, height: 22, borderRadius: "50%", display: "grid", placeItems: "center", background: on ? "var(--blue)" : "#fff", boxShadow: on ? "none" : "inset 0 0 0 1.5px #C3C9D4", color: "#fff" }}>{on && <Check size={13} weight="bold" />}</span>
+                  </span>
+                  <span style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 6 }}>
+                    <b className="num" style={{ fontSize: 26, letterSpacing: "-0.02em" }}>{rupees(x.price)}</b>
+                    <span className="meta">/ {x.per}</span>
+                  </span>
+                  {x.months > 1 && <span className="cap num" style={{ display: "block", marginTop: 2, fontSize: 13, letterSpacing: 0 }}>Just {rupees(Math.round((x.price / x.months) * 100) / 100)} a month</span>}
                 </button>
               );
             })}
           </div>
+          <p style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 12, padding: "12px", borderRadius: "var(--r-tile)", background: "var(--blue-50)", color: "var(--blue)", fontSize: 14.5, fontWeight: 650 }}>
+            <Gift size={20} weight="fill" aria-hidden />{TRIAL}-day free trial with every plan
+          </p>
 
-          {/* what every plan includes, right after the prices */}
-          <div className="sec" style={{ marginTop: 24 }}><h2 className="h2">Everything in Pro</h2></div>
-          <div className="card" style={{ padding: "6px 18px" }}>
-            {features.map(({ I, t, d }, i) => (
-              <div key={t} style={{ display: "flex", gap: 14, padding: "14px 0", borderTop: i ? "1px solid var(--line)" : "none" }}>
-                <span style={{ width: 40, height: 40, borderRadius: 12, background: "var(--bg)", display: "grid", placeItems: "center", flex: "none" }}><SportIcon Icon={I} size={21} neutral /></span>
-                <span>
-                  <span style={{ display: "block", fontSize: 15, fontWeight: 600 }}>{t}</span>
-                  <span className="cap" style={{ fontSize: 13, lineHeight: 1.45 }}>{d}</span>
-                </span>
-              </div>
+          {/* what you get: six first, the rest one tap away */}
+          <h2 style={{ ...sec, marginTop: 32 }}>Everything included</h2>
+          <ul style={{ listStyle: "none", padding: 0, margin: "12px 0 0" }}>
+            {(all ? FEATURES : FEATURES.slice(0, FIRST)).map(([I, t, d], i) => (
+              <motion.li key={t} initial={i >= FIRST ? { opacity: 0, y: 6 } : false} animate={{ opacity: 1, y: 0 }} style={{ display: "flex", gap: 14, padding: "12px 0", borderTop: i ? "1px solid var(--line)" : "none" }}>
+                <span style={{ width: 42, height: 42, borderRadius: 12, background: "var(--blue-50)", color: "var(--blue)", display: "grid", placeItems: "center", flex: "none" }}><I size={21} /></span>
+                <span style={{ minWidth: 0 }}><b style={{ display: "block", fontSize: 15 }}>{t}</b><span className="cap" style={{ display: "block", fontSize: 13, lineHeight: 1.4, marginTop: 1 }}>{d}</span></span>
+              </motion.li>
+            ))}
+          </ul>
+          <button type="button" className="link" aria-expanded={all} onClick={() => setAll((v) => !v)} style={{ marginTop: 6 }}>{all ? "Show less" : `See all ${FEATURES.length} features`}<CaretDown size={13} weight="bold" style={{ transform: all ? "rotate(180deg)" : "none" }} /></button>
+
+          {/* membership benefits */}
+          <div style={{ marginTop: 20, padding: 16, borderRadius: "var(--r-card)", background: "linear-gradient(135deg, #EEF3FF, #F7F9FF)" }}>
+            <b style={{ display: "block", fontSize: 15.5, color: "var(--blue-deep)" }}>With every membership</b>
+            <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0", display: "grid", gap: 8 }}>
+              {BENEFITS.map((b) => <li key={b} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14.5 }}><CheckCircle size={20} color="var(--blue)" aria-hidden style={{ flex: "none" }} />{b}</li>)}
+            </ul>
+          </div>
+
+          {/* share the journey */}
+          <div style={{ marginTop: 12, padding: 16, borderRadius: "var(--r-card)", border: "1px solid var(--line)" }}>
+            <b style={{ display: "block", fontSize: 17, letterSpacing: "-0.01em" }}>Share the journey</b>
+            <p className="meta" style={{ marginTop: 2, fontSize: 13.5 }}>Good journeys are worth sharing.</p>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 14 }} aria-hidden>
+              {[1, 2, 3].map((n) => <span key={n} style={{ display: "grid", justifyItems: "center", gap: 4 }}><UserCircle size={36} color="var(--blue)" weight="light" /><span className="cap" style={{ fontSize: 11.5 }}>Friend {n}</span></span>)}
+              <ArrowRight size={18} color="var(--gray)" />
+              <span style={{ display: "grid", justifyItems: "center", gap: 4 }}><Gift size={32} color="var(--blue)" weight="duotone" /><span style={{ padding: "2px 9px", borderRadius: 999, background: "var(--blue)", color: "#fff", fontSize: 11.5, fontWeight: 700 }}>30 days free</span></span>
+            </div>
+            <p style={{ fontSize: 14, lineHeight: 1.45, marginTop: 14 }}>Invite 3 friends who become paying members and get 30 extra days of Ennoo.</p>
+            <p className="cap" style={{ marginTop: 4, fontSize: 12.5 }}>No deadline. Works with every plan.</p>
+          </div>
+
+          {/* reassurance, then the exact terms */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", marginTop: 20, padding: "14px 0", borderTop: "1px solid var(--line)", borderBottom: "1px solid var(--line)" }}>
+            {([[ShieldCheck, "Cancel any time"], [CreditCard, "No charge today"], [ArrowsClockwise, "Restore purchase"]] as const).map(([I, l], i) => (
+              <span key={l} style={{ display: "grid", justifyItems: "center", gap: 6, textAlign: "center", borderLeft: i ? "1px solid var(--line)" : "none", fontSize: 13, fontWeight: 600 }}><I size={24} color="var(--blue)" aria-hidden />{l}</span>
             ))}
           </div>
-
-          <div className="card" style={{ marginTop: 14, padding: "12px 10px", display: "grid", gridTemplateColumns: "repeat(3,1fr)", textAlign: "center" }}>
-            {[[ShieldCheck, "Cancel anytime"], [CreditCard, "No charge today"], [ArrowsClockwise, "Restore anytime"]].map(([I, l]) => {
-              const Icon = I as typeof ShieldCheck;
-              return <span key={l as string} style={{ display: "grid", justifyItems: "center", gap: 4, fontSize: 12, fontWeight: 560 }}><Icon size={20} weight="duotone" color="var(--ink)" />{l as string}</span>;
-            })}
-          </div>
-          <p className="cap" style={{ textAlign: "center", marginTop: 12, lineHeight: 1.5 }}>
-            {p.price} billed {p.id === "annual" ? "yearly" : p.id === "quarter" ? "every 3 months" : "monthly"} after your {p.trial}-day free trial. Cancel before {p.ends} and you won't be charged.
+          <p className="cap" style={{ display: "flex", gap: 8, marginTop: 14, padding: 12, borderRadius: "var(--r-tile)", background: "#F4F6FA", fontSize: 12.5, lineHeight: 1.45 }}>
+            <Info size={16} aria-hidden style={{ flex: "none", marginTop: 1 }} />{rupees(p.price)} is billed every {p.per} after your {TRIAL}-day free trial. Cancel before the trial ends and you won't be charged.
           </p>
         </div>
       </div>
 
-      <div style={{ flex: "none", padding: "12px 20px 26px", background: "#fff", borderTop: "1px solid var(--line)" }}>
-        <button className="btn btn-blue" style={{ width: "100%" }} onClick={() => go("home")}>Start {p.trial}-day free trial</button>
-        <div style={{ display: "flex", justifyContent: "center", gap: 22, marginTop: 10 }}>
-          {["Restore purchase", "Terms", "Privacy"].map((l) => <button key={l} className="cap" style={{ fontSize: 13, padding: 4 }}>{l}</button>)}
+      {/* the action stays in reach */}
+      <div style={{ flex: "none", padding: "12px 20px 22px", background: "#fff", borderTop: "1px solid var(--line)" }}>
+        <button type="button" className="btn btn-blue" style={{ width: "100%" }} onClick={() => go(back)}>Start {TRIAL}-day free trial<ArrowRight size={18} weight="bold" /></button>
+        <div className="cap" style={{ display: "flex", justifyContent: "center", gap: 14, marginTop: 10, fontSize: 12.5 }}>
+          <button type="button" style={{ color: "var(--gray)" }}>Restore purchase</button><span aria-hidden>|</span>
+          <button type="button" style={{ color: "var(--gray)" }}>Terms</button><span aria-hidden>|</span>
+          <button type="button" style={{ color: "var(--gray)" }}>Privacy</button>
         </div>
       </div>
     </div>

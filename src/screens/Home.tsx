@@ -1,3 +1,4 @@
+import { openPro } from "./Pro";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Bell, PencilSimple, Plus, MapPin, CaretRight, Flag, Quotes, X } from "@phosphor-icons/react";
@@ -240,7 +241,7 @@ export default function Home({ go, profile, edited = null, look = "blue" }: { go
               style={{ position: "relative", padding: "16px 16px 16px 18px", marginBottom: 8, overflow: "hidden" }}>
               <p style={{ fontSize: 15, fontWeight: 600, paddingRight: 36 }}>Pace every week to {pg ? goalText(pg) : `${fmt(g.target)} ${g.unit}`}</p>
               <p className="meta" style={{ fontSize: 14, marginTop: 4, lineHeight: 1.45, paddingRight: 8 }}>Pro adds deadline projections, all-time bests and every sport. Free for 15 days.</p>
-              <button className="btn btn-blue" onClick={() => go("pro")} style={{ height: 44, marginTop: 12, padding: "0 18px", fontSize: 15 }}>See Pro plans</button>
+              <button className="btn btn-blue" onClick={() => { openPro("home"); go("pro"); }} style={{ height: 44, marginTop: 12, padding: "0 18px", fontSize: 15 }}>See Pro plans</button>
               <button className="icon-btn" aria-label="Dismiss Pro offer" onClick={() => setProOffer(false)}
                 style={{ position: "absolute", top: 6, right: 6, border: 0, background: "transparent", color: "var(--gray)" }}><X size={18} /></button>
             </motion.div>
