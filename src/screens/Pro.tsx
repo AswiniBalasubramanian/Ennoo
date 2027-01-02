@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "motion/react";
-import { ArrowLeft, CheckCircle, Check, Gift, Stack, Target, ChartBar, PencilSimple, MagnifyingGlass, Images, ChartLineUp, CalendarCheck, CalendarBlank, Trophy, Sneaker, MapPin, Sparkle, Database, DownloadSimple, ShieldCheck, CreditCard, ArrowsClockwise, Info, ArrowRight, CaretDown, UserCircle } from "@phosphor-icons/react";
+import { ArrowLeft, CheckCircle, Check, Gift, Stack, Target, ChartBar, PencilSimple, MagnifyingGlass, Images, ChartLineUp, CalendarCheck, CalendarBlank, Trophy, Sneaker, MapPin, Sparkle, Database, DownloadSimple, ShieldCheck, CreditCard, ArrowsClockwise, Info, ArrowRight, CaretDown } from "@phosphor-icons/react";
 import { StatusBar, Wordmark, type Route } from "../components";
 import { activities, byId } from "../data";
 
@@ -44,7 +44,7 @@ const FIRST = 6;
 const BENEFITS = ["Every feature in every plan", "No ads", "Secure storage for your data", "Your data stays yours", "Export your data any time"];
 
 export default function Pro({ go }: { go: (r: Route) => void }) {
-  const [plan, setPlan] = useState<PlanId>("annual");
+  const [plan, setPlan] = useState<PlanId>("quarter");
   const [all, setAll] = useState(false);
   const p = PLANS.find((x) => x.id === plan)!;
   const hero = ["run", "cycle", "weights", "swim", "yoga"];
@@ -122,19 +122,6 @@ export default function Pro({ go }: { go: (r: Route) => void }) {
             <ul style={{ listStyle: "none", padding: 0, margin: "10px 0 0", display: "grid", gap: 8 }}>
               {BENEFITS.map((b) => <li key={b} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14.5 }}><CheckCircle size={20} color="var(--blue)" aria-hidden style={{ flex: "none" }} />{b}</li>)}
             </ul>
-          </div>
-
-          {/* share the journey */}
-          <div style={{ marginTop: 12, padding: 16, borderRadius: "var(--r-card)", border: "1px solid var(--line)" }}>
-            <b style={{ display: "block", fontSize: 17, letterSpacing: "-0.01em" }}>Share the journey</b>
-            <p className="meta" style={{ marginTop: 2, fontSize: 13.5 }}>Good journeys are worth sharing.</p>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 14 }} aria-hidden>
-              {[1, 2, 3].map((n) => <span key={n} style={{ display: "grid", justifyItems: "center", gap: 4 }}><UserCircle size={36} color="var(--blue)" weight="light" /><span className="cap" style={{ fontSize: 11.5 }}>Friend {n}</span></span>)}
-              <ArrowRight size={18} color="var(--gray)" />
-              <span style={{ display: "grid", justifyItems: "center", gap: 4 }}><Gift size={32} color="var(--blue)" weight="duotone" /><span style={{ padding: "2px 9px", borderRadius: 999, background: "var(--blue)", color: "#fff", fontSize: 11.5, fontWeight: 700 }}>30 days free</span></span>
-            </div>
-            <p style={{ fontSize: 14, lineHeight: 1.45, marginTop: 14 }}>Invite 3 friends who become paying members and get 30 extra days of Ennoo.</p>
-            <p className="cap" style={{ marginTop: 4, fontSize: 12.5 }}>No deadline. Works with every plan.</p>
           </div>
 
           {/* reassurance, then the exact terms */}
